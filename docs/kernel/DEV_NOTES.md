@@ -2,8 +2,8 @@
 
 <!-- 由 dash/scripts/collect-notes.py 自动生成；不要手改本文件。 -->
 
-> 生成时间（源文件最新 mtime）：2026-11-30 01:15:29 +0800
-> 覆盖 22 个源，583166 字节；脚本版本 1。
+> 生成时间（源文件最新 mtime）：2026-11-30 01:19:41 +0800
+> 覆盖 22 个源，583367 字节；脚本版本 1。
 > 重新生成：`make notes` 或 `python3 scripts/collect-notes.py`；
 > 校验是否过期：`python3 scripts/collect-notes.py --check`。
 > 源文件才是权威；本文件只做汇总，遇到冲突按下面的顺序判断。
@@ -196,7 +196,7 @@ cacab8b4ce3cde098589e5c114dbcf6639e58401e4554ffedb363e0685c7241a  /home/nuofang/
 
 | # | 类别 | 标题 | 源文件 | 大小 | SHA256 | 状态/警告 |
 |---|---|---|---|---:|---|---|
-| 01 | 当前交付 | 当前状态：版本、产物哈希与实机结论 | [`docs/STATUS.md`](../STATUS.md) | 20987 | `9e519ac7f3ca1861` | 当前交付（优先相信） |
+| 01 | 当前交付 | 当前状态：版本、产物哈希与实机结论 | [`docs/STATUS.md`](../STATUS.md) | 21188 | `31714bf09cfd5d1f` | 当前交付（优先相信） |
 | 02 | 当前交付 | dash 构建与交付入口 | [`docs/kernel/README.md`](README.md) | 19664 | `ef7ba9b2cb5f1848` | 当前交付（优先相信） |
 | 03 | 当前交付 | boot / AVB 封装踩坑与硬规则 | [`docs/kernel/BOOT_PACKAGING.md`](BOOT_PACKAGING.md) | 9267 | `6dd251690dda2401` | 当前交付（优先相信） |
 | 04 | 当前交付 | 测试报告：静态检查、真机证据与 AVB 复盘 | [`docs/kernel/TEST_REPORT.md`](TEST_REPORT.md) | 291912 | `f7e9ec20d1b49070` | 当前交付（优先相信） |
@@ -226,7 +226,7 @@ cacab8b4ce3cde098589e5c114dbcf6639e58401e4554ffedb363e0685c7241a  /home/nuofang/
 <a id="src-01"></a>
 ## 1. 当前状态：版本、产物哈希与实机结论
 
-> 来源：[`docs/STATUS.md`](../STATUS.md) · 20987 字节 · SHA256 `9e519ac7f3ca1861a0a03d6a88784e268b89f649d364ebff2bface018e56e9b5`
+> 来源：[`docs/STATUS.md`](../STATUS.md) · 21188 字节 · SHA256 `31714bf09cfd5d1f3b10f991248fbe2a6836f132f5364534b48ae4c455006f2c`
 > 类别：当前交付 · 状态：当前交付（优先相信）
 
 > 本文件是“当前构建/运行状态”的**唯一事实源**。其他 README、导航和功能文档
@@ -246,7 +246,7 @@ cacab8b4ce3cde098589e5c114dbcf6639e58401e4554ffedb363e0685c7241a  /home/nuofang/
 | 工具链 | clang r614150（23.0.1）/ LLD 23.0.1，2026-11-24 刷新到 `main-kernel` 最新同版本快照（build 16836431，tree `9258d46`）；生产发布版使用 `LTO_CLANG_FULL` + MLGO regalloc advisor + ACK 预制 AutoFDO profile `kernel.afdo`；当前实机为 NoLTO 验证版，未做 A/B |
 | 本地生产构建（2026-11-24） | 基线 `a5c942b8c` + 34 补丁（含 `DASH-EXTM-COMPAT`）+ 原厂 ABI 对齐配置；`LTO_CLANG_FULL` + MLGO + AutoFDO + A720 tune；`Image` 47,626,752 B（`fdf3b294…`）/ `Image.lz4` 22,724,910 B（`206d66a3…`）/ `boot.img` 67,108,864 B（`7e36a974…`）；零 warning；ABI 六项硬校验通过（`kmem_cache` 240 为软偏差）、KCFI 13/13、638 模块 `unresolved_hard=0/unresolved_weak=0`；**已刷入 `boot_a`，正常开机，ExtM backing device 恢复 `/dev/block/dm-71`** |
 | 运行时能力（2026-11-24） | Landlock（ABI v3）、HUGETLBFS、VXLAN、VHOST_NET、EVONIX_IO_PRIO `=y`；**ABI 硬约束：`CONFIG_RSEQ`/`SCHED_MM_CID`、`CONFIG_CGROUP_DEVICE`、`CONFIG_CGROUP_HUGETLB` 必须保持关闭**（前者改 `task_struct` 4800→4864、vendor data 3008→3064、OEM data 3520→3576；后两者改 `cgroup` 1920→1984 且使 `freezer`/`net_prio` 的 `cgroup_subsys_id` 后移，厂商预编译模块按 stock 常量内联访问会错位）。**按机主要求未引入 nftables，`NF_TABLES`/`BRIDGE_NETFILTER` 保持关闭**；默认 ADIOS / BBR3 / fq / zram lz4kd；`UBSAN`/`UBSAN_TRAP`/`INIT_ON_ALLOC_DEFAULT_ON`/`KFENCE`/`SLAB_FREELIST_HARDENED`/`SLUB_DEBUG` 按机主要求关闭；`CFS_BANDWIDTH`/`CGROUP_PIDS`/`MPTCP` 保持关闭；Scene/YC 依赖项保持开启。ABI 由 `scripts/check-abi.py` 在每次构建后硬校验；`DASH-EXTM-COMPAT` 补丁维持厂商 ExtM 的 dm 回写（移除条件见 OPEN_ISSUES §3/§6） |
-| 发布 | Release `dash-6.6.144-prod`（2026-11-24，tag 指向 `5f2af7b`）：`Image` 47,626,752 B / `Image.lz4` 22,724,910 B / `boot.img` 67,108,864 B / `SHA256SUMS` + `dash_art_tune-AnyKernel3-v1.5.zip`（22,684,391 B）+ `dash_art_tune-v1.5.zip`（7,285 B）；发布页含 fastboot 与 AnyKernel3 刷入说明。旧版 `dash-6.6.143-prod`（tag `ebfc285`）保留用于回滚 |
+| 发布 | **Release `dash-6.6.144-prod2`**（2026-11-30，tag `dash-6.6.144-prod2` @ `e1d6c0f`）：`Image` 47,561,216 B（`9cdddd9e…`）/ `Image.lz4` 22,674,040 B（`19634ffa…`）/ `dash-boot.img` 67,108,864 B（`cacab8b4…`）+ `dash_art_tune-AnyKernel3-v1.5.zip`（22,639,459 B）+ `dash_art_tune-v1.5.zip`（7,285 B）+ `SHA256SUMS`；发布页含刷入说明、本版新增（lz4asm/rtmutex clamp）与**重要回退**（NEON 字符串函数全部还原，附实验证据）。上一版 `dash-6.6.144-prod`（11-24，`5f2af7b`）与 `dash-6.6.143-prod` 保留用于回滚 |
 | 运行槽位 | `boot_a`（`_a`，2026-11-28） |
 | `boot_a` SHA256 | `cacab8b4ce3cde098589e5c114dbcf6639e58401e4554ffedb363e0685c7241a`（**生产版 `#3`**，2026-11-30 00:44，Full LTO + MLGO + AutoFDO + A720；已开机验证）；上一版 `#2` 验证版 `353c28fe…` 备份于 `/data/local/tmp/boot_a_pre_prod.img`，`#6` `81e14723…` 备份于 `boot_a_pre_ver.img` |
 | `init_boot_a` / `b` | a: `ded406b1cb63252f9bfbcaa74fa86817f7848b9d6a6e74d8477c7d551e001ebd`（OS4.0.4.0 官方，实机在用；与 OTA 包内 `init_boot.img` 完全一致）；b: `3d2062ae64992885cb4cfba19bac2699d1e07d7b7df91a8f0a770a493622b70a`（OS4.0.3.0，未随 OTA 更新） |
