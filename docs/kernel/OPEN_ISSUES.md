@@ -5,17 +5,24 @@
 > [TEST_REPORT.md](TEST_REPORT.md)；特性取舍见
 > [FEATURES_SURVEY.md](FEATURES_SURVEY.md)。
 >
-> 最后更新：2026-11-28（含**最后一轮 7 轮 GitHub 全关键词搜索**；新增 F4 `lz4p`、
-> F5 `kshrink_slabd`、E5 UFS `power_mode` 三行）。以 OS4.0.4.0、实机 `6.6.144-4k #1`
-> （dash，NoLTO 验证版）实测为准。本文为**表驱动、单一表格**：每行一个缺口，带
-> 「默认被 OS4 用？」和「决策」两列。决策为「待决策」/「未做」的条目等机主定夺，
-> 不擅自执行。
+> 最后更新：2026-11-29（原厂 BTF 结构级对齐完成；新增 **K 组「不可补齐」定格条目**，
+> E3/E4 已关闭）。以 OS4.0.4.0、实机 `6.6.144-4k #6`（dash，NoLTO 验证版）实测为准。
+> 本文为**表驱动、单一表格**：每行一个缺口，带「默认被 OS4 用？」和「决策」两列。
+>
+> **如何快速看出"仍然 OPEN"**：只看 §2.1 的判定分类。决策列以
+> `OPEN-待决策` / `OPEN-未做` / `OPEN-不可补` 开头者为**仍未闭合**；
+> `已关闭` / `已证伪` / `保持 stock` / `不做` 者为**已定性收口**，不需再动。
 
 ## 1. 结论摘要
 
-当前内核可正常运行 OS4：设备正常启动，584 个关键厂商模块加载，ExtM 回写设备
+当前内核可正常运行 OS4：设备正常启动，**585** 个关键厂商模块加载，ExtM 回写设备
 `/dev/block/dm-71`，F2FS/EROFS 挂载正常，stock 七项 cgroup 控制器不变，本轮调查
-未发现由内核引起的 panic/Oops/UFS·F2FS I/O 错误或模块拒载。
+未发现由内核引起的 panic/Oops/UFS·F2FS I/O 错误或模块拒载（实机 `6.6.144-4k #6`）。
+
+**2026-11-29 进展**：用原厂 boot 的 BTF 做了结构级比对，发现并修正了此前"符号名对上
+即视为对齐"的错误判断——E3（SCSI fastdiscard）与 E4（f2fs/erofs iostat、VIP）已按
+原厂结构逐字段重建并实机验证，**两项已关闭**。同时确认了 **9 组无法补齐的项**（K1–K6、K8），它们全部无公开源码或无硬件接口，且**无任何厂商模块引用**，
+因此不影响与 stock 的运行时兼容性。
 
 **本轮最重要的纠正**：dash 的 zram 内存后端是 **XRING（zgroup/xswapd/mctrl）**，
 不是小米 bixi 机型的 **MFZ**。stock dash `ikconfig` 实测
@@ -27,47 +34,79 @@
 
 ## 2. 缺口总览（唯一表格）
 
-决策语义：`待决策` = 等机主；`未做` = 本轮不做；`已证伪` = 经核实不是缺口；
-`保持 stock` = 用厂商模块不自研；`观察` = 仅监控。
+决策语义（前缀即状态）：
+`OPEN-待决策` = 等机主定夺；`OPEN-未做` = 我方未实现但源码可得；
+**`OPEN-不可补` = 已确认无公开源码 / 上游已删除，无法还原**；
+`已关闭` = 本轮已完成并实测；`已证伪` = 经核实不是缺口；
+`保持 stock` = 用厂商模块不自研；`观察` = 仅监控；`不做` = 定案不做。
 
 | 编号 | 项目 | 默认被 OS4 用？ | 实机现状（2026-11-28） | 决策 |
 |---|---|---|---|---|
-| A1 | `mfz_enable`/`mfz_disk_quota`/`anno_writeback_*`（小米 bixi MFZ） | **否**（dash 不用 MFZ） | stock dash `MI_MEMORY_FREEZE=n`，故无此节点；PerfInit 报 `mfz_enable not exist` 属正常 | **已证伪(对 dash)**——bixi/高通特性，不移植 |
-| A2 | zram `writeback_quota` | 否 | 不存在（正常） | **已证伪(对 dash)** |
-| A3 | **XRING `zgroup_enable`** | 是（dash 真正的 zram 分组回写开关） | 节点存在，值 **0**；`[zram]` 含 `zgroup_enable_show`；源码 `mtk-device-modules-hikari`；语义见 venus 文档 | **待决策**——是否启用 XRING zgroup / 与 SmartCache 关系待定 |
-| A4 | **XRING `memory.xswapd.*`**（后台换出线程） | 是（stock `XRING_ZRAM_XSWAPD=y`） | 16 个节点全在；实测 `enable=0`、`watermark(mem_press)=3000`、`quota=7GiB`、`stat nr_comp=0`；源码 `xswapd.c` + venus 文档 | **待决策**——是否启用自动 xswapd（stock 默认关） |
-| A5 | `memory.mctrl.*`（SmartCache 组策略） | 是 | 9 个节点全在；根值为 `-1`(未设)，`group_param` 表头与 venus 文档一致；`SmartCacheEnable=true` | **保持 stock**（不重写；语义见 venus 文档） |
-| A6 | zram `zgroup_enable` 伪造 | — | — | **不做**——禁止用空节点冒充（会让 PerfInit 切到不支持模式） |
-| B1 | blkio v1 `weight`/`group_idle` | 是（`on init` 写） | 根缺 `weight`/`group_idle`，子有 `blkio.bfq.weight` | **待决策**（alias 到 bfq / 记不适用） |
-| B2 | blkio `cpq.level` | 是（`smartfocusio.v1=on`） | vip/hipri/lowpri/limit 无 `blkio.cpq.level`；调度器有 cpq 但当前 `[adios]` | **待决策**（先定 cpq vs ADIOS） |
-| B3 | `/proc/sys/vm/min_free_order_shift` | 名义上 | 不存在；6.x 已删，stock 6.6 也无 | **已证伪**（不做） |
-| B4 | `extra_free_kbytes` / `mi_wmark` | 是（shim 路径） | shim 已写 `watermark_scale_factor=50`；`/sys/kernel/mi_wmark` 无 | **已证伪**（非必需） |
-| C1 | `memory.swappiness`（PerfInit 报 Permission denied） | 是 | `/proc/sys/vm/swappiness=100` 正常；属 SELinux 域权限 | **未做**（非内核缺口，不新增 sysctl） |
-| D1 | stock 小米模块（mi_reclaim/vip_sched/rss_monitor/dynamic_readahead/mi_memory/mi_mempool/mi_game/fault_report） | 是 | 全部已加载并工作（mi_reclaim `refill_total:15567`） | **保持 stock**（不自研；dada 重建版多 DO NOT LOAD） |
-| E1 | Hybrid UFS | 否 | `hybrid=1` → `-EOPNOTSUPP` | **未做**（stock-only，禁伪造） |
-| E2 | UFS 官方 core 变体替换 | 否 | 未替换 | **未做**（依赖未齐） |
-| E3 | SCSI fastdiscard / 多 descriptor UNMAP | 否 | `max_discard_segments=1`（2026-11-28 复测不变） | **未做**（无测试介质） |
-| E4 | F2FS/EROFS VIP、iostat 行为级 vs stock | 部分（iostat 默认关） | 行为级实现，非逐字 ABI | **未做**（需 stock 语义） |
-| E5 | UFS `power_mode`/gear-lane debugfs 运行时切档 | 否（非 stock） | 我们的 `ufs-debugfs.c` 只有 `exception_event_mask`/`exception_event_rate_limit_ms`；设备 `clkscale_control` current=0 | **未做**——研究/调试价值高；源码见 FEATURES_SURVEY 末节（MT6991 实机修复可用） |
-| F1 | iostat_enhance / UFS monitor 路径不匹配 | 否（property 门控） | 缺 `/proc/iostat_enhance`，但 `/proc/io_monitor` 已用 | **观察** |
-| F2 | `/sys/kernel/dmabuf_hugetlb/enable` | 否（property 门控） | 缺失 | **观察** |
-| F3 | `lz4asm`（**EROFS** LZ4 解压 NEON 加速，非 zram） | 否（ROM 仅留卸载口 `persist.sys.stability.lz4asm=off`） | 四个模块目录 `lz4asm=0`，`kallsyms` 无符号；但**依赖齐备**：`android_vh_lz4_decompress_bypass` 已导出、`fs/erofs/decompressor.c:250` 已调用、EROFS `available_compr_algs=0x01`(LZ4) | **未做**——可选性能项；完整源码 KylinKernel `drivers/module/xiaomi/lz4asm/` + `lib/lz4/lz4armv8/` |
-| F4 | **XRING `lz4p` zram 压缩算法**（`CONFIG_XRING_ZRAM_LZ4P`） | 否（stock dash 未编入） | 设备 `comp_algorithm` = `lzo lzo-rle lz4 zstd [lz4kd]`，无 `lz4p`；vendor `zram.ko` 中 `lz4p` 字符串 0 | **未做**——可选性能项；唯一公开源码在 `marble`（`lib/lz4p/` 12 文件 + `zcomp.c` 注册） |
-| F5 | **`kshrink_slabd`**（异步 shrink_slab） | 否 | `lsmod` 无；`/proc/kallsyms` 中 `shrink_async` 计数 0 | **未做**——性能项；完整源码两处（`marble:drivers/staging/kshrink_slabd/` 230 行精简版；`KylinKernel:drivers/module/xiaomi/kshrink_slabd/` 634 行），仅需本树已导出的 `android_vh_shrink_slab_bypass` + `shrink_slab` |
-| G1 | MGLRU / SmartCache 与 OOM deadlock 因果 | 否（厂商默认关） | `lru_gen=0x0000`，SmartCache 默认开 | **待决策**（隔离 A/B 前保持关） |
-| H1 | 性能/功耗 A/B（stock vs 自编） | — | 缺数据 | **未做** |
-| H2 | suspend/resume ≥10 次 | — | 缺数据 | **未做** |
-| H3 | UFS 长时 I/O / 冷缓存回读 / power-loss | — | 缺数据 | **未做** |
-| H4 | mihomo/AsteriskMETA 网络回归（TUN/热点/弱网/30min） | — | 未做 | **未做** |
-| H5 | KSU/SUSFS/BakaSU/DroidSpaces 独立回归 | — | 部分验证，未独立回归 | **未做** |
-| H6 | 隔离 FS 的 checkpoint/end-I/O 故障注入 | — | 静态核对过 | **未做** |
-| I1 | `zram.ko` 文件身份（已澄清） | — | **运行的是 vendor_boot ramdisk 的厂商 zram.ko（269480 B，含 zgroup/mctrl/xswapd，无 mfz；sha256 `21d0c6c6…`）**，不是 `/system_dlkm` 的 85 KB AOSP 版；见 [ZRAM_EXTM.md](ZRAM_EXTM.md) | **已澄清**（保持 vendor zram；不得替换） |
-| J1 | **rtmutex `__waiter_prio()` fair-task clamp** | 否（内核内部正确性） | 我们 `kernel/locking/rtmutex.c:335` 为裸 `return task->prio;`——每个 CFS waiter 的 nice 派生 prio 不同，每次入队翻转 top-waiter，牵连 `rt_mutex_adjust_prio_chain()` 与 PI reweight | **待决策**——纯逻辑修复、零 ABI 影响，**建议做**；来源 Kylin `050a782f1` |
-| J2 | **`CONFIG_HZ` 250 → 300** | 否（编译期常量） | stock 与真机 `/proc/config.gz` 均为 `HZ_250`；Kylin 作者实机 bisect 确认 **HZ 是唯一能改且不改 struct 布局的编译期常量**（改别的 struct 项直接起不来） | **待决策**——可试；需 A/B（帧率/输入延迟 vs 待机电流，tick 开销 +20%） |
-| J3 | `RMAP_RWSEM_HACK`（rmap rwsem 读快路径） | 否 | 我们完全没有；Kylin 自建：给 `struct rw_semaphore` 加 `rmap_class`、`task_struct` 加 `rmap_rwsem_ctx` | **不做**——**改 struct 布局 = 破坏 KABI**，与厂商模块硬约束直接冲突 |
-| J4 | `CONFIG_LOCK_EVENT_COUNTS` | 否 | stock 无 | **未做**——纯观测项，日常构建可不开 |
+| A1 | `mfz_enable`/`mfz_disk_quota`/`anno_writeback_*`（小米 bixi MFZ） | **否**（dash 不用 MFZ） | stock dash `MI_MEMORY_FREEZE=n`，故无此节点；PerfInit 报 `mfz_enable not exist` 属正常 | 已证伪(对 dash)——bixi/高通特性，不移植 |
+| A2 | zram `writeback_quota` | 否 | 不存在（正常） | 已证伪(对 dash) |
+| A3 | **XRING `zgroup_enable`** | 是（dash 真正的 zram 分组回写开关） | 节点存在，值 **0**；`[zram]` 含 `zgroup_enable_show`；源码 `mtk-device-modules-hikari`；语义见 venus 文档 | OPEN-待决策——是否启用 XRING zgroup / 与 SmartCache 关系待定 |
+| A4 | **XRING `memory.xswapd.*`**（后台换出线程） | 是（stock `XRING_ZRAM_XSWAPD=y`） | 16 个节点全在；实测 `enable=0`、`watermark(mem_press)=3000`、`quota=7GiB`、`stat nr_comp=0`；源码 `xswapd.c` + venus 文档 | OPEN-待决策——是否启用自动 xswapd（stock 默认关） |
+| A5 | `memory.mctrl.*`（SmartCache 组策略） | 是 | 9 个节点全在；根值为 `-1`(未设)，`group_param` 表头与 venus 文档一致；`SmartCacheEnable=true` | 保持 stock（不重写；语义见 venus 文档） |
+| A6 | zram `zgroup_enable` 伪造 | — | — | 不做——禁止用空节点冒充（会让 PerfInit 切到不支持模式） |
+| B1 | blkio v1 `weight`/`group_idle` | 是（`on init` 写） | 根缺 `weight`/`group_idle`，子有 `blkio.bfq.weight` | OPEN-待决策（alias 到 bfq / 记不适用） |
+| B2 | blkio `cpq.level` | 是（`smartfocusio.v1=on`） | vip/hipri/lowpri/limit 无 `blkio.cpq.level`；调度器有 cpq 但当前 `[adios]` | OPEN-待决策（先定 cpq vs ADIOS） |
+| B3 | `/proc/sys/vm/min_free_order_shift` | 名义上 | 不存在；6.x 已删，stock 6.6 也无 | 已证伪（不做） |
+| B4 | `extra_free_kbytes` / `mi_wmark` | 是（shim 路径） | shim 已写 `watermark_scale_factor=50`；`/sys/kernel/mi_wmark` 无 | 已证伪（非必需） |
+| C1 | `memory.swappiness`（PerfInit 报 Permission denied） | 是 | `/proc/sys/vm/swappiness=100` 正常；属 SELinux 域权限 | 不做（非内核缺口，不新增 sysctl） |
+| D1 | stock 小米模块（mi_reclaim/vip_sched/rss_monitor/dynamic_readahead/mi_memory/mi_mempool/mi_game/fault_report） | 是 | 全部已加载并工作（mi_reclaim `refill_total:15567`） | 保持 stock（不自研；dada 重建版多 DO NOT LOAD） |
+| E1 | Hybrid UFS | 否 | `hybrid=1` → `-EOPNOTSUPP` | OPEN-不可补（stock-only，禁伪造） |
+| E2 | UFS 官方 core 变体替换 | 否 | 未替换 | OPEN-不可补（依赖未齐） |
+| E3 | SCSI fastdiscard / 多 descriptor UNMAP | 否（sysfs 门控，默认不武装） | **已按原厂实现**（`SCSI_DISCARD`+`SCSI_FASTDISCARD`=`y`，`fastunmap_cmd_count`/`multi_unmap_len_max` 节点，见 TEST_REPORT §57） | 已关闭——2026-11-29 实机实测 `max_discard_segments` 1→16、`multi_unmap_len_max=1338`（TEST_REPORT §58） |
+| E4 | F2FS/EROFS VIP、iostat 行为级 vs stock | 部分（iostat 默认关） | **已按原厂 BTF 重建**：`enhanced_iostat`/`iostat_stats`(20/10/10)、`erofs_iostat`(10/5/5)、`f2fs_vip_manager`(sorted+unsorted)（TEST_REPORT §57） | 已关闭——BTF 10 结构逐字段对齐（TEST_REPORT §57/§58） |
+| E5 | UFS `power_mode`/gear-lane debugfs 运行时切档 | 否（非 stock） | 我们的 `ufs-debugfs.c` 只有 `exception_event_mask`/`exception_event_rate_limit_ms`；设备 `clkscale_control` current=0 | OPEN-未做——研究/调试价值高；源码见 FEATURES_SURVEY 末节（MT6991 实机修复可用） |
+| F1 | iostat_enhance / UFS monitor 路径不匹配 | 否（property 门控） | 缺 `/proc/iostat_enhance`，但 `/proc/io_monitor` 已用 | 观察 |
+| F2 | `/sys/kernel/dmabuf_hugetlb/enable` | 否（property 门控） | 缺失 | 观察 |
+| F3 | `lz4asm`（**EROFS** LZ4 解压 NEON 加速，非 zram） | 否（ROM 仅留卸载口 `persist.sys.stability.lz4asm=off`） | 四个模块目录 `lz4asm=0`，`kallsyms` 无符号；但**依赖齐备**：`android_vh_lz4_decompress_bypass` 已导出、`fs/erofs/decompressor.c:250` 已调用、EROFS `available_compr_algs=0x01`(LZ4) | OPEN-未做——可选性能项；完整源码 KylinKernel `drivers/module/xiaomi/lz4asm/` + `lib/lz4/lz4armv8/` |
+| F4 | **XRING `lz4p` zram 压缩算法**（`CONFIG_XRING_ZRAM_LZ4P`） | 否（stock dash 未编入） | 设备 `comp_algorithm` = `lzo lzo-rle lz4 zstd [lz4kd]`，无 `lz4p`；vendor `zram.ko` 中 `lz4p` 字符串 0 | OPEN-未做——可选性能项；唯一公开源码在 `marble`（`lib/lz4p/` 12 文件 + `zcomp.c` 注册） |
+| F5 | **`kshrink_slabd`**（异步 shrink_slab） | 否 | `lsmod` 无；`/proc/kallsyms` 中 `shrink_async` 计数 0 | OPEN-未做——性能项；完整源码两处（`marble:drivers/staging/kshrink_slabd/` 230 行精简版；`KylinKernel:drivers/module/xiaomi/kshrink_slabd/` 634 行），仅需本树已导出的 `android_vh_shrink_slab_bypass` + `shrink_slab` |
+| G1 | MGLRU / SmartCache 与 OOM deadlock 因果 | 否（厂商默认关） | `lru_gen=0x0000`，SmartCache 默认开 | OPEN-待决策（隔离 A/B 前保持关） |
+| H1 | 性能/功耗 A/B（stock vs 自编） | — | 缺数据 | OPEN-未做 |
+| H2 | suspend/resume ≥10 次 | — | 缺数据 | OPEN-未做 |
+| H3 | UFS 长时 I/O / 冷缓存回读 / power-loss | — | 缺数据 | OPEN-未做 |
+| H4 | mihomo/AsteriskMETA 网络回归（TUN/热点/弱网/30min） | — | 未做 | OPEN-未做 |
+| H5 | KSU/SUSFS/BakaSU/DroidSpaces 独立回归 | — | 部分验证，未独立回归 | OPEN-未做 |
+| H6 | 隔离 FS 的 checkpoint/end-I/O 故障注入 | — | 静态核对过 | OPEN-未做 |
+| I1 | `zram.ko` 文件身份（已澄清） | — | **运行的是 vendor_boot ramdisk 的厂商 zram.ko（269480 B，含 zgroup/mctrl/xswapd，无 mfz；sha256 `21d0c6c6…`）**，不是 `/system_dlkm` 的 85 KB AOSP 版；见 [ZRAM_EXTM.md](ZRAM_EXTM.md) | 已澄清（保持 vendor zram；不得替换） |
+| J1 | **rtmutex `__waiter_prio()` fair-task clamp** | 否（内核内部正确性） | 我们 `kernel/locking/rtmutex.c:335` 为裸 `return task->prio;`——每个 CFS waiter 的 nice 派生 prio 不同，每次入队翻转 top-waiter，牵连 `rt_mutex_adjust_prio_chain()` 与 PI reweight | OPEN-待决策——纯逻辑修复、零 ABI 影响，**建议做**；来源 Kylin `050a782f1` |
+| J2 | **`CONFIG_HZ` 250 → 300** | 否（编译期常量） | stock 与真机 `/proc/config.gz` 均为 `HZ_250`；Kylin 作者实机 bisect 确认 **HZ 是唯一能改且不改 struct 布局的编译期常量**（改别的 struct 项直接起不来） | OPEN-待决策——可试；需 A/B（帧率/输入延迟 vs 待机电流，tick 开销 +20%） |
+| J3 | `RMAP_RWSEM_HACK`（rmap rwsem 读快路径） | 否 | 我们完全没有；Kylin 自建：给 `struct rw_semaphore` 加 `rmap_class`、`task_struct` 加 `rmap_rwsem_ctx` | 不做——**改 struct 布局 = 破坏 KABI**，与厂商模块硬约束直接冲突 |
+| J4 | `CONFIG_LOCK_EVENT_COUNTS` | 否 | stock 无 | OPEN-未做——纯观测项，日常构建可不开 |
+| K1 | **厂商 MM 私有补丁（11 项符号）** | 否（内核内部） | 原厂独有 `mthp_compact`/`mthp_compact_busy_threshold`/`mthp_compact_low`/`mthp_compact_triggered`/`mthp_kobj`/`mthp_page_percentage`/`nr_free_mthp`/`nr_free_fraged`/`set_inode_dst_flag`/`__alloc_busy`/`__blkdev_query_disk`；全 GitHub 代码搜索**零结果** | OPEN-不可补——无公开源码；无任何厂商模块引用，不影响 638 个 .ko |
+| K2 | **f2fs dash 专属补丁（9 项符号）** | 否（内核内部） | `f2fs_init_post_read_wq`/`f2fs_destroy_post_read_wq`/`f2fs_get_alloc_range`/`f2fs_handle_error_async`/`f2fs_init_ext_cursegs`/`f2fs_inode_set_task_flag`/`f2fs_update_die_usage` + 旧名 `f2fs_init_xattr_caches`/`f2fs_destroy_xattr_caches` | OPEN-不可补——同上；`post_read_wq` 对应原厂 `f2fs_sb_info` 的 `post_read_wq` 字段，上游已重构为 `wq` |
+| K3 | **原厂 f2fs 结构与上游 6.6.144 的版本差** | 否（内核内部） | `f2fs_stat_info` 944 vs 800、`f2fs_mount_info` 512 vs 384、`f2fs_bio_info`/`f2fs_io_info`/`f2fs_gc_control`/`f2fs_inode_info` 各差 8B；双向差异（原厂有 `inline_xattr_slab*`、我们有 `max_atc_write_bio_size`/`pinned_area_max_secno`） | OPEN-不可补——需原厂源码；无模块依赖 |
+| K4 | **5.x 时代旧 API（4 项）** | 否 | 原厂保留 `ring_buffer_read_prepare`/`ring_buffer_read_prepare_sync`/`cpudl_set_freecpu`/`cpudl_clear_freecpu`，上游 6.6 已删除 | OPEN-不可补——上游删除，除非回移旧实现（无收益） |
+| K5 | **上游重命名/删除（5 项）** | 否 | `nf_conncount_add`/`nf_conncount_count`（我们为 `_skb` 后缀）、`ip_route_output_tunnel`、`ip6_dst_lookup_tunnel`、`inet_frag_rbtree_purge` 可见性/名称不同 | OPEN-不可补——语义等价，仅符号名差异 |
+| K6 | **纯符号可见性差异（4 项）** | 否 | `xfrm_state_delete_tunnel`、`f2fs_proc_root`、`iostat_array`、`destroy_params`：我们有同名实现但为 `static`，原厂为全局 `T`/`B` | OPEN-不可补——无模块引用，改可见性无收益 |
+| K7 | **加固/调试守卫（28 项）** | 否 | KFENCE / UBSAN / SLUB_DEBUG / SLAB_FREELIST_HARDENED / INIT_ON_ALLOC / slabinfo 等原厂 `=y`，我们按机主要求关闭 | **不做**——机主明确决策，不是缺口 |
+| K8 | **`f2fs.h` 的 `hybrid` 挂载项与 `f2fs_hw_support_hybrid()` 真实实现** | 否 | 原厂 `f2fs_hw_support_hybrid` 依赖配对 ext LUN + block 层 hybrid driver；AOSP GKI 无此接口 | OPEN-不可补——硬件能力缺失，保持显式 no-op（见 E1） |
+| K9 | **`xiaomi_feature_info{void *fast_discard_info}` 外层封装** | 否 | 原厂多一层全局封装；我们直接用 `sd.c` 内静态指针实现等价功能 | **不做**——功能等价，无外部消费者 |
 
 > 「已证伪」的行是对先前台账的纠正，不要重新实现（详见 §3）。
+
+### 2.1 判定分类（先看这里判断哪些仍然 OPEN）
+
+共 **27 个 OPEN**（表内 43 行 − 16 行已收口），分三类：
+
+- `OPEN-待决策`（7）：A3 A4 B1 B2 G1 J1 J2 —— 等机主定夺，**不擅自做**。
+- `OPEN-未做`（11）：E5 F3 F4 F5 H1 H2 H3 H4 H5 H6 J4 —— 源码可得、方案已写，
+  只是没排期。
+- `OPEN-不可补`（9）：**E1 E2 K1 K2 K3 K4 K5 K6 K8** —— 已确证**无法从公开来源还原**：
+  - K1（11 项厂商 MM 补丁）、K2（9 项 f2fs 补丁）：全 GitHub 代码搜索零结果。
+  - K3（6 个 f2fs 结构的上游版本差）：需要原厂源码才能逐字段补齐。
+  - K4/K5/K6（13 项）：上游已删除或纯符号可见性差异，回移无收益。
+  - E1/E2/K8（hybrid UFS）：依赖配对 ext LUN + block 层 hybrid driver，AOSP GKI 无此硬件接口。
+
+**已收口、不需再动**：`已关闭`（E3 E4）、`已证伪`（A1 A2 B3 B4）、
+`保持 stock`（A5 D1 I1）、`不做`（A6 C1 K7 K9 J3）、`观察`（F1 F2）。
+
+> 三个 OPEN 类别的区别：`待决策` 是**等机主**，`未做` 是**能做但没做**，
+> `不可补` 是**做不了**。只有前两类可能在本轮或下轮被推进。
+
 
 ## 3. 已证伪 / 保持 stock 的证据链（供复核）
 
@@ -99,6 +138,37 @@
   无 `lz4p`、vendor `zram.ko` 内 `lz4p` 字符串 0、`kallsyms` 无 `shrink_async`；
   两者完整源码只在 `marble`（MT6878）公开。**注意**：当前 `[lz4kd]` 来自本内核
   crypto，不是厂商 ko（ko 内 `lz4kd` 字符串同样为 0，只带 `lzo-rle`/`zstd`）。
+
+### 3.1 「不可补齐」的证据链（K1–K6、K8，2026-11-29 复核）
+
+- **K1 厂商 MM 私有（11 项）**：对 `mthp_compact`、`mthp_page_percentage`、
+  `nr_free_mthp`、`nr_free_fraged`、`set_inode_dst_flag`、`__alloc_busy`、
+  `__blkdev_query_disk` 逐个跑 `gh search code`，**全部返回空**。
+  `mthp_compact` 的命中全是厂商 `init.rc` 里写 sysfs 的字符串，不含实现。
+- **K2 f2fs dash 专属（9 项）**：`f2fs_init_post_read_wq`、`f2fs_update_die_usage`、
+  `f2fs_inode_set_task_flag`、`f2fs_get_alloc_range`、`f2fs_init_ext_cursegs`、
+  `f2fs_handle_error_async` 同样 `gh search code` 零结果；`f2fs_init_xattr_caches`
+  /`f2fs_destroy_xattr_caches` 是 **5.4 时代的旧名**（`third_party/xiaomi-venus-memcg`
+  5.4.302 树里就是复数形式），上游 6.6 已改为单数 `f2fs_init_xattr_cache`。
+- **K3 f2fs 结构版本差**：用原厂 BTF 逐字段比对得出。`f2fs_sb_info` 4920 vs 4792
+  （差 128，**双向**：原厂有 `post_read_wq`/`inline_xattr_slab*`，我们有上游后加的
+  `max_atc_write_bio_size`/`pinned_area_max_secno`），`f2fs_stat_info` 944 vs 800、
+  `f2fs_mount_info` 512 vs 384、`f2fs_bio_info`/`f2fs_io_info`/`f2fs_gc_control`/
+  `f2fs_inode_info` 各差 8B。
+- **K4 旧 API（4 项）**：`ring_buffer_read_prepare(_sync)` 在 5.4 树
+  (`third_party/xiaomi-venus-memcg/kernel/trace/ring_buffer.c:4410`) 存在，
+  6.6 上游已删；`cpudl_set_freecpu`/`cpudl_clear_freecpu` 同理。
+- **K5 重命名/删除（5 项）**：`nf_conncount_add`→我们在 6.6 用 `nf_conncount_add_skb`
+  （6.6 上游签名变化），`ip_route_output_tunnel`/`ip6_dst_lookup_tunnel` 上游已删。
+- **K6 可见性（4 项）**：`xfrm_state_delete_tunnel` 在 `net/xfrm/xfrm_state.c:2783`
+  是 `static`（Rodin 也是 `static`），原厂 dash 为全局；`f2fs_proc_root`
+  (`fs/f2fs/sysfs.c:24`)、`iostat_array` 同理。
+- **K8 hybrid UFS**：原厂 `f2fs_hw_support_hybrid()` 需要配对 ext LUN + block 层
+  hybrid driver；AOSP GKI 无 `device_hybrid_capable` 之类接口，
+  Rodin（MT6878）也完全没有 hybrid 实现。→ 保持显式 no-op 是唯一安全选择。
+- **共性**：以上符号在 `stock.kallsyms` 里带 `[module]` 后缀的记录中**一条都没有**——
+  即没有任何厂商 `.ko` 导入或引用它们。所以"补不齐"不影响 585 个模块的加载与运行，
+  只影响内核自身那部分统计/分配逻辑的完整度。
 
 ## 4. 待决策项的执行预案（机主定后按此做）
 
@@ -184,4 +254,9 @@
 - ExtM `gc_pin_file_thresh` 兼容补丁已实机验证，`backing_dev=dm-71`；不回退。
 - `tcp_default_init_rwnd` 已实现并真机验证（OS4 写 60、回环 A/B 生效）。
 - OS4 调查期间两次 `reboot,shell` 无 kernel panic 证据。
+- **E3 SCSI fastdiscard / 多 descriptor UNMAP**：2026-11-29 按原厂实现并实机验证
+  （`max_discard_segments` 1→16、`multi_unmap_len_max=1338`），见 §2 表与
+  TEST_REPORT §57/§58。
+- **E4 F2FS/EROFS iostat 与 VIP 语义**：2026-11-29 按原厂 BTF 逐字段重建
+  （10 个结构大小精确命中），实机验证窗口轮转与计数自洽，见 TEST_REPORT §57/§58。
 - `writeback_quota`、`min_free_order_shift`、`mi_wmark`、`swappiness`、MFZ：见 §3「已证伪」。

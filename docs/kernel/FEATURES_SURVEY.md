@@ -1226,3 +1226,223 @@ android"/"gki kernel",star 排序)结论:**除已调查的 WildKernels/GKID/EVON
 - **不需要** — EROFS EOF bound / MGLRU retry / schedutil 对齐：我们已是 6.6，全都有。
 - **不需要** — `kylin_fas` / `kylin_lb` / `mi_qos` / `mi_wmark` / `moon` 等：
   作者未公开且已 revert。
+
+## 2026-11-28 原厂内核可还原性评估（逐项实测）
+
+> 问题：以目前收集，还有"无法还原必要原厂内核"的部分吗？
+> 方法：对照 stock `/proc/config.gz`（2259 项）、stock `kallsyms`、638 个 stock 模块、
+> 官方 `dash.config`，逐项判定源码可得性。结论分三类：**可完全还原** /
+> **行为可还原但非逐字等价** / **不可还原（但已有二进制备份）**。
+
+### A. 可完全还原（源码在手，可逐字重建）
+
+- **GKI 内核本体**：`dash/src/aosp/common` 是 AOSP `android15-6.6` 分支
+  （当前 pin 6.6.144）。stock 是 6.6.118，同一分支的早期 tag
+  `android15-6.6-2026-01_r1`，**可 checkout 该 tag 精确还原**。
+- **⚠️ 校正（2026-11-28 复查）**：上一版这里写「`CONFIG_XIAOMI_ENHANCED_IOSTAT`/
+  `CONFIG_XIAOMI_EROFS_IOSTAT` 都在 ACK 树里，不是闭源」——**这是错的**。
+  这两个符号**是我们自己新增的**，不是 AOSP 自带：
+  - `git status` 显示 `fs/f2fs/Kconfig`、`fs/erofs/Kconfig` 均为 `M`（本地已改）；
+    在 pin 的 `a5c942b8c`（android15-6.6.144_r01）上**并不存在**这两个 config。
+  - 改动规模：f2fs 侧 12 文件 +864/−14（`xiaomi.c` 415 行、`xiaomi.h` 133 行、
+    `sysfs.c` +184、`iostat.c` +49）；erofs 侧 8 文件 +390/−3
+    （`iostat.c` 258 行、`iostat.h` 58、`sysfs.c` +32）。
+  - **性质**：**不是空实现**，是**行为级复刻 + 明确声明不逐字等价**。
+    Kconfig help 原文自己就写明：
+    「Keep the stock dash sysfs ABI…；no vendor binary is required」
+    「The vendor per-device percpu layout is **not** reproduced; statistics are
+    aggregated per mounted filesystem」。
+  - **覆盖核对**：真机 `/sys/fs/f2fs/*/` 现有 `en_iostat_enable`、`iostat_enable`、
+    `iostat_config`、`iostat_window_latency`、`iostat_daily_latency`、
+    `iostat_window_period_s`、`iostat_latency_threshold_ms`、`vip_file_enable`、
+    `vip_inode_count`。stock `init.rc` 只写 `en_iostat_enable`(1843/1853) 与
+    `iostat_enable`(1650) —— **两者都在，OS4 实际用到的接口已满足**。
+  - **差异**：stock 另有 `/proc/iostat_enhance/enable`（`init.rc:1844`），
+    属 UFS/block 层而非 f2fs sysfs；我们**没有**（见 OPEN_ISSUES F1「观察」）。
+  - → 因此「GKI 本体可逐字还原」仍成立（checkout stock tag 即得原厂形态），
+    但**当前自编树里的这两个功能是自研复刻**，不能当作 stock 等价物。
+- **同类的还有**：`CONFIG_F2FS_VIP_FILE`、`CONFIG_F2FS_FS_HYBRID_UFS`
+  也是我们新增的（`fs/f2fs/Kconfig` 同一次 diff）。后者 help 明确写
+  「AOSP block layer has no paired-LUN hybrid allocator, so this implementation
+  reports the device as **not capable** and safely falls back」——
+  **这正是 OPEN_ISSUES E1「`hybrid=1` → `-EOPNOTSUPP`」的由来**：我们只做了
+  配置与 sysfs ABI 的壳，真实 hybrid 分配器不存在。
+- **厂商设备模块**：`third_party/mtk-device-modules-hikari` 即官方
+  `MTK_kernel_device_modules` 的 `dash-w-oss` 分支，已用 `diff -q` 证实与 MiCode
+  官方字节一致。含 `drivers/ufs/`（3527 行 `ufs-mediatek.c` 全套）、
+  `drivers/gpu/drm/mediatek/mediatek_v2/mi_disp/`、`drivers/mihw/`、
+  `drivers/misc/xiaomi/mi_t1_chip/`、`drivers/block/zram/` XRING 扩展等。
+- **stock 完整 config**：`dash/configs/stock.config`（2259 项，6.6.118）。
+- **stock 符号表**：`handoff/dash-gap-handoff/device/stock.kallsyms.gz`（1.9 MB 压缩）。
+- **stock 模块二进制全量**：638 个 `.ko`
+  （vendor_ramdisk 275 + vendor_dlkm 285 + system_dlkm 78）。
+- **stock boot 链完整备份**：`handoff/dash-gap-handoff/boot/`
+  `boot_b.img`(64MB)、`init_boot_b.img`、`vendor_boot_b.img`(64MB)、
+  `dtbo_b.img`、`vbmeta_b.img`。
+
+### B. 行为可还原，但非逐字等价（源码可读，需要手工接线）
+
+这些 **Kconfig 定义缺失或源码不在 device_modules 树**，但运行态实现有据可查：
+
+- **XRING zram 三层扩展**（`zgroup` / `zgroup_wb` / `mctrl` / `xswapd` /
+  `smart_cache` / `ilist`）：源码 11 个文件全在
+  `hikari/drivers/block/zram/`（`xswapd.c` 38.6 KB、`zgroup_wb.c` 46.7 KB 等），
+  但该目录**只有扩展源文件，没有 `zram_drv.c` / `Kconfig` / `Makefile`**
+  ——因为它是 GKI 树，zram 主体在 `dash/src/aosp/common/drivers/block/zram/`（纯 AOSP，
+  无 XRING）。**接线缺口**：
+  - `CONFIG_XRING_ZRAM_MEMCG`、`CONFIG_XRING_ZRAM_XSWAPD` 在公开树中
+    **只有 `dash.config` 引用，没有 `config` 定义**（全仓 grep 为空）；
+  - 只有 `CONFIG_XRING_ZRAM_MEMCG_WRITEBACK` 有定义（`hikari/mm/Kconfig:212`）；
+  - `zram_drv.c` 里对 zgroup/xswapd 的调用点、`Makefile` 的 obj-y 行需要自己补。
+  → 重建需手工打通，**但所有算法实现在手，不是黑盒**。
+- **`CONFIG_MI_MEM_EPOLL=m`**：`dash.config:54` 声明，但公开树**既无 Kconfig 也无源码**，
+  真机四个模块目录里也**找不到对应 `.ko`**（只有 `mi_mempool.ko`）。
+  → 该项在 stock 上实际未交付，属配置残留，**不影响还原**。
+- **`CONFIG_MTK_GZVM=m`**：boot 里为 `m` 形态，源码在 ACK 树
+  （`CONFIG_MTK_GZVM` 属 MTK 公共部分），可还原。
+
+### C. 不可还原（源码闭源），但已有二进制或运行态证据
+
+- **厂商闭源 `.ko`**（`mi_game` / `task_turbo` / `vip_sched` / `mi_reclaim` /
+  `rss_monitor` / `dynamic_readahead` / `mi_memory` / `mi_mempool` / `fault_report` /
+  `unionpower` / `touch_boost` / `binder_prio` 等）——**无源码**，是 stock 已交付的
+  二进制。缓解：638 个 `.ko` 已全量备份；本内核通过 vendor-hook +
+  `CONFIG_VENDOR_KO_COMPAT` 让其**照常加载运行**（真机 585 模块在跑），
+  **不需要源码**。
+- **stock `6.6.118` 的精确 commit `b9cc6ec16bc8`**——**不是 AOSP tag**；
+  MiCode 公开分支是 6.6.89（`dash-w-oss`），已停更。缓解：用同分支 tag
+  `android15-6.6-2026-01_r1`（==6.6.118）重建；残余差异只可能在小米未公开的
+  LTS 补丁，可用 `stock.kallsyms` 逐个符号对照。
+- **MTK `mediatek_v2` DRM / mi_disp / panel 的完整源码**——部分公开
+  （`mi_disp/` 有，深层 panel/binding 无）。缓解：二进制备份 + hikari 的
+  `mi_disp` 部分。
+- **`drivers/misc/mediatek/` 深层专有驱动**（如 TEE / 相机 ISP 后端）——
+  部分无源码。缓解：同上，二进制 + vendor 模块加载路径。
+
+### D. 结论
+
+**没有"无法还原到可用状态"的缺口。** 三类划界：
+
+1. **要精确重建 stock 内核镜像** → **可以**：AOSP `android15-6.6` 的
+   `android15-6.6-2026-01_r1` tag（=6.6.118）+ `stock.config` + 官方
+   `dash-w-oss` device modules，三者齐备。
+2. **要在自编内核里保留全部 stock 行为** → **已验证可行**：依靠 vendor hook
+   + `VENDOR_KO_COMPAT` 让 638 个原厂闭源 `.ko` 原样加载（真机 585 个在跑，
+   composer/图形栈/相机/UFS/F2FS 正常）。**闭源模块不需要源码**。
+3. **唯一需要手工接线的是 XRING zram**：源码全在（11 文件），但
+   `CONFIG_XRING_ZRAM_MEMCG`/`XSWAPD` 无 Kconfig 定义、缺 `zram_drv.c` 调用点与
+   `Makefile` 接线。**这不是"无源码"，是"无接线"**——可解，工作量中等。
+   这也是为什么当前内核的 XRING 由 **vendor `zram.ko`** 提供
+   （269480 B，sha256 `21d0c6c6…`），而不是内核内建。
+
+**唯一真正的未知**是 stock `6.6.118` 相对 AOSP 同 tag 是否有小米未公开的 LTS 补丁；
+`stock.kallsyms` 提供了逐个符号对照的手段，但逐条 diff 未做（工作量极大，
+且现有自编内核已在真机跑通全部关键路径）。
+
+### 自研复刻 vs stock 自带：完整清单（2026-11-28 复查 `git status`）
+
+`dash/src/aosp/common` 在 pin `a5c942b8c` 之上有**本地改动**，来源是本仓库的补丁系列。
+逐个 `git status`/`git diff --cached` 判定：
+
+**A. 我们自研的"小米接口复刻"（stock 有 ABI，源码闭源）**
+
+- **`CONFIG_XIAOMI_ENHANCED_IOSTAT`** — f2fs `xiaomi.c` 415 + `xiaomi.h` 133 +
+  `sysfs.c` +184 + `iostat.c` +49，共 **+864/−14（12 文件）**。
+  **行为级复刻**：从正常 F2FS bio 完成路径采集纳秒延迟，4 个 bucket
+  （read/write_sync/write_async/meta），window + daily 双统计。
+  差距：stock per-device percpu 布局**未复现**，我们按挂载点聚合（Kconfig help 明说）。
+- **`CONFIG_XIAOMI_EROFS_IOSTAT`** — erofs `iostat.c` 258 + `iostat.h` 58 +
+  `sysfs.c` +32，共 **+390/−3（8 文件）**。
+  **行为级复刻**：度量完成的 folio read。差距同上，percpu 逐设备布局未复现。
+- **`CONFIG_F2FS_VIP_FILE`** — `xiaomi.c` 段 + `vip_file_enable`/`vip_inode_count`
+  节点。**最小可观测实现**：VIP inode 管理器，默认休眠（无调用者插入则不动作）。
+  差距：stock 的 VIP 调度联动（`vip_sched.ko` 侧）不在内核里，由厂商 ko 负责。
+- **`CONFIG_F2FS_FS_HYBRID_UFS` + `CONFIG_BLOCK_HYBRID_UFS`** —
+  `f2fs_hw_support_hybrid()` 等。**显式降级**：`return false` + `*avail = 0`，
+  注释写「report no capability so F2FS always uses the normal allocator」。
+  **真实 hybrid 分配器不存在**——这就是 `hybrid=1 → -EOPNOTSUPP`
+  （OPEN_ISSUES E1）的根因。
+
+**B. 判定结论**
+
+- 这些**不是"空实现"**：除 hybrid 是刻意 no-op 外，iostat/vip 都是真实测量代码，
+  且 Kconfig help 自己就写明与 stock 不等价（"not reproduced" / "conservative
+  implementation"）。属**诚实的行为级兼容层**。
+- **OS4 实际用到的接口已满足**：stock `init.rc` 对 f2fs 只写
+  `en_iostat_enable`(1843/1853) 与 `iostat_enable`(1650)，我们两者都有。
+- **仍缺一项**：stock `/proc/iostat_enhance/enable`（`init.rc:1844`），属 UFS/block
+  层，我们没做（OPEN_ISSUES F1「观察」）。它由 property 门控，默认路径不受影响。
+- **对"可还原性"的含义**：GKI 本体**可逐字还原**（checkout `android15-6.6-2026-01_r1`
+  = stock 6.6.118 即得原厂形态，不含我们这些补丁）；而**当前自编树是
+  "原厂形态 + 自研兼容层"**，不要把兼容层误当 stock 等价物。
+
+---
+
+## 2026-11-28 原厂 BTF 结构级对齐：推翻"符号名对齐即实现对齐"
+
+**做法**：从原厂 boot（`f8f0de69…`）解出内核 Image → 提取内嵌 BTF
+（偏移 24,222,976，6,127,622 B）→ `bpftool btf dump format c` 得到原厂每个
+struct 的真实字段与偏移 → 与本编 `vmlinux` BTF 机器化比对。
+
+**结果**：43 个结构大小不符、19 个结构仅原厂有。据此**否证了上一轮的核心判断**：
+
+- 上一轮把 `omajili-manbu/Xiaomi_Rodin_Kernel_Enhance`（MT6878）当成 dash 同源实现移植，
+  理由是 EROFS 9 个全局符号与 stock kallsyms 一一对应。
+- BTF 证明符号名对上**不等于**实现对上：
+  - 原厂 f2fs 用 `enhanced_iostat` + `iostat_stats`（window[20]/daily[10]/delay[10]，带 ab 组）；
+    Rodin 用 `mi_iostat_obj` + 二维 `win_all/win_exceed/cum_*/hist`。
+  - 原厂 erofs 用 `erofs_iostat` + `erofs_iostat_stats`（10/10/5/5/5）；Rodin 用
+    `erofs_iostat_obj` + `erofs_iostat_cpu`（daily[2][5]/window[5]/…）。
+  - 原厂 VIP 是 `f2fs_vip_manager{sorted,unsorted,…}` 双表；Rodin 是 `vip_arr`+`vip_map` 槽位表。
+- 结论：**符号面对齐只能证明"存在同名实现"，不能证明"实现相同"**。此后凡宣称与
+  stock 对齐，必须给出 BTF 字段级证据。
+
+**本轮已按原厂 BTF 重建**（详见 TEST_REPORT §57）：
+
+- **f2fs 增强 iostat**：原厂 `enhanced_iostat` / `iostat_stats`（20/10/10 + ab）→ 本编
+  逐字段对齐（64 / 1696 B）。
+- **erofs iostat**：原厂 `erofs_iostat` / `erofs_iostat_stats`（10/5/5 + ab）→ 本编
+  逐字段对齐（64 / 856 B）。
+- **f2fs VIP**：原厂 `f2fs_vip_manager`（sorted + unsorted 环形，48 B）→ 本编对齐。
+- **hybrid die/info**：原厂 `f2fs_die_info`(72) / `f2fs_hybrid_info`(192) → 本编对齐。
+- **SCSI fastdiscard（E3）**：原厂 `SCSI_DISCARD`+`SCSI_FASTDISCARD` 与
+  `xiaomi_fastdiscard_info` → 本编新增实现 + `fastunmap_cmd_count`/
+  `multi_unmap_len_max` 两个 sysfs 节点。
+
+结构大小实测（`pahole` vs 原厂 BTF，9 项全中）：`enhanced_iostat` 64=64、
+`iostat_stats` 1696=1696、`erofs_iostat` 64=64、`erofs_iostat_stats` 856=856、
+`f2fs_die_info` 72=72、`f2fs_hybrid_info` 192=192、`f2fs_vip_manager` 48=48、
+`vip_inode_sorted/unsorted` 8/4=8/4、`latency_stats` 24=24。
+
+**兼容性**：上述结构均不出现在任何厂商 `.ko` 的导入符号中，也未 `EXPORT_SYMBOL`，
+故对齐只影响内核自身行为，不影响 638 个预编译模块。
+
+**仍不可还原（无公开源码，全 GitHub 代码搜索无结果）**：`mthp_compact`、
+`nr_free_mthp`、`nr_free_fraged`、`set_inode_dst_flag`、`__alloc_busy`、
+`__blkdev_query_disk`、`f2fs_init_post_read_wq`、`f2fs_update_die_usage`、
+`f2fs_inode_set_task_flag`、`f2fs_get_alloc_range`、`f2fs_init_ext_cursegs`、
+`f2fs_handle_error_async`；以及 `f2fs_stat_info`(944 vs 800)、
+`f2fs_mount_info`(512 vs 384)、`f2fs_bio_info`/`io_info`/`gc_control`/`inode_info`
+（各差 8 B）的厂商附加字段。
+
+### 剩余 61 项原厂独有符号的完整定性（2026-11-29）
+
+- **加固/调试守卫（28）**：KFENCE / UBSAN / SLUB_DEBUG / SLAB_FREELIST_HARDENED /
+  INIT_ON_ALLOC / slabinfo —— 机主明确要求在日常构建中关闭，**不是缺口**。
+- **厂商 MM 私有（11）**：`mthp_compact*`、`mthp_page_percentage`、`nr_free_mthp/fraged`、
+  `set_inode_dst_flag`、`__alloc_busy`、`__blkdev_query_disk` —— dash 专属闭源补丁，
+  全 GitHub 代码搜索无源码。
+- **f2fs 专属（9）**：`f2fs_init/destroy_post_read_wq`、`f2fs_init/destroy_xattr_caches`
+  （旧名）、`f2fs_get_alloc_range`、`f2fs_handle_error_async`、`f2fs_init_ext_cursegs`、
+  `f2fs_inode_set_task_flag`、`f2fs_update_die_usage` —— 同上。
+- **5.x 旧 API 保留（4）**：`ring_buffer_read_prepare(_sync)`、`cpudl_set/clear_freecpu`
+  —— 上游已删除，原厂保留了旧实现。
+- **上游重命名/删除（5）**：`nf_conncount_add/count`（我们为 `_skb` 后缀）、
+  `ip_route_output_tunnel`、`ip6_dst_lookup_tunnel`、`inet_frag_rbtree_purge`。
+- **可见性差异（4）**：`xfrm_state_delete_tunnel`、`f2fs_proc_root`、`iostat_array`、
+  `destroy_params` —— 我们有同名实现但为 `static`，原厂为全局；无任何厂商模块引用，
+  不影响兼容性。
+
+结论：**没有一项是"原厂有功能而我们缺失且可获取源码"的**。剩余差异全部属于
+（a）机主主动关闭的加固项、（b）无公开源码的 dash 闭源补丁、（c）上游版本演进造成的
+API 增删、或（d）纯符号可见性差异。

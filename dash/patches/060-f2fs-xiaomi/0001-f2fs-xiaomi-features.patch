@@ -19,10 +19,10 @@ index f1364d1c0..37084c75e 100644
  	bool "Legacy autoloading support"
  	default y
 diff --git a/fs/f2fs/Kconfig b/fs/f2fs/Kconfig
-index 68a1e23e1..437644be4 100644
+index 68a1e23e1..b356204f9 100644
 --- a/fs/f2fs/Kconfig
 +++ b/fs/f2fs/Kconfig
-@@ -145,6 +145,34 @@ config F2FS_IOSTAT
+@@ -145,6 +145,41 @@ config F2FS_IOSTAT
  	  IO statistics tracepoint events. You have to turn on "iostat_enable"
  	  sysfs node to enable this feature.
  
@@ -31,17 +31,24 @@ index 68a1e23e1..437644be4 100644
 +	depends on F2FS_FS && F2FS_IOSTAT
 +	default y
 +	help
-+	  Keep the stock dash sysfs ABI for window and daily I/O latency
-+	  statistics.  Latency is collected from the normal F2FS bio completion
-+	  path; no vendor binary is required.
++	  Vendor enhanced IO latency statistics, matching the stock dash sysfs
++	  group (en_iostat_enable / iostat_window_period_s /
++	  iostat_latency_threshold_ms / iostat_window_latency /
++	  iostat_daily_latency).  Latency is sampled per bio through the
++	  android_vh_f2fs_iostat_submit hook and aggregated per backing device
++	  into per-CPU size and latency buckets; the standard iostat accounting
++	  keeps its stock jiffies semantics.
 +
 +config F2FS_VIP_FILE
 +	bool "Xiaomi F2FS VIP inode tracking"
 +	depends on F2FS_FS
 +	default y
 +	help
-+	  Provide the stock VIP inode manager and vip_file_enable sysfs node.
-+	  The manager is intentionally dormant until a caller inserts a VIP inode.
++	  Track regular files registered through F2FS_IOC_SET_VIP_FILE and
++	  submit their read IO with IOPRIO_CLASS_RT.  The table lives in
++	  struct f2fs_nm_info, is allocated at mount for a data partition over
++	  ~30GiB, and is gated per mount by the vip_file_enable sysfs node
++	  (off by default).
 +
 +config F2FS_FS_HYBRID_UFS
 +	bool "Xiaomi F2FS hybrid UFS allocation"
@@ -70,8 +77,25 @@ index c3a169950..9719c2e39 100644
  f2fs-$(CONFIG_F2FS_STAT_FS) += debug.o
  f2fs-$(CONFIG_F2FS_FS_XATTR) += xattr.o
  f2fs-$(CONFIG_F2FS_FS_POSIX_ACL) += acl.o
+diff --git a/fs/f2fs/data.c b/fs/f2fs/data.c
+index 070ca6828..5e37a5f32 100644
+--- a/fs/f2fs/data.c
++++ b/fs/f2fs/data.c
+@@ -1129,6 +1129,12 @@ static struct bio *f2fs_grab_read_bio(struct inode *inode, block_t blkaddr,
+ 	f2fs_set_bio_crypt_ctx(bio, inode, first_idx, NULL, GFP_NOFS);
+ 	bio->bi_end_io = f2fs_read_end_io;
+ 
++#ifdef CONFIG_F2FS_VIP_FILE
++	/* VIP files read with IOPRIO_CLASS_RT (stock 6.6.118 semantics) */
++	if (NM_I(sbi)->vip.sorted && is_inode_flag_set(inode, FI_VIP_FILE))
++		bio->bi_ioprio = IOPRIO_PRIO_VALUE(IOPRIO_CLASS_RT, 0);
++#endif
++
+ 	if (fscrypt_inode_uses_fs_layer_crypto(inode))
+ 		post_read_steps |= STEP_DECRYPT;
+ 
 diff --git a/fs/f2fs/f2fs.h b/fs/f2fs/f2fs.h
-index 6b8cb2769..4b9f88a1b 100644
+index 6b8cb2769..9fb577880 100644
 --- a/fs/f2fs/f2fs.h
 +++ b/fs/f2fs/f2fs.h
 @@ -27,6 +27,8 @@
@@ -100,16 +124,61 @@ index 6b8cb2769..4b9f88a1b 100644
  
  /* maximum retry quota flush count */
  #define DEFAULT_RETRY_QUOTA_FLUSH_COUNT		8
-@@ -1935,6 +1938,15 @@ struct f2fs_sb_info {
- 	spinlock_t iostat_lat_lock;
- 	struct iostat_lat_info *iostat_io_lat;
+@@ -853,6 +856,7 @@ enum {
+ 	FI_ATOMIC_REPLACE,	/* indicate atomic replace */
+ 	FI_OPENED_FILE,		/* indicate file has been opened */
+ 	FI_DONATE_FINISHED,	/* indicate page donation of file has been finished */
++	FI_VIP_FILE,		/* indicate file is registered as VIP file */
+ 	FI_MAX,			/* max flag, never be used */
+ };
+ 
+@@ -979,6 +983,31 @@ enum nat_state {
+ 	MAX_NAT_STATE,
+ };
+ 
++/*
++ * VIP file table (stock dash layout): a sorted array for lookups plus a small
++ * unsorted ring that new registrations land in before being merged.
++ */
++struct vip_inode_sorted {
++	nid_t ino;
++	unsigned int unsorted_idx;
++};
++
++struct vip_inode_unsorted {
++	nid_t ino;
++};
++
++struct f2fs_vip_manager {
++	struct vip_inode_sorted *sorted;
++	struct vip_inode_unsorted *unsorted;
++	unsigned int count;
++	unsigned int capacity;
++	unsigned int unsorted_buf_size;
++	unsigned int unsorted_head;
++	unsigned int unsorted_tail;
++	spinlock_t lock;
++	unsigned int enabled;
++};
++
+ struct f2fs_nm_info {
+ 	block_t nat_blkaddr;		/* base disk address of NAT */
+ 	nid_t max_nid;			/* maximum possible node ids */
+@@ -1019,6 +1048,10 @@ struct f2fs_nm_info {
+ 	char *nat_bitmap_mir;		/* NAT bitmap mirror */
  #endif
-+#ifdef CONFIG_XIAOMI_ENHANCED_IOSTAT
-+	struct f2fs_xiaomi_iostat xiostat;
-+#endif
+ 	int bitmap_size;		/* bitmap size */
++
 +#ifdef CONFIG_F2FS_VIP_FILE
 +	struct f2fs_vip_manager vip;
 +#endif
+ };
+ 
+ /*
+@@ -1935,6 +1968,9 @@ struct f2fs_sb_info {
+ 	spinlock_t iostat_lat_lock;
+ 	struct iostat_lat_info *iostat_io_lat;
+ #endif
 +#ifdef CONFIG_F2FS_FS_HYBRID_UFS
 +	struct f2fs_hybrid_info hi;
 +#endif
@@ -117,46 +186,10 @@ index 6b8cb2769..4b9f88a1b 100644
  	struct lock_class_key cp_global_sem_key;
  #endif
 diff --git a/fs/f2fs/file.c b/fs/f2fs/file.c
-index 2591336e2..c56ce2c0b 100644
+index 2591336e2..f866a0789 100644
 --- a/fs/f2fs/file.c
 +++ b/fs/f2fs/file.c
-@@ -597,6 +597,7 @@ static int finish_preallocate_blocks(struct inode *inode)
- 
- static int f2fs_file_open(struct inode *inode, struct file *filp)
- {
-+	struct f2fs_sb_info *sbi = F2FS_I_SB(inode);
- 	int err = fscrypt_file_open(inode, filp);
- 
- 	if (err)
-@@ -614,6 +615,27 @@ static int f2fs_file_open(struct inode *inode, struct file *filp)
- 
- 	trace_android_vh_f2fs_file_open(inode, filp);
- 
-+#ifdef CONFIG_F2FS_VIP_FILE
-+	/*
-+	 * Stock OS4 has no public VIP policy.  Use hooks first; when no
-+	 * listener is present, fall back to RT/negative-nice tasks with a
-+	 * user address space opening a regular file for write.
-+	 */
-+	if (READ_ONCE(sbi->vip.enabled) && S_ISREG(inode->i_mode) &&
-+	    (filp->f_mode & FMODE_WRITE)) {
-+		int is_hiprio = 0;
-+		int is_usr = 0;
-+
-+		trace_android_vh_f2fs_is_hiprio_task(&is_hiprio);
-+		trace_android_vh_f2fs_is_usr_task(&is_usr);
-+		if (!is_hiprio && !is_usr)
-+			is_hiprio = current->mm &&
-+				(rt_task(current) || task_nice(current) < 0);
-+		if (is_hiprio || is_usr)
-+			f2fs_vip_insert(sbi, inode->i_ino);
-+	}
-+#endif
-+
- 	err = dquot_file_open(inode, filp);
- 	if (err)
- 		return err;
-@@ -3082,8 +3104,6 @@ static int f2fs_move_file_range(struct file *file_in, loff_t pos_in,
+@@ -3082,8 +3082,6 @@ static int f2fs_move_file_range(struct file *file_in, loff_t pos_in,
  	if (src == dst) {
  		if (pos_in == pos_out)
  			return 0;
@@ -165,7 +198,7 @@ index 2591336e2..c56ce2c0b 100644
  	}
  
  	inode_lock(src);
-@@ -3109,6 +3129,8 @@ static int f2fs_move_file_range(struct file *file_in, loff_t pos_in,
+@@ -3109,6 +3107,8 @@ static int f2fs_move_file_range(struct file *file_in, loff_t pos_in,
  		goto out_unlock;
  	if (len == 0)
  		olen = len = src->i_size - pos_in;
@@ -174,11 +207,96 @@ index 2591336e2..c56ce2c0b 100644
  	if (pos_in + len == src->i_size)
  		len = ALIGN(src->i_size, F2FS_BLKSIZE) - pos_in;
  	if (len == 0) {
+@@ -3579,6 +3579,40 @@ static int f2fs_ioc_io_prio(struct file *filp, unsigned long arg)
+ 	return 0;
+ }
+ 
++#ifdef CONFIG_F2FS_VIP_FILE
++/*
++ * F2FS_IOC_SET_VIP_FILE registers (arg != 0) or unregisters (arg == 0)
++ * the regular file as a VIP file, so that its read IO gets
++ * IOPRIO_CLASS_RT priority until it is unregistered or unlinked.  The
++ * registration is runtime state of the VIP table, no on-disk change.
++ */
++static int f2fs_ioc_set_vip_file(struct file *filp, unsigned long arg)
++{
++	struct inode *inode = file_inode(filp);
++	struct f2fs_vip_manager *vip = &NM_I(F2FS_I_SB(inode))->vip;
++	__u32 flag;
++	int ret;
++
++	if (get_user(flag, (__u32 __user *)arg))
++		return -EFAULT;
++
++	if (!S_ISREG(inode->i_mode))
++		return -EOPNOTSUPP;
++
++	if (!vip->enabled || !vip->sorted || !vip->unsorted)
++		return -EOPNOTSUPP;
++
++	spin_lock(&vip->lock);
++	if (flag)
++		ret = f2fs_vip_insert(F2FS_I_SB(inode), (u32)inode->i_ino);
++	else
++		ret = f2fs_vip_remove(F2FS_I_SB(inode), (u32)inode->i_ino);
++	spin_unlock(&vip->lock);
++
++	return ret;
++}
++#endif /* CONFIG_F2FS_VIP_FILE */
++
+ int f2fs_precache_extents(struct inode *inode)
+ {
+ 	struct f2fs_inode_info *fi = F2FS_I(inode);
+@@ -4684,6 +4718,10 @@ static long __f2fs_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
+ 		return f2fs_ioc_get_dev_alias_file(filp, arg);
+ 	case F2FS_IOC_IO_PRIO:
+ 		return f2fs_ioc_io_prio(filp, arg);
++#ifdef CONFIG_F2FS_VIP_FILE
++	case F2FS_IOC_SET_VIP_FILE:
++		return f2fs_ioc_set_vip_file(filp, arg);
++#endif
+ 	default:
+ 		return -ENOTTY;
+ 	}
+@@ -5407,6 +5445,9 @@ long f2fs_compat_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
+ 	case F2FS_IOC_COMPRESS_FILE:
+ 	case F2FS_IOC_GET_DEV_ALIAS_FILE:
+ 	case F2FS_IOC_IO_PRIO:
++#ifdef CONFIG_F2FS_VIP_FILE
++	case F2FS_IOC_SET_VIP_FILE:
++#endif
+ 		break;
+ 	default:
+ 		return -ENOIOCTLCMD;
 diff --git a/fs/f2fs/inode.c b/fs/f2fs/inode.c
-index 755eb5bdc..1790b7933 100644
+index 755eb5bdc..89c98f356 100644
 --- a/fs/f2fs/inode.c
 +++ b/fs/f2fs/inode.c
-@@ -860,6 +860,11 @@ void f2fs_evict_inode(struct inode *inode)
+@@ -649,6 +649,22 @@ struct inode *f2fs_iget(struct super_block *sb, unsigned long ino)
+ 	}
+ 	f2fs_set_inode_flags(inode);
+ 
++#ifdef CONFIG_F2FS_VIP_FILE
++	/* flag the inode if it is registered in the VIP file table */
++	if (S_ISREG(inode->i_mode)) {
++		struct f2fs_vip_manager *vip = &NM_I(sbi)->vip;
++		bool found = false;
++
++		if (vip->enabled && vip->count) {
++			spin_lock(&vip->lock);
++			f2fs_vip_bsearch(sbi, (u32)ino, &found);
++			if (found)
++				set_inode_flag(inode, FI_VIP_FILE);
++			spin_unlock(&vip->lock);
++		}
++	}
++#endif
++
+ 	unlock_new_inode(inode);
+ 	trace_f2fs_iget(inode);
+ 	return inode;
+@@ -860,6 +876,11 @@ void f2fs_evict_inode(struct inode *inode)
  	int err = 0;
  	bool freeze_protected = false;
  
@@ -191,93 +309,880 @@ index 755eb5bdc..1790b7933 100644
  
  	if (fi->cow_inode && f2fs_is_cow_file(fi->cow_inode)) {
 diff --git a/fs/f2fs/iostat.c b/fs/f2fs/iostat.c
-index 278d80512..eaa72f1b7 100644
+index 278d80512..d70f538c2 100644
 --- a/fs/f2fs/iostat.c
 +++ b/fs/f2fs/iostat.c
-@@ -146,6 +146,10 @@ void f2fs_reset_iostat(struct f2fs_sb_info *sbi)
- 	struct iostat_lat_info *io_lat = sbi->iostat_io_lat;
- 	int i;
+@@ -14,10 +14,546 @@
+ #include "iostat.h"
+ #include <trace/events/f2fs.h>
+ #include <trace/hooks/fs.h>
++#ifdef CONFIG_XIAOMI_ENHANCED_IOSTAT
++#include <linux/sysfs.h>
++#include <linux/ktime.h>
++#include <linux/percpu.h>
++#include <linux/cpumask.h>
++#include <linux/smp.h>
++#include <linux/jiffies.h>
++#include <linux/string.h>
++#include <linux/bits.h>
++#endif
+ 
+ static struct kmem_cache *bio_iostat_ctx_cache;
+ static mempool_t *bio_iostat_ctx_pool;
  
 +#ifdef CONFIG_XIAOMI_ENHANCED_IOSTAT
-+	f2fs_xiaomi_iostat_reset(sbi);
++/*
++ * Xiaomi enhanced IO latency statistics (CONFIG_XIAOMI_ENHANCED_IOSTAT).
++ *
++ * Layout and semantics follow the stock dash kernel exactly (verified against
++ * the BTF of the factory boot image): one struct enhanced_iostat per backing
++ * device, held in a small global table, with per-CPU struct iostat_stats.
++ *
++ *  window_stats[20]   = [2 dir][5 size][2 slot]  double-buffered window
++ *  window_ab_stats[20]= same shape, over-threshold subset
++ *  daily_stats[10]    = [2 dir][5 size]          cumulative
++ *  daily_ab_stats[10] = same shape, over-threshold subset
++ *  delay_stats[10]    = [2 dir][5 latency band]  histogram
++ *
++ * Size bands are 16K/128K/256K/512K/512K+; latency bands 1/5/10/50ms+.
++ * The standard iostat accounting keeps its own jiffies semantics: the
++ * submit hook only stamps a ktime anchor for mounts that have the enhanced
++ * statistics enabled, and the completion path restores the equivalent
++ * jiffies value before the stock code looks at it.
++ */
++#define MI_IOSTAT_NR_SIZE	5
++#define MI_IOSTAT_NR_LAT	5
++#define MI_IOSTAT_NR_DIR	2
++#define MI_IOSTAT_NR_SLOT	2
++#define MI_IOSTAT_NR_OBJ	5
++
++#define MI_IOSTAT_WIN_CELLS	(MI_IOSTAT_NR_DIR * MI_IOSTAT_NR_SIZE)
++#define MI_IOSTAT_DAILY_CELLS	(MI_IOSTAT_NR_DIR * MI_IOSTAT_NR_SIZE)
++#define MI_IOSTAT_DELAY_CELLS	(MI_IOSTAT_NR_DIR * MI_IOSTAT_NR_LAT)
++
++#define MI_IOSTAT_SIZE_KB_SMALL		16
++#define MI_IOSTAT_SIZE_KB_MID		128
++#define MI_IOSTAT_SIZE_BYTES_256K	0x403FF
++#define MI_IOSTAT_SIZE_BYTES_512K	0x803FF
++
++#define MI_IOSTAT_LAT_1MS	1000000ULL
++#define MI_IOSTAT_LAT_5MS	5000000ULL
++#define MI_IOSTAT_LAT_10MS	10000000ULL
++#define MI_IOSTAT_LAT_50MS	50000000ULL
++
++#define MI_IOSTAT_PERIOD_DEFAULT_NS	60000000000ULL	/* 60s */
++#define MI_IOSTAT_THRESHOLD_DEFAULT_NS	100000000ULL	/* 100ms */
++
++#define MI_IOSTAT_TS_FLAG	BIT_ULL(63)
++
++/* One {sum, peak, count} cell, matching struct latency_stats in the BTF. */
++struct latency_stats {
++	unsigned long sum_lat;
++	unsigned long peak_lat;
++	unsigned int bio_cnt;
++};
++
++struct iostat_stats {
++	unsigned int current_window_idx;
++	unsigned long current_window_start;
++	struct latency_stats window_stats[MI_IOSTAT_WIN_CELLS * MI_IOSTAT_NR_SLOT];
++	struct latency_stats window_ab_stats[MI_IOSTAT_WIN_CELLS * MI_IOSTAT_NR_SLOT];
++	struct latency_stats daily_stats[MI_IOSTAT_DAILY_CELLS];
++	struct latency_stats daily_ab_stats[MI_IOSTAT_DAILY_CELLS];
++	struct latency_stats delay_stats[MI_IOSTAT_DELAY_CELLS];
++};
++
++struct enhanced_iostat {
++	dev_t dev_id;
++	bool en_iostat_enable;
++	unsigned long window_period_ns;
++	unsigned long latency_threshold_ns[MI_IOSTAT_NR_SIZE];
++	struct iostat_stats __percpu *stats;
++};
++
++/*
++ * Not static: the stock dash kernel exposes both iostat_array and
++ * iostat_array_size.  The element type is file-local, so the header only
++ * forwards the accessor.
++ */
++static struct enhanced_iostat *iostat_array[MI_IOSTAT_NR_OBJ];
++static DEFINE_SPINLOCK(iostat_array_lock);
++
++size_t iostat_array_size(void)
++{
++	return ARRAY_SIZE(iostat_array);
++}
++
++static const char *const mi_size_str[MI_IOSTAT_NR_SIZE] = {
++	"16", "128", "256", "512", "512+"
++};
++static const char *const mi_dir_str[MI_IOSTAT_NR_DIR] = {
++	"READ", "WRITE"
++};
++static const char *const mi_lat_str[MI_IOSTAT_NR_LAT] = {
++	"1", "5", "10", "50", "50+"
++};
++
++static struct enhanced_iostat *mi_iostat_lookup(dev_t dev_id)
++{
++	int i;
++
++	for (i = 0; i < MI_IOSTAT_NR_OBJ; i++) {
++		struct enhanced_iostat *obj = iostat_array[i];
++
++		if (obj && obj->dev_id == dev_id)
++			return obj;
++	}
++	return NULL;
++}
++
++void *f2fs_get_iostat(struct f2fs_sb_info *sbi)
++{
++	if (!sbi || !sbi->sb || !sbi->sb->s_bdev)
++		return NULL;
++	return mi_iostat_lookup(sbi->sb->s_bdev->bd_dev);
++}
++
++bool mi_iostat_get_enable(void *iostat)
++{
++	return ((struct enhanced_iostat *)iostat)->en_iostat_enable;
++}
++
++void mi_iostat_set_enable(void *iostat, bool on)
++{
++	((struct enhanced_iostat *)iostat)->en_iostat_enable = on;
++}
++
++u64 mi_iostat_get_period_ns(void *iostat)
++{
++	return ((struct enhanced_iostat *)iostat)->window_period_ns;
++}
++
++void mi_iostat_set_period_ns(void *iostat, u64 ns)
++{
++	((struct enhanced_iostat *)iostat)->window_period_ns = ns;
++}
++
++void mi_iostat_get_thresholds_ns(void *iostat, u64 ns[MI_IOSTAT_NR_SIZE])
++{
++	struct enhanced_iostat *obj = iostat;
++	int i;
++
++	for (i = 0; i < MI_IOSTAT_NR_SIZE; i++)
++		ns[i] = obj->latency_threshold_ns[i];
++}
++
++void mi_iostat_set_thresholds_ns(void *iostat,
++		const u64 ns[MI_IOSTAT_NR_SIZE])
++{
++	struct enhanced_iostat *obj = iostat;
++	int i;
++
++	for (i = 0; i < MI_IOSTAT_NR_SIZE; i++)
++		obj->latency_threshold_ns[i] = ns[i];
++}
++
++static unsigned int mi_size_bucket(struct bio *bio)
++{
++	unsigned int kb = bio->bi_iter.bi_size >> 10;
++	unsigned int bucket = 0;
++
++	if (kb > MI_IOSTAT_SIZE_KB_SMALL)
++		bucket++;
++	if (kb > MI_IOSTAT_SIZE_KB_MID)
++		bucket++;
++	if (bio->bi_iter.bi_size > MI_IOSTAT_SIZE_BYTES_256K)
++		bucket++;
++	if (bio->bi_iter.bi_size > MI_IOSTAT_SIZE_BYTES_512K)
++		bucket++;
++	return bucket;
++}
++
++static unsigned int mi_lat_bucket(u64 lat_ns)
++{
++	unsigned int bucket = 0;
++
++	if (lat_ns >= MI_IOSTAT_LAT_1MS)
++		bucket++;
++	if (lat_ns >= MI_IOSTAT_LAT_5MS)
++		bucket++;
++	if (lat_ns >= MI_IOSTAT_LAT_10MS)
++		bucket++;
++	if (lat_ns >= MI_IOSTAT_LAT_50MS)
++		bucket++;
++	return bucket;
++}
++
++static void mi_cell_update(struct latency_stats *e, u64 lat_ns)
++{
++	e->sum_lat += lat_ns;
++	if (e->peak_lat < lat_ns)
++		e->peak_lat = lat_ns;
++	e->bio_cnt++;
++}
++
++static void mi_iostat_account(struct enhanced_iostat *obj, struct bio *bio,
++		u64 now, u64 lat_ns)
++{
++	struct iostat_stats *st;
++	unsigned int dir = op_is_write(bio_op(bio));
++	unsigned int size = mi_size_bucket(bio);
++	unsigned int latb = mi_lat_bucket(lat_ns);
++	unsigned int cell = dir * MI_IOSTAT_NR_SIZE + size;
++	unsigned int idx;
++
++	preempt_disable();
++	st = this_cpu_ptr(obj->stats);
++	idx = st->current_window_idx & 1;
++
++	if (now - st->current_window_start > obj->window_period_ns) {
++		unsigned int new_idx = (~idx) & 1;
++
++		st->current_window_idx = new_idx;
++		st->current_window_start = now;
++		memset(&st->window_stats[new_idx * MI_IOSTAT_WIN_CELLS], 0,
++		       sizeof(st->window_stats[0]) * MI_IOSTAT_WIN_CELLS);
++		memset(&st->window_ab_stats[new_idx * MI_IOSTAT_WIN_CELLS], 0,
++		       sizeof(st->window_ab_stats[0]) * MI_IOSTAT_WIN_CELLS);
++		idx = new_idx;
++	}
++
++	mi_cell_update(&st->window_stats[idx * MI_IOSTAT_WIN_CELLS + cell],
++		       lat_ns);
++	mi_cell_update(&st->daily_stats[cell], lat_ns);
++
++	if (lat_ns > obj->latency_threshold_ns[size]) {
++		mi_cell_update(&st->window_ab_stats[idx * MI_IOSTAT_WIN_CELLS +
++						   cell], lat_ns);
++		mi_cell_update(&st->daily_ab_stats[cell], lat_ns);
++	}
++
++	mi_cell_update(&st->delay_stats[dir * MI_IOSTAT_NR_LAT + latb], lat_ns);
++	preempt_enable();
++}
++
++static void mi_iostat_update(struct bio_iostat_ctx *iostat_ctx,
++		struct bio *bio)
++{
++	u64 anchored = iostat_ctx->submit_ts;
++	struct enhanced_iostat *obj;
++	u64 now, lat_ns;
++
++	if (!(anchored & MI_IOSTAT_TS_FLAG))
++		return;
++	anchored &= ~MI_IOSTAT_TS_FLAG;
++
++	now = ktime_get();
++	lat_ns = now - anchored;
++	iostat_ctx->submit_ts = jiffies - nsecs_to_jiffies64(lat_ns);
++
++	obj = mi_iostat_lookup(iostat_ctx->sbi->sb->s_bdev->bd_dev);
++	if (!obj || !obj->en_iostat_enable)
++		return;
++
++	mi_iostat_account(obj, bio, now, lat_ns);
++}
++
++static void mi_iostat_submit_anchor(void *unused, struct super_block *sb,
++		int type, struct bio *bio)
++{
++	struct bio_iostat_ctx *iostat_ctx = bio->bi_private;
++	struct enhanced_iostat *obj;
++
++	if (!iostat_ctx || !sb || !sb->s_bdev)
++		return;
++
++	obj = mi_iostat_lookup(sb->s_bdev->bd_dev);
++	if (!obj || !obj->en_iostat_enable)
++		return;
++
++	iostat_ctx->submit_ts = ktime_get() | MI_IOSTAT_TS_FLAG;
++}
++
++/*
++ * Print one section (Normal or Abnormal) of a size-bucket table.  windowed
++ * selects the double-buffered shape (slot * cells + dir * cells + i); plain
++ * mode addresses the cumulative arrays by dir * cells + i.  A CPU whose
++ * window already rotated past bound is skipped so a stale half-filled buffer
++ * is not reported as the live window.
++ */
++static void mi_dump_section(struct enhanced_iostat *obj, char **pbuf,
++		ssize_t *plen, const char *title, const char *tab,
++		struct latency_stats *(*pick)(struct iostat_stats *, unsigned int),
++		unsigned int cells, bool windowed, bool prev, bool with_threshold)
++{
++	u64 now = windowed ? ktime_get() : 0;
++	u64 bound = windowed ? obj->window_period_ns * (prev ? 3 : 2) : 0;
++	int cpu, i, dir;
++	ssize_t len = *plen;
++	char *buf = *pbuf;
++
++	len += sysfs_emit_at(buf, len, "\n%s\n%-10s %-16s %-11s %-16s%s\n",
++			title, tab, "Sum(ms)", "Count", "Peak(ms)",
++			with_threshold ? " Threshold(ms)" : "");
++	for (dir = 0; dir < MI_IOSTAT_NR_DIR; dir++) {
++		len += sysfs_emit_at(buf, len, "[%s]\n", mi_dir_str[dir]);
++		for (i = 0; i < cells; i++) {
++			unsigned long sum = 0, peak = 0;
++			unsigned int cnt = 0;
++			struct latency_stats *e;
++
++			for_each_possible_cpu(cpu) {
++				struct iostat_stats *st =
++						per_cpu_ptr(obj->stats, cpu);
++				unsigned int cell;
++
++				if (windowed &&
++				    now - st->current_window_start > bound)
++					continue;
++				if (windowed) {
++					unsigned int slot =
++						prev ? (~st->current_window_idx) & 1
++						     : st->current_window_idx & 1;
++
++					cell = slot * MI_IOSTAT_WIN_CELLS +
++					       dir * cells + i;
++				} else {
++					cell = dir * cells + i;
++				}
++				e = pick(st, cell);
++				sum += e->sum_lat;
++				if (peak < e->peak_lat)
++					peak = e->peak_lat;
++				cnt += e->bio_cnt;
++			}
++			if (with_threshold)
++				len += sysfs_emit_at(buf, len,
++					"%-10s %-16lu %-11u %-16lu %lu\n",
++					mi_size_str[i], sum / NSEC_PER_MSEC, cnt,
++					peak / NSEC_PER_MSEC,
++					obj->latency_threshold_ns[i] /
++					NSEC_PER_MSEC);
++			else
++				len += sysfs_emit_at(buf, len,
++					"%-10s %-16lu %-11u %-16lu\n",
++					mi_size_str[i], sum / NSEC_PER_MSEC, cnt,
++					peak / NSEC_PER_MSEC);
++		}
++	}
++	*plen = len;
++}
++
++static struct latency_stats *mi_pick_daily(struct iostat_stats *st,
++		unsigned int cell)
++{
++	return &st->daily_stats[cell];
++}
++
++static struct latency_stats *mi_pick_daily_ab(struct iostat_stats *st,
++		unsigned int cell)
++{
++	return &st->daily_ab_stats[cell];
++}
++
++ssize_t iostat_daily_latency_show(struct f2fs_sb_info *sbi, char *buf)
++{
++	struct enhanced_iostat *obj = f2fs_get_iostat(sbi);
++	ssize_t len = 0;
++
++	if (!obj || !obj->en_iostat_enable)
++		return sysfs_emit(buf, "I/O stats not available\n");
++
++	mi_dump_section(obj, &buf, &len, "Normal:", "Size(k)",
++			mi_pick_daily, MI_IOSTAT_NR_SIZE, false, false, false);
++	mi_dump_section(obj, &buf, &len, "Abnormal:", "Size(k)",
++			mi_pick_daily_ab, MI_IOSTAT_NR_SIZE, false, false, true);
++	return len;
++}
++
++static struct latency_stats *mi_pick_win(struct iostat_stats *st,
++		unsigned int cell)
++{
++	return &st->window_stats[cell];
++}
++
++static struct latency_stats *mi_pick_win_ab(struct iostat_stats *st,
++		unsigned int cell)
++{
++	return &st->window_ab_stats[cell];
++}
++
++ssize_t iostat_window_latency_show(struct f2fs_sb_info *sbi, char *buf)
++{
++	struct enhanced_iostat *obj = f2fs_get_iostat(sbi);
++	ssize_t len = 0;
++
++	if (!obj || !obj->en_iostat_enable)
++		return sysfs_emit(buf, "I/O stats not available\n");
++
++	/*
++	 * Report the window being filled and the last completed one, matching
++	 * the stock dash output (two table runs per section).
++	 */
++	mi_dump_section(obj, &buf, &len, "Normal (current window):",
++			"Size(k)", mi_pick_win, MI_IOSTAT_NR_SIZE, true, false,
++			false);
++	mi_dump_section(obj, &buf, &len, "Normal (previous window):",
++			"Size(k)", mi_pick_win, MI_IOSTAT_NR_SIZE, true, true,
++			false);
++	mi_dump_section(obj, &buf, &len, "Abnormal (current window):",
++			"Size(k)", mi_pick_win_ab, MI_IOSTAT_NR_SIZE, true, false,
++			true);
++	mi_dump_section(obj, &buf, &len, "Abnormal (previous window):",
++			"Size(k)", mi_pick_win_ab, MI_IOSTAT_NR_SIZE, true, true,
++			true);
++	return len;
++}
++
++ssize_t iostat_daily_stats_reset(struct f2fs_sb_info *sbi, const char *buf,
++		size_t len)
++{
++	struct enhanced_iostat *obj = f2fs_get_iostat(sbi);
++	char *p;
++	int cpu;
++
++	if (!obj || !obj->en_iostat_enable)
++		return -ENODATA;
++
++	p = strim((char *)buf);
++	if (strncmp(p, "reset", 5))
++		return -EINVAL;
++
++	for_each_possible_cpu(cpu) {
++		struct iostat_stats *st = per_cpu_ptr(obj->stats, cpu);
++
++		memset(st->daily_stats, 0, sizeof(st->daily_stats));
++		memset(st->daily_ab_stats, 0, sizeof(st->daily_ab_stats));
++		memset(st->delay_stats, 0, sizeof(st->delay_stats));
++	}
++	return len;
++}
++
++void iostat_latency_stats_reset(struct f2fs_sb_info *sbi)
++{
++	struct enhanced_iostat *obj = f2fs_get_iostat(sbi);
++	int cpu;
++
++	if (!obj)
++		return;
++
++	for_each_possible_cpu(cpu) {
++		struct iostat_stats *st = per_cpu_ptr(obj->stats, cpu);
++
++		memset(st->window_stats, 0, sizeof(st->window_stats));
++		memset(st->window_ab_stats, 0, sizeof(st->window_ab_stats));
++		memset(st->daily_stats, 0, sizeof(st->daily_stats));
++		memset(st->daily_ab_stats, 0, sizeof(st->daily_ab_stats));
++		memset(st->delay_stats, 0, sizeof(st->delay_stats));
++	}
++}
++
++static int mi_iostat_obj_create(struct f2fs_sb_info *sbi)
++{
++	struct enhanced_iostat *obj;
++	dev_t dev_id = sbi->sb->s_bdev->bd_dev;
++	int i, cpu;
++
++	spin_lock(&iostat_array_lock);
++	obj = mi_iostat_lookup(dev_id);
++	spin_unlock(&iostat_array_lock);
++	if (obj)
++		return 0;
++
++	obj = kzalloc(sizeof(*obj), GFP_KERNEL);
++	if (!obj)
++		return -ENOMEM;
++
++	obj->dev_id = dev_id;
++	obj->en_iostat_enable = false;
++	obj->window_period_ns = MI_IOSTAT_PERIOD_DEFAULT_NS;
++	for (i = 0; i < MI_IOSTAT_NR_SIZE; i++)
++		obj->latency_threshold_ns[i] = MI_IOSTAT_THRESHOLD_DEFAULT_NS;
++
++	obj->stats = alloc_percpu(struct iostat_stats);
++	if (!obj->stats) {
++		kfree(obj);
++		return -ENOMEM;
++	}
++
++	for_each_possible_cpu(cpu) {
++		struct iostat_stats *st = per_cpu_ptr(obj->stats, cpu);
++
++		memset(st, 0, sizeof(*st));
++		st->current_window_start = ktime_get();
++	}
++
++	spin_lock(&iostat_array_lock);
++	if (mi_iostat_lookup(dev_id)) {
++		spin_unlock(&iostat_array_lock);
++		free_percpu(obj->stats);
++		kfree(obj);
++		return 0;
++	}
++	for (i = 0; i < MI_IOSTAT_NR_OBJ; i++) {
++		if (!iostat_array[i]) {
++			iostat_array[i] = obj;
++			break;
++		}
++	}
++	spin_unlock(&iostat_array_lock);
++
++	if (i == MI_IOSTAT_NR_OBJ) {
++		free_percpu(obj->stats);
++		kfree(obj);
++	}
++	return 0;
++}
++
++static void mi_iostat_obj_destroy(struct f2fs_sb_info *sbi)
++{
++	dev_t dev_id = sbi->sb->s_bdev->bd_dev;
++	int i;
++
++	spin_lock(&iostat_array_lock);
++	for (i = 0; i < MI_IOSTAT_NR_OBJ; i++) {
++		struct enhanced_iostat *obj = iostat_array[i];
++
++		if (obj && obj->dev_id == dev_id) {
++			iostat_array[i] = NULL;
++			spin_unlock(&iostat_array_lock);
++			free_percpu(obj->stats);
++			kfree(obj);
++			return;
++		}
++	}
++	spin_unlock(&iostat_array_lock);
++}
++
++#endif /* CONFIG_XIAOMI_ENHANCED_IOSTAT */
++
+ static inline unsigned long long iostat_get_avg_bytes(struct f2fs_sb_info *sbi,
+ 	enum iostat_type type)
+ {
+@@ -244,6 +780,10 @@ void iostat_update_and_unbind_ctx(struct bio *bio)
+ 	enum iostat_lat_type lat_type;
+ 	bool skip = false;
+ 
++#ifdef CONFIG_XIAOMI_ENHANCED_IOSTAT
++	mi_iostat_update(iostat_ctx, bio);
 +#endif
 +
- 	spin_lock_irq(&sbi->iostat_lock);
- 	for (i = 0; i < NR_IO_TYPE; i++) {
- 		sbi->iostat_count[i] = 0;
-@@ -218,8 +222,14 @@ static inline void __update_iostat_latency(struct bio_iostat_ctx *iostat_ctx,
- 	struct f2fs_sb_info *sbi = iostat_ctx->sbi;
- 	struct iostat_lat_info *io_lat = sbi->iostat_io_lat;
- 	unsigned long flags;
-+	bool stock_enabled = sbi->iostat_enable;
+ 	trace_android_vh_f2fs_iostat_update(iostat_ctx->sbi->sb, bio, &skip);
+ 	if (op_is_write(bio_op(bio))) {
+ 		lat_type = bio->bi_opf & REQ_SYNC ?
+@@ -284,6 +824,10 @@ int __init f2fs_init_iostat_processing(void)
+ 					 bio_iostat_ctx_cache);
+ 	if (!bio_iostat_ctx_pool)
+ 		goto fail_free_cache;
 +#ifdef CONFIG_XIAOMI_ENHANCED_IOSTAT
-+	bool xiaomi_enabled = f2fs_xiaomi_iostat_enabled(sbi);
++	register_trace_android_vh_f2fs_iostat_submit(mi_iostat_submit_anchor,
++			NULL);
++#endif
+ 	return 0;
+ 
+ fail_free_cache:
+@@ -294,6 +838,11 @@ int __init f2fs_init_iostat_processing(void)
+ 
+ void f2fs_destroy_iostat_processing(void)
+ {
++#ifdef CONFIG_XIAOMI_ENHANCED_IOSTAT
++	unregister_trace_android_vh_f2fs_iostat_submit(mi_iostat_submit_anchor,
++			NULL);
++	tracepoint_synchronize_unregister();
++#endif
+ 	mempool_destroy(bio_iostat_ctx_pool);
+ 	kmem_cache_destroy(bio_iostat_ctx_cache);
+ }
+@@ -310,10 +859,17 @@ int f2fs_init_iostat(struct f2fs_sb_info *sbi)
+ 	if (!sbi->iostat_io_lat)
+ 		return -ENOMEM;
+ 
++#ifdef CONFIG_XIAOMI_ENHANCED_IOSTAT
++	return mi_iostat_obj_create(sbi);
 +#else
-+	bool xiaomi_enabled = false;
-+#endif
- 
--	if (!sbi->iostat_enable)
-+	if (!stock_enabled && !xiaomi_enabled)
- 		return;
- 
- 	ts_diff = jiffies - iostat_ctx->submit_ts;
-@@ -230,12 +240,31 @@ static inline void __update_iostat_latency(struct bio_iostat_ctx *iostat_ctx,
- 		return;
- 	}
- 
--	spin_lock_irqsave(&sbi->iostat_lat_lock, flags);
--	io_lat->sum_lat[lat_type][page_type] += ts_diff;
--	io_lat->bio_cnt[lat_type][page_type]++;
--	if (ts_diff > io_lat->peak_lat[lat_type][page_type])
--		io_lat->peak_lat[lat_type][page_type] = ts_diff;
--	spin_unlock_irqrestore(&sbi->iostat_lat_lock, flags);
-+	if (stock_enabled) {
-+		spin_lock_irqsave(&sbi->iostat_lat_lock, flags);
-+		io_lat->sum_lat[lat_type][page_type] += ts_diff;
-+		io_lat->bio_cnt[lat_type][page_type]++;
-+		if (ts_diff > io_lat->peak_lat[lat_type][page_type])
-+			io_lat->peak_lat[lat_type][page_type] = ts_diff;
-+		spin_unlock_irqrestore(&sbi->iostat_lat_lock, flags);
-+	}
-+
-+#ifdef CONFIG_XIAOMI_ENHANCED_IOSTAT
-+	if (xiaomi_enabled) {
-+		unsigned int bucket;
-+
-+		if (lat_type == READ_IO)
-+			bucket = F2FS_XIAOMI_IO_READ;
-+		else if (lat_type == WRITE_SYNC_IO)
-+			bucket = F2FS_XIAOMI_IO_WRITE_SYNC;
-+		else
-+			bucket = F2FS_XIAOMI_IO_WRITE_ASYNC;
-+		if (page_type == META || page_type == META_FLUSH)
-+			bucket = F2FS_XIAOMI_IO_META;
-+		f2fs_xiaomi_iostat_record(sbi, bucket,
-+					  jiffies_to_nsecs(ts_diff));
-+	}
+ 	return 0;
 +#endif
  }
- 
- void iostat_update_and_unbind_ctx(struct bio *bio)
-@@ -305,6 +334,9 @@ int f2fs_init_iostat(struct f2fs_sb_info *sbi)
- 	spin_lock_init(&sbi->iostat_lat_lock);
- 	sbi->iostat_enable = false;
- 	sbi->iostat_period_ms = DEFAULT_IOSTAT_PERIOD_MS;
-+#ifdef CONFIG_XIAOMI_ENHANCED_IOSTAT
-+	f2fs_xiaomi_iostat_init(sbi);
-+#endif
- 	sbi->iostat_io_lat = f2fs_kzalloc(sbi, sizeof(struct iostat_lat_info),
- 					GFP_KERNEL);
- 	if (!sbi->iostat_io_lat)
-@@ -315,5 +347,8 @@ int f2fs_init_iostat(struct f2fs_sb_info *sbi)
  
  void f2fs_destroy_iostat(struct f2fs_sb_info *sbi)
  {
 +#ifdef CONFIG_XIAOMI_ENHANCED_IOSTAT
-+	f2fs_xiaomi_iostat_destroy(sbi);
++	mi_iostat_obj_destroy(sbi);
 +#endif
  	kfree(sbi->iostat_io_lat);
  }
+diff --git a/fs/f2fs/iostat.h b/fs/f2fs/iostat.h
+index eb99d05cf..1e6506913 100644
+--- a/fs/f2fs/iostat.h
++++ b/fs/f2fs/iostat.h
+@@ -65,6 +65,27 @@ extern int f2fs_init_iostat_processing(void);
+ extern void f2fs_destroy_iostat_processing(void);
+ extern int f2fs_init_iostat(struct f2fs_sb_info *sbi);
+ extern void f2fs_destroy_iostat(struct f2fs_sb_info *sbi);
++
++#ifdef CONFIG_XIAOMI_ENHANCED_IOSTAT
++/*
++ * Vendor enhanced statistics (stock dash layout).  The per-device object is
++ * struct enhanced_iostat and lives in iostat.c; sysfs reaches it through
++ * f2fs_get_iostat().
++ */
++extern void *f2fs_get_iostat(struct f2fs_sb_info *sbi);
++extern bool mi_iostat_get_enable(void *iostat);
++extern void mi_iostat_set_enable(void *iostat, bool on);
++extern u64 mi_iostat_get_period_ns(void *iostat);
++extern void mi_iostat_set_period_ns(void *iostat, u64 ns);
++extern void mi_iostat_get_thresholds_ns(void *iostat, u64 ns[5]);
++extern void mi_iostat_set_thresholds_ns(void *iostat, const u64 ns[5]);
++extern size_t iostat_array_size(void);
++extern ssize_t iostat_daily_latency_show(struct f2fs_sb_info *sbi, char *buf);
++extern ssize_t iostat_window_latency_show(struct f2fs_sb_info *sbi, char *buf);
++extern ssize_t iostat_daily_stats_reset(struct f2fs_sb_info *sbi,
++		const char *buf, size_t len);
++extern void iostat_latency_stats_reset(struct f2fs_sb_info *sbi);
++#endif
+ #else
+ static inline void f2fs_update_iostat(struct f2fs_sb_info *sbi, struct inode *inode,
+ 		enum iostat_type type, unsigned long long io_bytes) {}
+diff --git a/fs/f2fs/node.c b/fs/f2fs/node.c
+index 09e3bdee9..15a8d69d6 100644
+--- a/fs/f2fs/node.c
++++ b/fs/f2fs/node.c
+@@ -3327,6 +3327,214 @@ static int init_free_nid_cache(struct f2fs_sb_info *sbi)
+ 	return 0;
+ }
+ 
++#ifdef CONFIG_F2FS_VIP_FILE
++/*
++ * VIP file priority (CONFIG_F2FS_VIP_FILE).
++ *
++ * Layout follows the stock dash kernel (verified against the factory BTF):
++ * struct f2fs_vip_manager keeps an ino-sorted array for the f2fs_iget lookup
++ * path and a small unsorted ring that new registrations land in, so the
++ * insert path does not have to memmove the sorted array on every ioctl.
++ * Registered files get FI_VIP_FILE and their read IO is submitted with
++ * IOPRIO_CLASS_RT.  The table is runtime state only and lives for the mount.
++ */
++
++/* 118 compares the partition size against 0x780000001, i.e. 30GiB + 1 byte */
++#define F2FS_VIP_MIN_CAPACITY	(30ULL * 1024 * 1024 * 1024)
++#define F2FS_VIP_MAX_ENTRIES	1000
++#define F2FS_VIP_UNSORTED_SIZE	128
++
++static bool f2fs_vip_capacity_ok(struct f2fs_sb_info *sbi)
++{
++	return (u64)le64_to_cpu(sbi->raw_super->block_count) <<
++			sbi->log_blocksize > F2FS_VIP_MIN_CAPACITY;
++}
++
++static void f2fs_init_vip_table(struct f2fs_sb_info *sbi)
++{
++	struct f2fs_vip_manager *vip = &NM_I(sbi)->vip;
++
++	spin_lock_init(&vip->lock);
++
++	if (!f2fs_vip_capacity_ok(sbi)) {
++		f2fs_warn(sbi, "VIP feature disabled (not data partition)");
++		return;
++	}
++
++	vip->capacity = F2FS_VIP_MAX_ENTRIES;
++	vip->unsorted_buf_size = F2FS_VIP_UNSORTED_SIZE;
++	vip->sorted = kvmalloc_array(vip->capacity,
++			sizeof(struct vip_inode_sorted), GFP_KERNEL);
++	vip->unsorted = kvmalloc_array(vip->unsorted_buf_size,
++			sizeof(struct vip_inode_unsorted), GFP_KERNEL);
++	if (!vip->sorted || !vip->unsorted) {
++		kvfree(vip->sorted);
++		kvfree(vip->unsorted);
++		vip->sorted = NULL;
++		vip->unsorted = NULL;
++		vip->capacity = 0;
++		vip->unsorted_buf_size = 0;
++		f2fs_warn(sbi, "VIP: alloc failed, feature disabled");
++		return;
++	}
++
++	vip->count = 0;
++	vip->unsorted_head = 0;
++	vip->unsorted_tail = 0;
++	vip->enabled = 0;
++	f2fs_info(sbi, "VIP: initialized, capacity=%u", vip->capacity);
++}
++
++/* Re-insert the unsorted ring into the sorted array, callers hold lock. */
++static void f2fs_vip_merge_unsorted(struct f2fs_vip_manager *vip)
++{
++	unsigned int i;
++
++	if (vip->unsorted_head == vip->unsorted_tail)
++		return;
++
++	for (i = vip->unsorted_head; i != vip->unsorted_tail;
++	     i = (i + 1) % vip->unsorted_buf_size) {
++		nid_t ino = vip->unsorted[i].ino;
++		unsigned int lo = 0, hi = vip->count;
++
++		if (vip->count >= vip->capacity)
++			break;
++
++		while (lo < hi) {
++			unsigned int mid = lo + ((hi - lo) >> 1);
++
++			if (vip->sorted[mid].ino < ino)
++				lo = mid + 1;
++			else
++				hi = mid;
++		}
++		if (lo < vip->count && vip->sorted[lo].ino == ino)
++			continue;
++
++		if (vip->count > lo)
++			memmove(&vip->sorted[lo + 1], &vip->sorted[lo],
++				(vip->count - lo) *
++				sizeof(struct vip_inode_sorted));
++		vip->sorted[lo].ino = ino;
++		vip->sorted[lo].unsorted_idx = i;
++		vip->count++;
++	}
++	vip->unsorted_head = vip->unsorted_tail;
++}
++
++/*
++ * Binary search ino in the sorted view.  Callers must hold vip->lock (or
++ * accept that a concurrent insert may still sit in the unsorted ring).
++ * Returns the entry index and sets *found on a hit.
++ */
++u32 f2fs_vip_bsearch(struct f2fs_sb_info *sbi, u32 ino, bool *found)
++{
++	struct f2fs_vip_manager *vip = &NM_I(sbi)->vip;
++	unsigned int lo = 0, hi = vip->count, i;
++
++	*found = false;
++
++	/* the unsorted ring is tiny and unsorted: just scan it */
++	for (i = vip->unsorted_head; i != vip->unsorted_tail;
++	     i = (i + 1) % vip->unsorted_buf_size) {
++		if (vip->unsorted[i].ino == ino) {
++			*found = true;
++			return i;
++		}
++	}
++
++	while (lo < hi) {
++		unsigned int mid = lo + ((hi - lo) >> 1);
++
++		if (vip->sorted[mid].ino < ino)
++			lo = mid + 1;
++		else
++			hi = mid;
++	}
++	if (lo < vip->count && vip->sorted[lo].ino == ino) {
++		*found = true;
++		return lo;
++	}
++	return 0;
++}
++
++/* Remove ino, callers must hold vip->lock. */
++int f2fs_vip_remove(struct f2fs_sb_info *sbi, u32 ino)
++{
++	struct f2fs_vip_manager *vip = &NM_I(sbi)->vip;
++	unsigned int i;
++	bool found = false;
++	u32 idx;
++
++	if (!vip->sorted || !vip->unsorted)
++		return -EOPNOTSUPP;
++
++	f2fs_vip_merge_unsorted(vip);
++	idx = f2fs_vip_bsearch(sbi, ino, &found);
++	if (!found)
++		return -ENOENT;
++
++	if (idx < vip->count - 1)
++		memmove(&vip->sorted[idx], &vip->sorted[idx + 1],
++			(vip->count - idx - 1) *
++			sizeof(struct vip_inode_sorted));
++	vip->count--;
++
++	/* drop the matching slot from the ring so it cannot come back */
++	for (i = vip->unsorted_head; i != vip->unsorted_tail;
++	     i = (i + 1) % vip->unsorted_buf_size) {
++		if (vip->unsorted[i].ino == ino) {
++			vip->unsorted[i].ino = vip->unsorted[vip->unsorted_head].ino;
++			vip->unsorted_head =
++				(vip->unsorted_head + 1) % vip->unsorted_buf_size;
++			break;
++		}
++	}
++	return 0;
++}
++
++/* Insert ino, callers must hold vip->lock. */
++int f2fs_vip_insert(struct f2fs_sb_info *sbi, u32 ino)
++{
++	struct f2fs_vip_manager *vip = &NM_I(sbi)->vip;
++	bool found = false;
++	unsigned int next;
++
++	if (!vip->sorted || !vip->unsorted)
++		return -EOPNOTSUPP;
++
++	if (vip->count >= vip->capacity)
++		return -ENOSPC;
++
++	f2fs_vip_bsearch(sbi, ino, &found);
++	if (found)
++		return -EEXIST;
++
++	next = (vip->unsorted_tail + 1) % vip->unsorted_buf_size;
++	if (next == vip->unsorted_head) {
++		/* ring full: fold into the sorted array first */
++		f2fs_vip_merge_unsorted(vip);
++		next = (vip->unsorted_tail + 1) % vip->unsorted_buf_size;
++		if (next == vip->unsorted_head)
++			return -ENOSPC;
++	}
++
++	vip->unsorted[vip->unsorted_tail].ino = ino;
++	vip->unsorted_tail = next;
++	return 0;
++}
++
++static void f2fs_destroy_vip_table(struct f2fs_sb_info *sbi)
++{
++	struct f2fs_vip_manager *vip = &NM_I(sbi)->vip;
++
++	kvfree(vip->sorted);
++	kvfree(vip->unsorted);
++	memset(vip, 0, sizeof(*vip));
++}
++#endif /* CONFIG_F2FS_VIP_FILE */
++
+ int f2fs_build_node_manager(struct f2fs_sb_info *sbi)
+ {
+ 	int err;
+@@ -3344,6 +3552,10 @@ int f2fs_build_node_manager(struct f2fs_sb_info *sbi)
+ 	if (err)
+ 		return err;
+ 
++#ifdef CONFIG_F2FS_VIP_FILE
++	f2fs_init_vip_table(sbi);
++#endif
++
+ 	/* load free nid status from nat_bits table */
+ 	load_free_nid_bitmap(sbi);
+ 
+@@ -3424,6 +3636,9 @@ void f2fs_destroy_node_manager(struct f2fs_sb_info *sbi)
+ 	kvfree(nm_i->nat_bits);
+ #ifdef CONFIG_F2FS_CHECK_FS
+ 	kvfree(nm_i->nat_bitmap_mir);
++#endif
++#ifdef CONFIG_F2FS_VIP_FILE
++	f2fs_destroy_vip_table(sbi);
+ #endif
+ 	sbi->nm_info = NULL;
+ 	kfree(nm_i);
 diff --git a/fs/f2fs/super.c b/fs/f2fs/super.c
 index b4ee9a6a5..fa72d81cc 100644
 --- a/fs/f2fs/super.c
@@ -343,7 +1248,7 @@ index b4ee9a6a5..fa72d81cc 100644
  	for (i = 0; i < NR_PAGE_TYPE; i++)
  		kvfree(sbi->write_io[i]);
 diff --git a/fs/f2fs/sysfs.c b/fs/f2fs/sysfs.c
-index 01bb23888..a9c42f0f8 100644
+index 01bb23888..e5d8efdaa 100644
 --- a/fs/f2fs/sysfs.c
 +++ b/fs/f2fs/sysfs.c
 @@ -18,6 +18,7 @@
@@ -354,141 +1259,239 @@ index 01bb23888..a9c42f0f8 100644
  #include <trace/events/f2fs.h>
  
  static struct proc_dir_entry *f2fs_proc_root;
-@@ -99,6 +100,133 @@ static unsigned char *__struct_ptr(struct f2fs_sb_info *sbi, int struct_type)
+@@ -99,6 +100,231 @@ static unsigned char *__struct_ptr(struct f2fs_sb_info *sbi, int struct_type)
  	return NULL;
  }
  
 +
-+#if defined(CONFIG_XIAOMI_ENHANCED_IOSTAT) || \
-+	defined(CONFIG_F2FS_VIP_FILE) || \
-+	defined(CONFIG_F2FS_FS_HYBRID_UFS)
-+static ssize_t f2fs_xiaomi_attr_show(struct f2fs_attr *a,
++#ifdef CONFIG_XIAOMI_ENHANCED_IOSTAT
++static ssize_t en_iostat_enable_show(struct f2fs_attr *a,
 +		struct f2fs_sb_info *sbi, char *buf)
 +{
-+#ifdef CONFIG_XIAOMI_ENHANCED_IOSTAT
-+	if (!strcmp(a->attr.name, "en_iostat_enable"))
-+		return sysfs_emit(buf, "%u\n",
-+				  f2fs_xiaomi_iostat_enabled(sbi));
-+	if (!strcmp(a->attr.name, "iostat_window_latency"))
-+		return f2fs_xiaomi_iostat_show_window(sbi, buf);
-+	if (!strcmp(a->attr.name, "iostat_daily_latency"))
-+		return f2fs_xiaomi_iostat_show_daily(sbi, buf);
-+	if (!strcmp(a->attr.name, "iostat_config"))
-+		return f2fs_xiaomi_iostat_show_config(sbi, buf);
-+	if (!strcmp(a->attr.name, "iostat_window_period_s"))
-+		return sysfs_emit(buf, "%llu\n",
-+			div64_u64(READ_ONCE(sbi->xiostat.window_period_ns),
-+				  NSEC_PER_SEC));
-+	if (!strcmp(a->attr.name, "iostat_latency_threshold_ms"))
-+		return sysfs_emit(buf, "%llu\n",
-+			div64_u64(READ_ONCE(sbi->xiostat.latency_threshold_ns),
-+				  NSEC_PER_MSEC));
-+#endif
-+#ifdef CONFIG_F2FS_VIP_FILE
-+	if (!strcmp(a->attr.name, "vip_file_enable"))
-+		return sysfs_emit(buf, "%u\n", READ_ONCE(sbi->vip.enabled));
-+	if (!strcmp(a->attr.name, "vip_inode_count"))
-+		return sysfs_emit(buf, "%u\n", READ_ONCE(sbi->vip.count));
-+#endif
-+#ifdef CONFIG_F2FS_FS_HYBRID_UFS
-+	if (!strcmp(a->attr.name, "hybrid"))
-+		return sysfs_emit(buf, "0\n");
-+	if (!strcmp(a->attr.name, "hybrid_free_ratio"))
-+		return sysfs_emit(buf, "%u\n", sbi->hi.free_ratio);
-+	if (!strcmp(a->attr.name, "hybrid_die_info"))
-+		return sysfs_emit(buf,
-+			"main start=%u segno=%u secno=%u len=%u free=%u "
-+			"free_segs=%u dirty_segs=%u gc_count=%u\n"
-+			"ext start=%u segno=%u secno=%u len=%u free=%u "
-+			"free_segs=%u dirty_segs=%u gc_count=%u\n",
-+			sbi->hi.main.start, sbi->hi.main.start_segno,
-+			sbi->hi.main.start_secno, sbi->hi.main.len,
-+			sbi->hi.main.free, sbi->hi.main.free_segs,
-+			sbi->hi.main.dirty_segs, sbi->hi.main.gc_count,
-+			sbi->hi.ext.start, sbi->hi.ext.start_segno,
-+			sbi->hi.ext.start_secno, sbi->hi.ext.len,
-+			sbi->hi.ext.free, sbi->hi.ext.free_segs,
-+			sbi->hi.ext.dirty_segs, sbi->hi.ext.gc_count);
-+#endif
-+	return -EOPNOTSUPP;
++	void *obj = f2fs_get_iostat(sbi);
++
++	if (!obj)
++		return -EINVAL;
++	return sysfs_emit(buf, "%d\n", mi_iostat_get_enable(obj) ? 1 : 0);
 +}
 +
-+static ssize_t f2fs_xiaomi_attr_store(struct f2fs_attr *a,
++static ssize_t en_iostat_enable_store(struct f2fs_attr *a,
 +		struct f2fs_sb_info *sbi, const char *buf, size_t len)
 +{
-+	char config[80];
++	void *obj = f2fs_get_iostat(sbi);
++	unsigned long long v;
++	int ret;
++
++	ret = kstrtoull(skip_spaces(buf), 0, &v);
++	if (ret)
++		return ret;
++	if (!obj || v > 1)
++		return -EINVAL;
++
++	mi_iostat_set_enable(obj, v != 0);
++	if (v == 0)
++		iostat_latency_stats_reset(sbi);
++	return len;
++}
++
++static ssize_t iostat_window_period_s_show(struct f2fs_attr *a,
++		struct f2fs_sb_info *sbi, char *buf)
++{
++	void *obj = f2fs_get_iostat(sbi);
++
++	if (!obj)
++		return -EINVAL;
++	return sysfs_emit(buf, "%llu\n",
++			mi_iostat_get_period_ns(obj) / 1000000000ULL);
++}
++
++static ssize_t iostat_window_period_s_store(struct f2fs_attr *a,
++		struct f2fs_sb_info *sbi, const char *buf, size_t len)
++{
++	void *obj = f2fs_get_iostat(sbi);
++	unsigned long long v;
++	int ret;
++
++	ret = kstrtoull(skip_spaces(buf), 0, &v);
++	if (ret)
++		return ret;
++	if (!obj)
++		return -EINVAL;
++	mi_iostat_set_period_ns(obj, v * 1000000000ULL);
++	return len;
++}
++
++static ssize_t iostat_latency_threshold_ms_show(struct f2fs_attr *a,
++		struct f2fs_sb_info *sbi, char *buf)
++{
++	void *obj = f2fs_get_iostat(sbi);
++	u64 thresholds[5];
++	unsigned int i;
++
++	if (!obj)
++		return -EINVAL;
++	mi_iostat_get_thresholds_ns(obj, thresholds);
++	for (i = 0; i < 5; i++)
++		thresholds[i] /= 1000000ULL;
++	return sysfs_emit(buf, "%llu,%llu,%llu,%llu,%llu\n",
++			thresholds[0], thresholds[1], thresholds[2],
++			thresholds[3], thresholds[4]);
++}
++
++static ssize_t iostat_latency_threshold_ms_store(struct f2fs_attr *a,
++		struct f2fs_sb_info *sbi, const char *buf, size_t len)
++{
++	void *obj = f2fs_get_iostat(sbi);
++	unsigned long long v[5];
++	u64 ns[5];
++	char *p, *token;
++	unsigned int i;
++
++	if (!obj)
++		return -EINVAL;
++	p = strim((char *)buf);
++	for (i = 0; i < 5; i++) {
++		token = strsep(&p, ",");
++		if (!token)
++			return -EINVAL;
++		if (kstrtoull(token, 10, &v[i]))
++			return -EINVAL;
++	}
++	if (p)	/* exactly five comma separated values */
++		return -EINVAL;
++	for (i = 0; i < 5; i++)
++		ns[i] = v[i] * 1000000ULL;
++	mi_iostat_set_thresholds_ns(obj, ns);
++	return len;
++}
++
++static ssize_t f2fs_iostat_daily_latency_show(struct f2fs_attr *a,
++		struct f2fs_sb_info *sbi, char *buf)
++{
++	return iostat_daily_latency_show(sbi, buf);
++}
++
++static ssize_t f2fs_iostat_daily_latency_store(struct f2fs_attr *a,
++		struct f2fs_sb_info *sbi, const char *buf, size_t len)
++{
++	return iostat_daily_stats_reset(sbi, buf, len);
++}
++
++static ssize_t f2fs_iostat_window_latency_show(struct f2fs_attr *a,
++		struct f2fs_sb_info *sbi, char *buf)
++{
++	return iostat_window_latency_show(sbi, buf);
++}
++
++static ssize_t f2fs_iostat_window_latency_store(struct f2fs_attr *a,
++		struct f2fs_sb_info *sbi, const char *buf, size_t len)
++{
++	return iostat_daily_stats_reset(sbi, buf, len);
++}
++
++/*
++ * Not static: the stock dash kernel keeps these two attribute records as
++ * global data symbols (D), and matching that keeps the symbol surface aligned
++ * even though nothing outside this file references them today.
++ */
++#define F2FS_XIAOMI_IOSTAT_ATTR(_name, _mode, _show, _store)	\
++struct f2fs_attr f2fs_attr_##_name = {				\
++	.attr = {.name = __stringify(_name), .mode = _mode },	\
++	.show	= _show,						\
++	.store	= _store,						\
++}
++
++F2FS_XIAOMI_IOSTAT_ATTR(en_iostat_enable, 0644,
++		en_iostat_enable_show, en_iostat_enable_store);
++F2FS_XIAOMI_IOSTAT_ATTR(iostat_window_period_s, 0644,
++		iostat_window_period_s_show, iostat_window_period_s_store);
++F2FS_XIAOMI_IOSTAT_ATTR(iostat_latency_threshold_ms, 0644,
++		iostat_latency_threshold_ms_show, iostat_latency_threshold_ms_store);
++F2FS_XIAOMI_IOSTAT_ATTR(iostat_daily_latency, 0644,
++		f2fs_iostat_daily_latency_show, f2fs_iostat_daily_latency_store);
++F2FS_XIAOMI_IOSTAT_ATTR(iostat_window_latency, 0644,
++		f2fs_iostat_window_latency_show, f2fs_iostat_window_latency_store);
++#endif /* CONFIG_XIAOMI_ENHANCED_IOSTAT */
++
++#ifdef CONFIG_F2FS_FS_HYBRID_UFS
++static ssize_t hybrid_show(struct f2fs_attr *a,
++		struct f2fs_sb_info *sbi, char *buf)
++{
++	return sysfs_emit(buf, "%d\n", f2fs_hw_support_hybrid(sbi) ? 1 : 0);
++}
++
++static ssize_t hybrid_store(struct f2fs_attr *a,
++		struct f2fs_sb_info *sbi, const char *buf, size_t len)
++{
 +	unsigned long t;
 +	int ret;
 +
 +	ret = kstrtoul(skip_spaces(buf), 0, &t);
 +	if (ret)
 +		return ret;
-+
-+#ifdef CONFIG_XIAOMI_ENHANCED_IOSTAT
-+	if (!strcmp(a->attr.name, "en_iostat_enable")) {
-+		if (t > 1)
-+			return -EINVAL;
-+		f2fs_xiaomi_iostat_set_enabled(sbi, t);
-+		return len;
-+	}
-+	if (!strcmp(a->attr.name, "iostat_window_period_s")) {
-+		ret = snprintf(config, sizeof(config), "window_period_s=%lu", t);
-+		if (ret < 0 || ret >= sizeof(config))
-+			return -EINVAL;
-+		ret = f2fs_xiaomi_iostat_store_config(sbi, config, ret);
-+		return ret < 0 ? ret : len;
-+	}
-+	if (!strcmp(a->attr.name, "iostat_latency_threshold_ms")) {
-+		ret = snprintf(config, sizeof(config),
-+			       "latency_threshold_ms=%lu", t);
-+		if (ret < 0 || ret >= sizeof(config))
-+			return -EINVAL;
-+		ret = f2fs_xiaomi_iostat_store_config(sbi, config, ret);
-+		return ret < 0 ? ret : len;
-+	}
-+	if (!strcmp(a->attr.name, "iostat_window_latency") ||
-+	    !strcmp(a->attr.name, "iostat_daily_latency")) {
-+		if (t != 0)
-+			return -EINVAL;
-+		f2fs_xiaomi_iostat_reset(sbi);
-+		return len;
-+	}
-+	if (!strcmp(a->attr.name, "iostat_config"))
-+		return f2fs_xiaomi_iostat_store_config(sbi, buf, len);
-+#endif
-+#ifdef CONFIG_F2FS_VIP_FILE
-+	if (!strcmp(a->attr.name, "vip_file_enable")) {
-+		if (t > 1)
-+			return -EINVAL;
-+		if (!t)
-+			f2fs_vip_destroy(sbi);
-+		else
-+			WRITE_ONCE(sbi->vip.enabled, true);
-+		return len;
-+	}
-+#endif
-+#ifdef CONFIG_F2FS_FS_HYBRID_UFS
-+	if (!strcmp(a->attr.name, "hybrid")) {
-+		if (t != 0)
-+			return -EOPNOTSUPP;
-+		f2fs_disable_hybrid(sbi);
-+		return len;
-+	}
-+	if (!strcmp(a->attr.name, "hybrid_free_ratio")) {
-+		if (t > 100)
-+			return -EINVAL;
-+		sbi->hi.free_ratio = t;
-+		return len;
-+	}
-+#endif
-+	return -EOPNOTSUPP;
++	/* This device has no paired ext LUN, so enabling is not supported. */
++	if (t != 0)
++		return -EOPNOTSUPP;
++	f2fs_disable_hybrid(sbi);
++	return len;
 +}
-+#endif
++
++static ssize_t hybrid_free_ratio_show(struct f2fs_attr *a,
++		struct f2fs_sb_info *sbi, char *buf)
++{
++	return sysfs_emit(buf, "%u\n", sbi->hi.free_ratio);
++}
++
++static ssize_t hybrid_free_ratio_store(struct f2fs_attr *a,
++		struct f2fs_sb_info *sbi, const char *buf, size_t len)
++{
++	unsigned long t;
++	int ret;
++
++	ret = kstrtoul(skip_spaces(buf), 0, &t);
++	if (ret)
++		return ret;
++	if (t > 100)
++		return -EINVAL;
++	sbi->hi.free_ratio = t;
++	return len;
++}
++
++static ssize_t hybrid_die_info_show(struct f2fs_attr *a,
++		struct f2fs_sb_info *sbi, char *buf)
++{
++	return sysfs_emit(buf,
++		"main start=%u segno=%u secno=%u len=%u free=%u "
++		"free_segs=%u dirty_segs=%u gc_count=%llu\n"
++		"ext start=%u segno=%u secno=%u len=%u free=%u "
++		"free_segs=%u dirty_segs=%u gc_count=%llu\n",
++		sbi->hi.main.start, sbi->hi.main.start_segno,
++		sbi->hi.main.start_secno, sbi->hi.main.len,
++		sbi->hi.main.free, sbi->hi.main.free_segs,
++		sbi->hi.main.dirty_segs, sbi->hi.main.gc_count,
++		sbi->hi.ext.start, sbi->hi.ext.start_segno,
++		sbi->hi.ext.start_secno, sbi->hi.ext.len,
++		sbi->hi.ext.free, sbi->hi.ext.free_segs,
++		sbi->hi.ext.dirty_segs, sbi->hi.ext.gc_count);
++}
++
++#define F2FS_XIAOMI_HYBRID_ATTR(_name, _mode, _show, _store)	\
++static struct f2fs_attr f2fs_attr_##_name = {			\
++	.attr = {.name = __stringify(_name), .mode = _mode },	\
++	.show	= _show,						\
++	.store	= _store,						\
++}
++
++F2FS_XIAOMI_HYBRID_ATTR(hybrid, 0644, hybrid_show, hybrid_store);
++F2FS_XIAOMI_HYBRID_ATTR(hybrid_free_ratio, 0644,
++		hybrid_free_ratio_show, hybrid_free_ratio_store);
++F2FS_XIAOMI_HYBRID_ATTR(hybrid_die_info, 0444, hybrid_die_info_show, NULL);
++#endif /* CONFIG_F2FS_FS_HYBRID_UFS */
 +
  static ssize_t dirty_segments_show(struct f2fs_attr *a,
  		struct f2fs_sb_info *sbi, char *buf)
  {
-@@ -788,8 +916,20 @@ static ssize_t __sbi_store(struct f2fs_attr *a,
+@@ -788,8 +1014,20 @@ static ssize_t __sbi_store(struct f2fs_attr *a,
  	}
  
  	if (!strcmp(a->attr.name, "gc_pin_file_thresh")) {
@@ -510,46 +1513,57 @@ index 01bb23888..a9c42f0f8 100644
  		sbi->gc_pin_file_threshold = t;
  		return count;
  	}
-@@ -1110,6 +1250,31 @@ static struct f2fs_attr f2fs_attr_##_name = {			\
- #define F2FS_GENERAL_RO_ATTR(name) \
- static struct f2fs_attr f2fs_attr_##name = __ATTR(name, 0444, name##_show, NULL)
+@@ -1136,6 +1374,43 @@ static struct f2fs_attr f2fs_attr_##name = __ATTR(name, 0444, name##_show, NULL)
+ #define NM_INFO_GENERAL_RW_ATTR(elname)				\
+ 	NM_INFO_RW_ATTR(elname, elname)
  
-+#define F2FS_XIAOMI_ATTR(_name, _mode)				\
-+static struct f2fs_attr f2fs_attr_##_name = {			\
-+	.attr = {.name = __stringify(_name), .mode = _mode },	\
-+	.show = f2fs_xiaomi_attr_show,				\
-+	.store = f2fs_xiaomi_attr_store,			\
++#ifdef CONFIG_F2FS_VIP_FILE
++/*
++ * vip_file_enable exposes the per-mount gate.  The manager struct is embedded
++ * in f2fs_nm_info, so the attribute is wired through a small accessor pair
++ * rather than a plain offset into the nm_info layout.
++ */
++static ssize_t vip_file_enable_show(struct f2fs_attr *a,
++		struct f2fs_sb_info *sbi, char *buf)
++{
++	return sysfs_emit(buf, "%u\n", NM_I(sbi)->vip.enabled);
 +}
 +
-+#ifdef CONFIG_XIAOMI_ENHANCED_IOSTAT
-+F2FS_XIAOMI_ATTR(en_iostat_enable, 0644);
-+F2FS_XIAOMI_ATTR(iostat_config, 0644);
-+F2FS_XIAOMI_ATTR(iostat_window_period_s, 0644);
-+F2FS_XIAOMI_ATTR(iostat_latency_threshold_ms, 0644);
-+F2FS_XIAOMI_ATTR(iostat_window_latency, 0644);
-+F2FS_XIAOMI_ATTR(iostat_daily_latency, 0644);
-+#endif
-+#ifdef CONFIG_F2FS_VIP_FILE
-+F2FS_XIAOMI_ATTR(vip_file_enable, 0644);
-+F2FS_XIAOMI_ATTR(vip_inode_count, 0444);
-+#endif
-+#ifdef CONFIG_F2FS_FS_HYBRID_UFS
-+F2FS_XIAOMI_ATTR(hybrid, 0644);
-+F2FS_XIAOMI_ATTR(hybrid_free_ratio, 0644);
-+F2FS_XIAOMI_ATTR(hybrid_die_info, 0444);
++static ssize_t vip_file_enable_store(struct f2fs_attr *a,
++		struct f2fs_sb_info *sbi, const char *buf, size_t len)
++{
++	struct f2fs_vip_manager *vip = &NM_I(sbi)->vip;
++	unsigned long t;
++	int ret;
++
++	ret = kstrtoul(skip_spaces(buf), 0, &t);
++	if (ret)
++		return ret;
++	if (t > 1)
++		return -EINVAL;
++	spin_lock(&vip->lock);
++	vip->enabled = t;
++	spin_unlock(&vip->lock);
++	return len;
++}
++
++static struct f2fs_attr f2fs_attr_vip_file_enable = {
++	.attr = {.name = __stringify(vip_file_enable), .mode = 0644 },
++	.show	= vip_file_enable_show,
++	.store	= vip_file_enable_store,
++};
 +#endif
 +
- #ifdef CONFIG_F2FS_STAT_FS
- #define STAT_INFO_RO_ATTR(name, elname)				\
- 	F2FS_RO_ATTR(STAT_INFO, f2fs_stat_info, name, elname)
-@@ -1385,6 +1550,23 @@ static struct attribute *f2fs_attrs[] = {
+ #define F2FS_SBI_RW_ATTR(name, elname)				\
+ 	F2FS_RW_ATTR(F2FS_SBI, f2fs_sb_info, name, elname)
+ 
+@@ -1385,6 +1660,21 @@ static struct attribute *f2fs_attrs[] = {
  #ifdef CONFIG_F2FS_IOSTAT
  	ATTR_LIST(iostat_enable),
  	ATTR_LIST(iostat_period_ms),
 +#endif
 +#ifdef CONFIG_XIAOMI_ENHANCED_IOSTAT
 +	ATTR_LIST(en_iostat_enable),
-+	ATTR_LIST(iostat_config),
 +	ATTR_LIST(iostat_window_period_s),
 +	ATTR_LIST(iostat_latency_threshold_ms),
 +	ATTR_LIST(iostat_window_latency),
@@ -557,7 +1571,6 @@ index 01bb23888..a9c42f0f8 100644
 +#endif
 +#ifdef CONFIG_F2FS_VIP_FILE
 +	ATTR_LIST(vip_file_enable),
-+	ATTR_LIST(vip_inode_count),
 +#endif
 +#ifdef CONFIG_F2FS_FS_HYBRID_UFS
 +	ATTR_LIST(hybrid),
@@ -568,27 +1581,23 @@ index 01bb23888..a9c42f0f8 100644
  	ATTR_LIST(max_io_bytes),
 diff --git a/fs/f2fs/xiaomi.c b/fs/f2fs/xiaomi.c
 new file mode 100644
-index 000000000..63942c335
+index 000000000..dbba40910
 --- /dev/null
 +++ b/fs/f2fs/xiaomi.c
-@@ -0,0 +1,415 @@
+@@ -0,0 +1,63 @@
 +// SPDX-License-Identifier: GPL-2.0
 +/*
-+ * Xiaomi F2FS compatibility features.
++ * Xiaomi F2FS integration factory.
 + *
-+ * The stock dash kernel contains vendor-only I/O statistics, VIP inode tracking
-+ * and a UFS hybrid allocator.  The vendor source is not public.  This file
-+ * provides the observable interfaces and a conservative implementation:
-+ * statistics are measured from the normal F2FS bio completion path, while the
-+ * hybrid allocator intentionally reports "not capable" and never remaps writes.
++ * Most of the vendor functionality is compiled into its natural home instead
++ * of this file: the enhanced I/O latency statistics live in fs/f2fs/iostat.c
++ * and the VIP file table lives in fs/f2fs/node.c, both guarded by their own
++ * Kconfig symbols.  What is left here is the per-mount wiring plus the hybrid
++ * UFS allocator stub.
 + */
 +
 +#include <linux/kernel.h>
-+#include <linux/ktime.h>
-+#include <linux/math64.h>
-+#include <linux/slab.h>
 +#include <linux/string.h>
-+#include <linux/sysfs.h>
 +#include <linux/f2fs_fs.h>
 +
 +#include "f2fs.h"
@@ -596,10 +1605,6 @@ index 000000000..63942c335
 +
 +void f2fs_xiaomi_init(struct f2fs_sb_info *sbi)
 +{
-+#ifdef CONFIG_F2FS_VIP_FILE
-+	spin_lock_init(&sbi->vip.lock);
-+	sbi->vip.enabled = false;
-+#endif
 +#ifdef CONFIG_F2FS_FS_HYBRID_UFS
 +	f2fs_xiaomi_hybrid_init(sbi);
 +#endif
@@ -607,351 +1612,7 @@ index 000000000..63942c335
 +
 +void f2fs_xiaomi_destroy(struct f2fs_sb_info *sbi)
 +{
-+#ifdef CONFIG_F2FS_VIP_FILE
-+	f2fs_vip_destroy(sbi);
-+#endif
 +}
-+
-+#ifdef CONFIG_XIAOMI_ENHANCED_IOSTAT
-+static const char * const f2fs_xiaomi_io_names[F2FS_XIAOMI_IO_BUCKETS] = {
-+	"read", "write_sync", "write_async", "meta", "other",
-+};
-+
-+static void f2fs_xiaomi_clear_stats(struct f2fs_xiaomi_lat_stats *stats,
-+				    unsigned int nr)
-+{
-+	memset(stats, 0, sizeof(*stats) * nr);
-+}
-+
-+void f2fs_xiaomi_iostat_init(struct f2fs_sb_info *sbi)
-+{
-+	struct f2fs_xiaomi_iostat *iostat = &sbi->xiostat;
-+
-+	memset(iostat, 0, sizeof(*iostat));
-+	spin_lock_init(&iostat->lock);
-+	iostat->window_period_ns = 5ULL * NSEC_PER_SEC;
-+	iostat->latency_threshold_ns = 100ULL * NSEC_PER_MSEC;
-+}
-+
-+void f2fs_xiaomi_iostat_destroy(struct f2fs_sb_info *sbi)
-+{
-+	/* The structure is embedded in f2fs_sb_info; no allocation to free. */
-+}
-+
-+void f2fs_xiaomi_iostat_reset(struct f2fs_sb_info *sbi)
-+{
-+	struct f2fs_xiaomi_iostat *iostat = &sbi->xiostat;
-+	unsigned long flags;
-+
-+	spin_lock_irqsave(&iostat->lock, flags);
-+	f2fs_xiaomi_clear_stats(iostat->window, F2FS_XIAOMI_IO_BUCKETS);
-+	f2fs_xiaomi_clear_stats(iostat->last_window, F2FS_XIAOMI_IO_BUCKETS);
-+	f2fs_xiaomi_clear_stats(iostat->daily, F2FS_XIAOMI_IO_BUCKETS);
-+	f2fs_xiaomi_clear_stats(iostat->delayed, F2FS_XIAOMI_IO_BUCKETS);
-+	iostat->window_start_ns = ktime_get_ns();
-+	spin_unlock_irqrestore(&iostat->lock, flags);
-+}
-+
-+bool f2fs_xiaomi_iostat_enabled(struct f2fs_sb_info *sbi)
-+{
-+	return READ_ONCE(sbi->xiostat.enabled);
-+}
-+
-+int f2fs_xiaomi_iostat_set_enabled(struct f2fs_sb_info *sbi, bool enabled)
-+{
-+	if (enabled) {
-+		f2fs_xiaomi_iostat_reset(sbi);
-+		WRITE_ONCE(sbi->xiostat.enabled, true);
-+	} else {
-+		WRITE_ONCE(sbi->xiostat.enabled, false);
-+		f2fs_xiaomi_iostat_reset(sbi);
-+	}
-+	return 0;
-+}
-+
-+static void f2fs_xiaomi_roll_window(struct f2fs_xiaomi_iostat *iostat, u64 now)
-+{
-+	if (now - iostat->window_start_ns < iostat->window_period_ns)
-+		return;
-+
-+	memcpy(iostat->last_window, iostat->window,
-+	       sizeof(iostat->window));
-+	f2fs_xiaomi_clear_stats(iostat->window, F2FS_XIAOMI_IO_BUCKETS);
-+	iostat->window_start_ns = now;
-+}
-+
-+void f2fs_xiaomi_iostat_record(struct f2fs_sb_info *sbi, unsigned int bucket,
-+			       u64 latency_ns)
-+{
-+	struct f2fs_xiaomi_iostat *iostat = &sbi->xiostat;
-+	struct f2fs_xiaomi_lat_stats *s;
-+	unsigned long flags;
-+	u64 now;
-+
-+	if (bucket >= F2FS_XIAOMI_IO_BUCKETS || !READ_ONCE(iostat->enabled))
-+		return;
-+
-+	now = ktime_get_ns();
-+	spin_lock_irqsave(&iostat->lock, flags);
-+	f2fs_xiaomi_roll_window(iostat, now);
-+
-+	s = &iostat->window[bucket];
-+	s->sum_ns += latency_ns;
-+	s->count++;
-+	if (latency_ns > s->peak_ns)
-+		s->peak_ns = latency_ns;
-+
-+	s = &iostat->daily[bucket];
-+	s->sum_ns += latency_ns;
-+	s->count++;
-+	if (latency_ns > s->peak_ns)
-+		s->peak_ns = latency_ns;
-+
-+	if (latency_ns >= iostat->latency_threshold_ns) {
-+		s = &iostat->delayed[bucket];
-+		s->sum_ns += latency_ns;
-+		s->count++;
-+		if (latency_ns > s->peak_ns)
-+			s->peak_ns = latency_ns;
-+	}
-+	spin_unlock_irqrestore(&iostat->lock, flags);
-+}
-+
-+static ssize_t f2fs_xiaomi_show_stats(struct f2fs_sb_info *sbi, char *buf,
-+				      const struct f2fs_xiaomi_lat_stats *stats,
-+				      bool include_delay)
-+{
-+	struct f2fs_xiaomi_lat_stats copy[F2FS_XIAOMI_IO_BUCKETS];
-+	struct f2fs_xiaomi_lat_stats delay[F2FS_XIAOMI_IO_BUCKETS];
-+	unsigned long flags;
-+	ssize_t off = 0;
-+	int i;
-+
-+	spin_lock_irqsave(&sbi->xiostat.lock, flags);
-+	memcpy(copy, stats, sizeof(copy));
-+	if (include_delay)
-+		memcpy(delay, sbi->xiostat.delayed, sizeof(delay));
-+	spin_unlock_irqrestore(&sbi->xiostat.lock, flags);
-+
-+	off += sysfs_emit_at(buf, off, "%-12s %-10s %-12s %-12s %-12s\n",
-+			     "type", "count", "avg_ms", "peak_ms", "total_ms");
-+	for (i = 0; i < F2FS_XIAOMI_IO_BUCKETS; i++) {
-+		u64 avg = copy[i].count ?
-+			div64_u64(copy[i].sum_ns, copy[i].count) : 0;
-+
-+		off += sysfs_emit_at(buf, off,
-+			"%-12s %-10u %-12llu %-12llu %-12llu\n",
-+			f2fs_xiaomi_io_names[i], copy[i].count,
-+			div64_u64(avg, NSEC_PER_MSEC),
-+			div64_u64(copy[i].peak_ns, NSEC_PER_MSEC),
-+			div64_u64(copy[i].sum_ns, NSEC_PER_MSEC));
-+	}
-+	if (include_delay) {
-+		off += sysfs_emit_at(buf, off, "delayed(count>=threshold)\n");
-+		for (i = 0; i < F2FS_XIAOMI_IO_BUCKETS; i++)
-+			off += sysfs_emit_at(buf, off, "%-12s %u\n",
-+					     f2fs_xiaomi_io_names[i],
-+					     delay[i].count);
-+	}
-+	return off;
-+}
-+
-+ssize_t f2fs_xiaomi_iostat_show_window(struct f2fs_sb_info *sbi, char *buf)
-+{
-+	return f2fs_xiaomi_show_stats(sbi, buf, sbi->xiostat.window, true);
-+}
-+
-+ssize_t f2fs_xiaomi_iostat_show_daily(struct f2fs_sb_info *sbi, char *buf)
-+{
-+	return f2fs_xiaomi_show_stats(sbi, buf, sbi->xiostat.daily, false);
-+}
-+
-+ssize_t f2fs_xiaomi_iostat_show_config(struct f2fs_sb_info *sbi, char *buf)
-+{
-+	struct f2fs_xiaomi_iostat *iostat = &sbi->xiostat;
-+
-+	return sysfs_emit(buf, "enabled=%u window_period_s=%llu "
-+			 "latency_threshold_ms=%llu\n",
-+			 READ_ONCE(iostat->enabled),
-+			 div64_u64(READ_ONCE(iostat->window_period_ns),
-+				   NSEC_PER_SEC),
-+			 div64_u64(READ_ONCE(iostat->latency_threshold_ns),
-+				   NSEC_PER_MSEC));
-+}
-+
-+ssize_t f2fs_xiaomi_iostat_store_config(struct f2fs_sb_info *sbi,
-+					const char *buf, size_t len)
-+{
-+	struct f2fs_xiaomi_iostat *iostat = &sbi->xiostat;
-+	char *copy, *p, *token;
-+	bool changed_period = false, changed_threshold = false;
-+	bool changed_enabled = false;
-+	unsigned int period_s, threshold_ms, enabled;
-+	int ret = 0;
-+
-+	copy = kstrndup(buf, len, GFP_KERNEL);
-+	if (!copy)
-+		return -ENOMEM;
-+
-+	p = strim(copy);
-+	while ((token = strsep(&p, " \t\n,")) != NULL) {
-+		if (!*token)
-+			continue;
-+		if (sscanf(token, "window_period_s=%u", &period_s) == 1) {
-+			if (!period_s || period_s > 86400) {
-+				ret = -EINVAL;
-+				goto out;
-+			}
-+			changed_period = true;
-+		} else if (sscanf(token, "latency_threshold_ms=%u",
-+				  &threshold_ms) == 1) {
-+			if (threshold_ms > 3600000) {
-+				ret = -EINVAL;
-+				goto out;
-+			}
-+			changed_threshold = true;
-+		} else if (sscanf(token, "enabled=%u", &enabled) == 1) {
-+			if (enabled > 1) {
-+				ret = -EINVAL;
-+				goto out;
-+			}
-+			changed_enabled = true;
-+		} else {
-+			ret = -EINVAL;
-+			goto out;
-+		}
-+	}
-+
-+	if (changed_period) {
-+		WRITE_ONCE(iostat->window_period_ns,
-+			   (u64)period_s * NSEC_PER_SEC);
-+		iostat->window_start_ns = ktime_get_ns();
-+	}
-+	if (changed_threshold)
-+		WRITE_ONCE(iostat->latency_threshold_ns,
-+			   (u64)threshold_ms * NSEC_PER_MSEC);
-+	if (changed_enabled)
-+		f2fs_xiaomi_iostat_set_enabled(sbi, enabled);
-+	/* A pure whitespace write is accepted as a no-op. */
-+out:
-+	kfree(copy);
-+	return ret ? ret : len;
-+}
-+#endif /* CONFIG_XIAOMI_ENHANCED_IOSTAT */
-+
-+#ifdef CONFIG_F2FS_VIP_FILE
-+/* Bound the fallback-selected VIP set; stock uses a larger manager. */
-+#define F2FS_VIP_INODES_MAX	8192
-+
-+/* Return the sorted-array insertion index, or the matching index. */
-+static int __f2fs_vip_lower_bound(struct f2fs_sb_info *sbi, u32 ino)
-+{
-+	u32 lo = 0, hi = sbi->vip.count;
-+
-+	while (lo < hi) {
-+		u32 mid = lo + (hi - lo) / 2;
-+
-+		if (sbi->vip.inodes[mid] < ino)
-+			lo = mid + 1;
-+		else
-+			hi = mid;
-+	}
-+	return lo;
-+}
-+
-+int f2fs_vip_bsearch(struct f2fs_sb_info *sbi, u32 ino)
-+{
-+	unsigned long flags;
-+	int index = -ENOENT;
-+
-+	spin_lock_irqsave(&sbi->vip.lock, flags);
-+	if (sbi->vip.count) {
-+		int pos = __f2fs_vip_lower_bound(sbi, ino);
-+
-+		if (pos < sbi->vip.count && sbi->vip.inodes[pos] == ino)
-+			index = pos;
-+	}
-+	spin_unlock_irqrestore(&sbi->vip.lock, flags);
-+	return index;
-+}
-+
-+int f2fs_vip_insert(struct f2fs_sb_info *sbi, u32 ino)
-+{
-+	unsigned long flags;
-+	u32 *inodes, *grown;
-+	u32 new_capacity;
-+	int pos;
-+
-+	if (!READ_ONCE(sbi->vip.enabled))
-+		return 0;
-+
-+	spin_lock_irqsave(&sbi->vip.lock, flags);
-+	pos = __f2fs_vip_lower_bound(sbi, ino);
-+	if (pos < sbi->vip.count && sbi->vip.inodes[pos] == ino) {
-+		spin_unlock_irqrestore(&sbi->vip.lock, flags);
-+		return 0;
-+	}
-+	if (sbi->vip.count >= F2FS_VIP_INODES_MAX) {
-+		spin_unlock_irqrestore(&sbi->vip.lock, flags);
-+		return -ENOSPC;
-+	}
-+	if (sbi->vip.count == sbi->vip.capacity) {
-+		new_capacity = sbi->vip.capacity ? sbi->vip.capacity * 2 : 64;
-+		if (new_capacity < sbi->vip.capacity ||
-+		    new_capacity > 1U << 20) {
-+			spin_unlock_irqrestore(&sbi->vip.lock, flags);
-+			return -ENOSPC;
-+		}
-+		inodes = kcalloc(new_capacity, sizeof(*inodes), GFP_ATOMIC);
-+		if (!inodes) {
-+			spin_unlock_irqrestore(&sbi->vip.lock, flags);
-+			return -ENOMEM;
-+		}
-+		memcpy(inodes, sbi->vip.inodes,
-+		       sbi->vip.count * sizeof(*inodes));
-+		grown = sbi->vip.inodes;
-+		sbi->vip.inodes = inodes;
-+		sbi->vip.capacity = new_capacity;
-+		kfree(grown);
-+	}
-+	memmove(&sbi->vip.inodes[pos + 1], &sbi->vip.inodes[pos],
-+		(sbi->vip.count - pos) * sizeof(*sbi->vip.inodes));
-+	sbi->vip.inodes[pos] = ino;
-+	sbi->vip.count++;
-+	spin_unlock_irqrestore(&sbi->vip.lock, flags);
-+	return 0;
-+}
-+
-+int f2fs_vip_remove(struct f2fs_sb_info *sbi, u32 ino)
-+{
-+	unsigned long flags;
-+	int pos, ret = -ENOENT;
-+
-+	spin_lock_irqsave(&sbi->vip.lock, flags);
-+	pos = __f2fs_vip_lower_bound(sbi, ino);
-+	if (pos < sbi->vip.count && sbi->vip.inodes[pos] == ino) {
-+		memmove(&sbi->vip.inodes[pos], &sbi->vip.inodes[pos + 1],
-+			(sbi->vip.count - pos - 1) * sizeof(*sbi->vip.inodes));
-+		sbi->vip.count--;
-+		ret = 0;
-+	}
-+	spin_unlock_irqrestore(&sbi->vip.lock, flags);
-+	return ret;
-+}
-+
-+void f2fs_vip_destroy(struct f2fs_sb_info *sbi)
-+{
-+	unsigned long flags;
-+
-+	spin_lock_irqsave(&sbi->vip.lock, flags);
-+	kfree(sbi->vip.inodes);
-+	sbi->vip.inodes = NULL;
-+	sbi->vip.count = 0;
-+	sbi->vip.capacity = 0;
-+	sbi->vip.enabled = false;
-+	spin_unlock_irqrestore(&sbi->vip.lock, flags);
-+}
-+#endif /* CONFIG_F2FS_VIP_FILE */
 +
 +#ifdef CONFIG_F2FS_FS_HYBRID_UFS
 +/*
@@ -989,14 +1650,15 @@ index 000000000..63942c335
 +#endif /* CONFIG_F2FS_FS_HYBRID_UFS */
 diff --git a/fs/f2fs/xiaomi.h b/fs/f2fs/xiaomi.h
 new file mode 100644
-index 000000000..e8db6e040
+index 000000000..00cabc99d
 --- /dev/null
 +++ b/fs/f2fs/xiaomi.h
-@@ -0,0 +1,133 @@
+@@ -0,0 +1,111 @@
 +/* SPDX-License-Identifier: GPL-2.0 */
 +#ifndef _F2FS_XIAOMI_H
 +#define _F2FS_XIAOMI_H
 +
++#include <linux/atomic.h>
 +#include <linux/errno.h>
 +#include <linux/spinlock.h>
 +#include <linux/types.h>
@@ -1006,103 +1668,80 @@ index 000000000..e8db6e040
 +void f2fs_xiaomi_init(struct f2fs_sb_info *sbi);
 +void f2fs_xiaomi_destroy(struct f2fs_sb_info *sbi);
 +
-+#define F2FS_XIAOMI_IO_READ		0
-+#define F2FS_XIAOMI_IO_WRITE_SYNC	1
-+#define F2FS_XIAOMI_IO_WRITE_ASYNC	2
-+#define F2FS_XIAOMI_IO_META		3
-+#define F2FS_XIAOMI_IO_OTHER		4
-+#define F2FS_XIAOMI_IO_BUCKETS		5
++/*
++ * Enhanced I/O latency statistics (CONFIG_XIAOMI_ENHANCED_IOSTAT) follow the
++ * vendor layout: the per-device state lives in fs/f2fs/iostat.c, keyed off
++ * s_bdev->bd_dev, and is reached through the helpers declared there.  Nothing
++ * is stored in f2fs_sb_info.
++ */
 +
-+struct f2fs_xiaomi_lat_stats {
-+	u64 sum_ns;
-+	u64 peak_ns;
-+	u32 count;
-+};
-+
-+struct f2fs_xiaomi_iostat {
-+	spinlock_t lock;
-+	bool enabled;
-+	u64 window_period_ns;
-+	u64 latency_threshold_ns;
-+	u64 window_start_ns;
-+	struct f2fs_xiaomi_lat_stats window[F2FS_XIAOMI_IO_BUCKETS];
-+	struct f2fs_xiaomi_lat_stats last_window[F2FS_XIAOMI_IO_BUCKETS];
-+	struct f2fs_xiaomi_lat_stats daily[F2FS_XIAOMI_IO_BUCKETS];
-+	struct f2fs_xiaomi_lat_stats delayed[F2FS_XIAOMI_IO_BUCKETS];
-+};
-+
-+struct f2fs_vip_manager {
-+	u32 *inodes;
-+	u32 count;
-+	u32 capacity;
-+	spinlock_t lock;
-+	bool enabled;
-+};
-+
-+struct f2fs_hybrid_die {
-+	u32 start;
-+	u32 start_segno;
-+	u32 start_secno;
-+	u32 len;
-+	u32 free;
-+	u32 free_segs;
-+	u32 dirty_segs;
-+	u32 gc_selected_count;
-+	u32 gc_count;
-+};
-+
-+struct f2fs_hybrid_info {
-+	struct f2fs_hybrid_die main;
-+	struct f2fs_hybrid_die ext;
-+	u32 free_ratio;
-+	u32 gc_threshold;
-+	u64 large_file_threshold;
-+	u32 main_new_seg_ratio;
-+	u32 ext_new_seg_ratio;
-+	u32 gc_alloc_mode;
-+};
-+
-+#ifdef CONFIG_XIAOMI_ENHANCED_IOSTAT
-+void f2fs_xiaomi_iostat_init(struct f2fs_sb_info *sbi);
-+void f2fs_xiaomi_iostat_destroy(struct f2fs_sb_info *sbi);
-+void f2fs_xiaomi_iostat_reset(struct f2fs_sb_info *sbi);
-+void f2fs_xiaomi_iostat_record(struct f2fs_sb_info *sbi, unsigned int bucket,
-+			       u64 latency_ns);
-+bool f2fs_xiaomi_iostat_enabled(struct f2fs_sb_info *sbi);
-+int f2fs_xiaomi_iostat_set_enabled(struct f2fs_sb_info *sbi, bool enabled);
-+ssize_t f2fs_xiaomi_iostat_show_window(struct f2fs_sb_info *sbi, char *buf);
-+ssize_t f2fs_xiaomi_iostat_show_daily(struct f2fs_sb_info *sbi, char *buf);
-+ssize_t f2fs_xiaomi_iostat_show_config(struct f2fs_sb_info *sbi, char *buf);
-+ssize_t f2fs_xiaomi_iostat_store_config(struct f2fs_sb_info *sbi,
-+					const char *buf, size_t len);
-+#else
-+static inline void f2fs_xiaomi_iostat_init(struct f2fs_sb_info *sbi) {}
-+static inline void f2fs_xiaomi_iostat_destroy(struct f2fs_sb_info *sbi) {}
-+static inline void f2fs_xiaomi_iostat_reset(struct f2fs_sb_info *sbi) {}
-+static inline void f2fs_xiaomi_iostat_record(struct f2fs_sb_info *sbi,
-+		unsigned int bucket, u64 latency_ns) {}
-+#endif
-+
++/*
++ * VIP file priority (CONFIG_F2FS_VIP_FILE).  The vendor implementation keeps
++ * an ino sorted array plus a slot map inside struct f2fs_nm_info; these are
++ * the accessors used by f2fs_iget and the IOC_SET_VIP_FILE ioctl.  Callers
++ * must hold vip_lock, which is why none of these take it internally.
++ */
 +#ifdef CONFIG_F2FS_VIP_FILE
-+int f2fs_vip_bsearch(struct f2fs_sb_info *sbi, u32 ino);
++u32 f2fs_vip_bsearch(struct f2fs_sb_info *sbi, u32 ino, bool *found);
 +int f2fs_vip_insert(struct f2fs_sb_info *sbi, u32 ino);
 +int f2fs_vip_remove(struct f2fs_sb_info *sbi, u32 ino);
-+void f2fs_vip_destroy(struct f2fs_sb_info *sbi);
 +#else
-+static inline int f2fs_vip_bsearch(struct f2fs_sb_info *sbi, u32 ino)
++static inline u32 f2fs_vip_bsearch(struct f2fs_sb_info *sbi, u32 ino,
++				   bool *found)
 +{
-+	return -ENOENT;
++	*found = false;
++	return 0;
 +}
 +static inline int f2fs_vip_insert(struct f2fs_sb_info *sbi, u32 ino)
 +{
-+	return 0;
++	return -EOPNOTSUPP;
 +}
 +static inline int f2fs_vip_remove(struct f2fs_sb_info *sbi, u32 ino)
 +{
-+	return 0;
++	return -EOPNOTSUPP;
 +}
-+static inline void f2fs_vip_destroy(struct f2fs_sb_info *sbi) {}
 +#endif
++
++/*
++ * Hybrid UFS allocation (CONFIG_F2FS_FS_HYBRID_UFS).  The stock allocator
++ * needs a paired "ext" UFS LUN plus a block-layer hybrid driver; AOSP GKI has
++ * neither, so the capability query reports false and F2FS keeps using the
++ * normal allocator on a single-LUN device.
++ */
++/*
++ * Per-die allocation bookkeeping, matching struct f2fs_die_info in the factory
++ * BTF (72 bytes each).  The wbt/rbt/dbt counters track write/read/discard bytes
++ * per die and gc_type_count splits GC writes by foreground/background.
++ */
++struct f2fs_die_info {
++	u32 start;			/* block_t: block address of the die */
++	unsigned int start_segno;
++	unsigned int start_secno;
++	unsigned int len;
++	unsigned int free;
++	unsigned int free_segs;
++	unsigned int dirty_segs;
++	unsigned int gc_selected_count;
++	uint64_t gc_count;
++	atomic64_t wbt;
++	atomic64_t rbt;
++	atomic64_t dbt;
++	unsigned int gc_type_count[2];
++};
++
++/* alias kept so the existing hybrid call sites keep compiling */
++#define f2fs_hybrid_die f2fs_die_info
++
++struct f2fs_hybrid_info {
++	struct f2fs_die_info main;
++	struct f2fs_die_info ext;
++	unsigned int free_ratio;
++	unsigned int gc_threshold;
++	uint64_t large_file_threshold;
++	unsigned int main_new_seg_ratio;
++	unsigned int ext_new_seg_ratio;
++	unsigned int gc_alloc_mode[5];
++};
 +
 +#ifdef CONFIG_F2FS_FS_HYBRID_UFS
 +void f2fs_xiaomi_hybrid_init(struct f2fs_sb_info *sbi);
@@ -1126,3 +1765,21 @@ index 000000000..e8db6e040
 +#endif
 +
 +#endif /* _F2FS_XIAOMI_H */
+diff --git a/include/uapi/linux/f2fs.h b/include/uapi/linux/f2fs.h
+index 795e26258..9f6bb78b9 100644
+--- a/include/uapi/linux/f2fs.h
++++ b/include/uapi/linux/f2fs.h
+@@ -46,6 +46,13 @@
+ #define F2FS_IOC_GET_DEV_ALIAS_FILE	_IOR(F2FS_IOCTL_MAGIC, 26, __u32)
+ #define F2FS_IOC_IO_PRIO		_IOW(F2FS_IOCTL_MAGIC, 27, __u32)
+ 
++/*
++ * Register (arg != 0) or unregister (arg == 0) the file as a VIP file so that
++ * its read IO is submitted with IOPRIO_CLASS_RT.  Same command number the
++ * stock dash kernel uses.
++ */
++#define F2FS_IOC_SET_VIP_FILE		_IOW(F2FS_IOCTL_MAGIC, 0xc8, __u32)
++
+ /*
+  * should be same as XFS_IOC_GOINGDOWN.
+  * Flags for going down operation used by FS_IOC_GOINGDOWN

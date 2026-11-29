@@ -129,21 +129,31 @@ SERIES = [
             "fs/f2fs/file.c",
             "fs/f2fs/inode.c",
             "fs/f2fs/iostat.c",
+            "fs/f2fs/iostat.h",
+            "fs/f2fs/data.c",
+            "fs/f2fs/node.c",
             "fs/f2fs/super.c",
             "fs/f2fs/sysfs.c",
             "fs/f2fs/xiaomi.c",
             "fs/f2fs/xiaomi.h",
+            "include/uapi/linux/f2fs.h",
         ]),
     ]),
     ("070-erofs-xiaomi", "Xiaomi EROFS iostat sysfs", [
         ("0001-erofs-xiaomi-iostat.patch", [
             "fs/erofs/Kconfig",
             "fs/erofs/Makefile",
-            "fs/erofs/data.c",
             "fs/erofs/internal.h",
             "fs/erofs/iostat.c",
-            "fs/erofs/iostat.h",
+            "fs/erofs/super.c",
             "fs/erofs/sysfs.c",
+            "fs/erofs/zdata.c",
+        ]),
+    ]),
+    ("075-scsi-fastdiscard", "Xiaomi SCSI fastdiscard / multi-descriptor UNMAP（UFS 多块 discard，sysfs 门控默认关闭）", [
+        ("0001-scsi-fastdiscard.patch", [
+            "drivers/scsi/Kconfig",
+            "drivers/scsi/sd.c",
         ]),
     ]),
     ("080-dash-misc", "dash 维护性独立修复（PID 上限钳制；OpenSSL 4 extract-cert 兼容；nVHE AutoFDO 关闭）", [

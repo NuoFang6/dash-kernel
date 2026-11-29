@@ -2,8 +2,8 @@
 
 <!-- 由 dash/scripts/collect-notes.py 自动生成；不要手改本文件。 -->
 
-> 生成时间（源文件最新 mtime）：2026-11-28 20:29:44 +0800
-> 覆盖 22 个源，439519 字节；脚本版本 1。
+> 生成时间（源文件最新 mtime）：2026-11-29 01:15:39 +0800
+> 覆盖 22 个源，465893 字节；脚本版本 1。
 > 重新生成：`make notes` 或 `python3 scripts/collect-notes.py`；
 > 校验是否过期：`python3 scripts/collect-notes.py --check`。
 > 源文件才是权威；本文件只做汇总，遇到冲突按下面的顺序判断。
@@ -172,7 +172,11 @@ VENUS_MEMCG_COMMIT=412a1fcc196a289f9d733f9aff5f4162a82d9e6b
 ### boot 校验和
 
 <!-- dash:local-artifacts:start -->
-`dash/out/artifacts/boot.img.sha256` 不存在（构建未完成或产物已清理）。
+来源：`dash/out/artifacts/boot.img.sha256`
+
+```text
+81e14723b112395d8a01e0b52a776b433f6a5cb7daa484983b007b7ba85e26d0  dash/out/os4-compat/boot-btf2.img
+```
 <!-- dash:local-artifacts:end -->
 
 ### 0.4 已知冲突 / 容易误读的地方
@@ -192,11 +196,11 @@ VENUS_MEMCG_COMMIT=412a1fcc196a289f9d733f9aff5f4162a82d9e6b
 
 | # | 类别 | 标题 | 源文件 | 大小 | SHA256 | 状态/警告 |
 |---|---|---|---|---:|---|---|
-| 01 | 当前交付 | 当前状态：版本、产物哈希与实机结论 | [`docs/STATUS.md`](../STATUS.md) | 19630 | `65e4ef6dd79f8356` | 当前交付（优先相信） |
+| 01 | 当前交付 | 当前状态：版本、产物哈希与实机结论 | [`docs/STATUS.md`](../STATUS.md) | 19698 | `0619314641b4fb25` | 当前交付（优先相信） |
 | 02 | 当前交付 | dash 构建与交付入口 | [`docs/kernel/README.md`](README.md) | 19664 | `fc12a94baf8dc487` | 当前交付（优先相信） |
 | 03 | 当前交付 | boot / AVB 封装踩坑与硬规则 | [`docs/kernel/BOOT_PACKAGING.md`](BOOT_PACKAGING.md) | 9267 | `6dd251690dda2401` | 当前交付（优先相信） |
-| 04 | 当前交付 | 测试报告：静态检查、真机证据与 AVB 复盘 | [`docs/kernel/TEST_REPORT.md`](TEST_REPORT.md) | 165890 | `293c7d79f1d6fc9f` | 当前交付（优先相信） |
-| 05 | 当前交付 | 未完成项、风险与验证缺口 | [`docs/kernel/OPEN_ISSUES.md`](OPEN_ISSUES.md) | 17417 | `36f5324d394a62a1` | 当前交付（优先相信） |
+| 04 | 当前交付 | 测试报告：静态检查、真机证据与 AVB 复盘 | [`docs/kernel/TEST_REPORT.md`](TEST_REPORT.md) | 184053 | `25d24bad5d9e8253` | 当前交付（优先相信） |
+| 05 | 当前交付 | 未完成项、风险与验证缺口 | [`docs/kernel/OPEN_ISSUES.md`](OPEN_ISSUES.md) | 25560 | `dc41df250125ce78` | 当前交付（优先相信） |
 | 06 | 当前交付 | 实现路径、与 stock 的差异和回退 | [`docs/kernel/DESIGN.md`](DESIGN.md) | 13030 | `f120dae237de4ece` | 当前交付（优先相信） |
 | 07 | 当前交付 | 实机 vs stock 特性核对 | [`docs/kernel/STOCK_PARITY_AUDIT.md`](STOCK_PARITY_AUDIT.md) | 10216 | `ac49cd8995bf8a3d` | 当前交付（优先相信） |
 | 08 | 当前交付 | 参考仓库工作笔记核对 | [`docs/kernel/UPSTREAM_NOTES_REVIEW.md`](UPSTREAM_NOTES_REVIEW.md) | 21445 | `5490c60de070d859` | 当前交付（优先相信） |
@@ -222,13 +226,13 @@ VENUS_MEMCG_COMMIT=412a1fcc196a289f9d733f9aff5f4162a82d9e6b
 <a id="src-01"></a>
 ## 1. 当前状态：版本、产物哈希与实机结论
 
-> 来源：[`docs/STATUS.md`](../STATUS.md) · 19630 字节 · SHA256 `65e4ef6dd79f835650cfb6fbbc3a3a74b1ed886d153b10e8f748800f52188d60`
+> 来源：[`docs/STATUS.md`](../STATUS.md) · 19698 字节 · SHA256 `0619314641b4fb25d48b510a8bade90c15759d645c6018b019240d6658b74113`
 > 类别：当前交付 · 状态：当前交付（优先相信）
 
 > 本文件是“当前构建/运行状态”的**唯一事实源**。其他 README、导航和功能文档
 > 只链接到这里，不再复制版本号、哈希、模块数和验证结论。
 >
-> 最后核对：2026-11-28。刷新方法见文末。
+> 最后核对：2026-11-29。刷新方法见文末。
 
 ### 1. 版本与产物
 
@@ -236,14 +240,14 @@ VENUS_MEMCG_COMMIT=412a1fcc196a289f9d733f9aff5f4162a82d9e6b
 |---|---|
 | 设备 | `dash` / REDMI Turbo 5 Max / MT6991，4K 页 |
 | 设备 stock | `6.6.118-android15-8-gb9cc6ec16bc8-abogki536571621-4k` |
-| 当前内核 | `6.6.144-4k #1`（2026-11-28 `os4-compat` NoLTO 验证版，TCP 初始接收窗口兼容已实测，ExtM backing 为 `dm-71`）；发布版仍为下列 Full LTO `#16`。真实版本以 `/proc/version` 为准 |
+| 当前内核 | `6.6.144-4k #6`（2026-11-29 `os4-compat` NoLTO 验证版，**原厂 BTF 结构级对齐**：f2fs/erofs iostat、VIP、hybrid、SCSI fastdiscard 已按 factory BTF 重建并实机验证，ExtM backing 为 `dm-71`）；发布版仍为下列 Full LTO `#16`。真实版本以 `/proc/version` 为准 |
 | AOSP 基线 | `android15-6.6` 开发分支，tip `a5c942b8c5be461264ec25e7893e53fda4144a3a`（2026-11-23，Merge `android15-6.6.144_r01`，6.6.144）；2026-11-24 起不再固定发布 tag |
 | 工具链 | clang r614150（23.0.1）/ LLD 23.0.1，2026-11-24 刷新到 `main-kernel` 最新同版本快照（build 16836431，tree `9258d46`）；生产发布版使用 `LTO_CLANG_FULL` + MLGO regalloc advisor + ACK 预制 AutoFDO profile `kernel.afdo`；当前实机为 NoLTO 验证版，未做 A/B |
 | 本地生产构建（2026-11-24） | 基线 `a5c942b8c` + 34 补丁（含 `DASH-EXTM-COMPAT`）+ 原厂 ABI 对齐配置；`LTO_CLANG_FULL` + MLGO + AutoFDO + A720 tune；`Image` 47,626,752 B（`fdf3b294…`）/ `Image.lz4` 22,724,910 B（`206d66a3…`）/ `boot.img` 67,108,864 B（`7e36a974…`）；零 warning；ABI 六项硬校验通过（`kmem_cache` 240 为软偏差）、KCFI 13/13、638 模块 `unresolved_hard=0/unresolved_weak=0`；**已刷入 `boot_a`，正常开机，ExtM backing device 恢复 `/dev/block/dm-71`** |
 | 运行时能力（2026-11-24） | Landlock（ABI v3）、HUGETLBFS、VXLAN、VHOST_NET、EVONIX_IO_PRIO `=y`；**ABI 硬约束：`CONFIG_RSEQ`/`SCHED_MM_CID`、`CONFIG_CGROUP_DEVICE`、`CONFIG_CGROUP_HUGETLB` 必须保持关闭**（前者改 `task_struct` 4800→4864、vendor data 3008→3064、OEM data 3520→3576；后两者改 `cgroup` 1920→1984 且使 `freezer`/`net_prio` 的 `cgroup_subsys_id` 后移，厂商预编译模块按 stock 常量内联访问会错位）。**按机主要求未引入 nftables，`NF_TABLES`/`BRIDGE_NETFILTER` 保持关闭**；默认 ADIOS / BBR3 / fq / zram lz4kd；`UBSAN`/`UBSAN_TRAP`/`INIT_ON_ALLOC_DEFAULT_ON`/`KFENCE`/`SLAB_FREELIST_HARDENED`/`SLUB_DEBUG` 按机主要求关闭；`CFS_BANDWIDTH`/`CGROUP_PIDS`/`MPTCP` 保持关闭；Scene/YC 依赖项保持开启。ABI 由 `scripts/check-abi.py` 在每次构建后硬校验；`DASH-EXTM-COMPAT` 补丁维持厂商 ExtM 的 dm 回写（移除条件见 OPEN_ISSUES §3/§6） |
 | 发布 | Release `dash-6.6.144-prod`（2026-11-24，tag 指向 `5f2af7b`）：`Image` 47,626,752 B / `Image.lz4` 22,724,910 B / `boot.img` 67,108,864 B / `SHA256SUMS` + `dash_art_tune-AnyKernel3-v1.5.zip`（22,684,391 B）+ `dash_art_tune-v1.5.zip`（7,285 B）；发布页含 fastboot 与 AnyKernel3 刷入说明。旧版 `dash-6.6.143-prod`（tag `ebfc285`）保留用于回滚 |
 | 运行槽位 | `boot_a`（`_a`，2026-11-28） |
-| `boot_a` SHA256 | `eae750b9b4f6c3b0302e3099312c2d76ae898aa4d82dfd8d2cf64e3bdcd8fff0`（NoLTO 验证版，分区回读一致）；原生产版 `7e36a974…` 已完整备份在 `dash/out/os4-compat/rollback.bnJIRV/boot_a.img` |
+| `boot_a` SHA256 | `81e14723b112395d8a01e0b52a776b433f6a5cb7daa484983b007b7ba85e26d0`（NoLTO BTF 对齐版 `#6`，分区回读一致）；上一版 `eae750b9…`、原生产版 `7e36a974…` 均已备份 |
 | `init_boot_a` / `b` | a: `ded406b1cb63252f9bfbcaa74fa86817f7848b9d6a6e74d8477c7d551e001ebd`（OS4.0.4.0 官方，实机在用；与 OTA 包内 `init_boot.img` 完全一致）；b: `3d2062ae64992885cb4cfba19bac2699d1e07d7b7df91a8f0a770a493622b70a`（OS4.0.3.0，未随 OTA 更新） |
 | `boot_b` SHA256 | `0dc871a520c39aa6cf57a177d3a78dd833b79a3bcfa14a5cca01985dacedc06e`（历史自编 `#8`，非 stock；OTA 的 stock boot 为 `f8f0de69…f2b3c`） |
 | 安全 | SELinux `Enforcing`；BakaSU 内建（`CONFIG_KSU=y`）+ SUSFS v2.4.0（10 项特性，f98f082 即 v2.4.0）。SUSFS 伪装已按 OS4.0.4.0 OTA 官方 boot 校准：uname=`6.6.118-android15-8-gb9cc6ec16bc8-abogki536571621-4k` / `#1 SMP PREEMPT Mon Jul 20 11:15:20 UTC 2026`；`/proc/bootconfig` spoof 为 `verifiedbootstate=green`、`device_state=locked`；AVC log spoofing、SUS mount 隐藏开启，SUSFS 日志关闭；配置持久化在 `/data/adb/ksu/.susfs.json`。`/proc/version` 仍暴露 `6.6.143-4k`（SUSFS 无此 spoof 项） |
@@ -956,7 +960,7 @@ vbmeta 与生产 boot 相同（sha256 `67fc0027…`）；footer
 <a id="src-04"></a>
 ## 4. 测试报告：静态检查、真机证据与 AVB 复盘
 
-> 来源：[`docs/kernel/TEST_REPORT.md`](TEST_REPORT.md) · 165890 字节 · SHA256 `293c7d79f1d6fc9f40f361ee809e459962cbc56eb01dfd222667ee743f9dbd00`
+> 来源：[`docs/kernel/TEST_REPORT.md`](TEST_REPORT.md) · 184053 字节 · SHA256 `25d24bad5d9e8253430f537d824598608ca83dd47ea93b0d29d22b1f5309015c`
 > 类别：当前交付 · 状态：当前交付（优先相信）
 
 > 本文件是**证据日志**：按日期追加实测、构建和失败复盘，不维护“当前状态”。
@@ -3854,12 +3858,314 @@ Kylin `gki_defconfig` 保留 `CONFIG_MI_MEMORY_FREEZE=y` +
 `CONFIG_MEMORY_FREEZE_LEGACY=y` + `CONFIG_MIUI_ZRAM_MEMORY_TRACKING=y`
 —— 小米 13（SM8550/bixi 系）后端。**再次印证 MFZ 是 bixi 系特性，dash 用 XRING、用不到。**
 
+### 56. XIAOMI_*_IOSTAT 等符号的来历核查（2026-11-28，源码级）
+
+起因：上一版文档称这两个符号「都在 ACK 树里，不是闭源」——**经核查该说法错误**。
+
+#### 判定方法
+
+在 `dash/src/aosp/common`（pin `a5c942b8c` = android15-6.6.144_r01）执行
+`git status --short fs/f2fs/Kconfig fs/erofs/Kconfig` → 两者均为 **`M`**，
+即相对 ACK tip 有本地改动；再把改动相对 `a5c942b8c` 基线 diff 出来看规模与内容。
+
+#### 结论：是我们新增的，不是 AOSP 自带
+
+- `config XIAOMI_ENHANCED_IOSTAT` / `config XIAOMI_EROFS_IOSTAT` 在
+  `a5c942b8c` 基线**不存在**，由本仓库补丁加入。
+- 规模（`git diff --cached --stat`）：
+  - f2fs：`Kconfig +28`、`Makefile +1`、`f2fs.h +14`、`file.c +26`、`iostat.c +49`、
+    `sysfs.c +184`、`xiaomi.c +415`(新)、`xiaomi.h +133`(新)、`super.c +18` 等，
+    共 **12 文件 +864/−14**
+  - erofs：`iostat.c +258`(新)、`iostat.h +58`(新)、`sysfs.c +32`、`data.c +21`、
+    `decompressor.c +8`、`internal.h +6`，共 **8 文件 +390/−3**
+- **不是空实现**：Kconfig help 原文即声明为保守实现——
+  「Keep the stock dash sysfs ABI for window and daily I/O latency statistics…
+  no vendor binary is required」
+  「The vendor per-device percpu layout is **not** reproduced; statistics are
+  aggregated per mounted filesystem」。
+  `fs/f2fs/xiaomi.c` 头注释：
+  「The vendor source is not public. This file provides the observable interfaces
+  and a conservative implementation」。
+
+#### 同时确认的另两个自研符号
+
+- `CONFIG_F2FS_VIP_FILE`：`vip_file_enable` / `vip_inode_count` 节点，默认休眠
+  （help: "intentionally dormant until a caller inserts a VIP inode"）。
+- `CONFIG_F2FS_FS_HYBRID_UFS` + `CONFIG_BLOCK_HYBRID_UFS`：**刻意 no-op**。
+  `block/Kconfig:29` 的 help 写「The AOSP implementation has no paired-LUN device
+  mapping and reports devices as not capable」；
+  `fs/f2fs/xiaomi.c:382` 起 `f2fs_hw_support_hybrid()` **`return false`**、
+  `f2fs_hw_hybrid_get_avail()` 输出 0。注释：
+  「guessing it could misdirect writes. Report no capability so F2FS always uses
+  the normal allocator」。
+  → 这正是 **OPEN_ISSUES E1「`hybrid=1` → `-EOPNOTSUPP`」的根因**：真实
+  paired-LUN hybrid 分配器不存在。
+
+#### 接口覆盖核对（真机）
+
+`su -c "ls /sys/fs/f2fs/*/"` 现有：
+`en_iostat_enable`、`iostat_enable`、`iostat_config`、`iostat_window_latency`、
+`iostat_daily_latency`、`iostat_window_period_s`、`iostat_latency_threshold_ms`、
+`iostat_period_ms`、`vip_file_enable`、`vip_inode_count`。
+
+stock `init.rc` 对 f2fs 只写三项：`iostat_enable`(1650)、
+`en_iostat_enable`(1843 置 1 / 1853 置 0)。→ **OS4 实际写入的接口我们全覆盖**。
+
+**仍缺**：`/proc/iostat_enhance/enable`（`init.rc:1844`），属 UFS/block 层而非
+f2fs sysfs，由 `persist.sys.stability.iostat_params` property 门控；对应
+OPEN_ISSUES F1「观察」，默认路径不受影响。
+
+#### 对可还原性的修正结论
+
+- **GKI 本体可逐字还原**：checkout `android15-6.6-2026-01_r1`（= stock 6.6.118）
+  即得**不含这些补丁**的原厂形态。
+- **当前自编树 = 原厂形态 + 自研兼容层**。兼容层是行为级、诚实声明不等价，
+  不可当作 stock 等价物表述。
+
+
+### 57. 原厂 boot BTF 驱动的结构级对齐（2026-11-28）
+
+**证据分级：构建产物实测（System.map / vmlinux / BTF）+ 原厂 boot 解析。**
+
+#### 方法
+
+此前所有"原厂 vs 自编"对比都停在 **config** 与 **kallsyms 符号名**两个层面，
+两者都不足以发现结构体布局差异。本轮从原厂 boot 解出内核 Image，提取
+内嵌 BTF（偏移 24222976，6,127,622 B，SHA256 `5cf08b33…`，与 §41 记录一致），
+用 `bpftool btf dump format c/raw` 得到原厂全部 struct 的真实字段与偏移，
+再与本编 `vmlinux` 的 BTF 做机器化比对。
+
+#### 结果：43 个结构大小不符，19 个结构仅原厂有
+
+f2fs / erofs 相关的全部差异（原厂 → 本编，单位为字节）：
+
+| 结构 | 原厂 | 本轮之前 | 差异性质 |
+|---|---|---|---|
+| `f2fs_sb_info` | 4920 | 4704 | 因 `hi` 小 88 |
+| `f2fs_hybrid_info` | 192 | 104 | `die` 36→72、`gc_alloc_mode` u32→u32[5] |
+| `f2fs_die_info` | 72 | 不存在 | 缺 `gc_count` 64位、`wbt/rbt/dbt`、`gc_type_count[2]` |
+| `f2fs_vip_manager` | — | 不存在 | 原厂是 sorted+unsorted 双表整体结构 |
+| `enhanced_iostat` / `iostat_stats` | — | 不存在 | 原厂 window[20]/daily[10]/delay[10] |
+| `erofs_iostat` / `erofs_iostat_stats` | — | 不存在 | 原厂 window[10]/daily[5]/delay[5] |
+| `f2fs_stat_info` | 944 | 800 | 未对齐（调试统计，优先级低） |
+| `f2fs_mount_info` | 512 | 384 | 含 `hybrid` 等厂商挂载项 |
+| `f2fs_bio_info` / `f2fs_io_info` / `f2fs_gc_control` / `f2fs_inode_info` | 448/128/72/1480 | 440/120/64/1472 | 各差 8 字节，厂商附加字段 |
+
+#### 关键判断：**Rodin 版不是 dash 的同一实现**
+
+前一轮把 `omajili-manbu/Xiaomi_Rodin_Kernel_Enhance`（MT6878）的实现直接移植进来，
+理由是其 erofs 9 个全局符号与 stock kallsyms 一一对应。BTF 比对否证了这一点：
+
+| 项 | 原厂 dash | Rodin |
+|---|---|---|
+| f2fs 对象 | `enhanced_iostat`（`dev_id` + `en_iostat_enable` + `window_period_ns`） | `mi_iostat_obj`（`key` + `enable` + `period_ns`） |
+| f2fs 数据 | `iostat_stats`：window/daily/delay + ab 组，20/10/10 桶 | 二维 `win_all/win_exceed/cum_*/hist` |
+| erofs 对象 | `erofs_iostat`（`iostat_enable` / `window_period_ns`） | `erofs_iostat_obj`（`enable` / `period_ns`） |
+| erofs 数据 | `erofs_iostat_stats`：10/5/5 桶 | `erofs_iostat_cpu`：daily[2][5]/window[5]/… |
+| VIP | `f2fs_vip_manager{sorted,unsorted,…}` | `vip_arr` + `vip_map` 槽位表 |
+
+符号名相同只是因为两套实现都实现了同一组语义，**不是同一份代码**。
+这直接说明：**符号面对齐不等于实现对齐**，必须用 BTF 校验。
+
+#### 本轮改动（全部按原厂 BTF 重建，不保留 Rodin 形态）
+
+- `fs/f2fs/iostat.c`：`struct enhanced_iostat` + `struct iostat_stats`
+  （window_stats[20] / window_ab_stats[20] / daily_stats[10] / daily_ab_stats[10]
+  / delay_stats[10]，cell 为原厂 `struct latency_stats{sum_lat,peak_lat,bio_cnt}`），
+  全局 `iostat_array[5]` + `iostat_array_size()`，按 `s_bdev->bd_dev` 索引。
+- `fs/erofs/iostat.c` + `internal.h`：`struct erofs_iostat` +
+  `struct erofs_iostat_stats`（10/10/5/5/5），`sbi->iostat` 指针。
+- `fs/f2fs/{f2fs.h,node.c,file.c,inode.c,data.c,sysfs.c}`：VIP 改为
+  `struct f2fs_vip_manager`（sorted 数组 + unsorted 环形缓冲），
+  `vip_file_enable` 走 `NM_I(sbi)->vip.enabled`。
+- `fs/f2fs/xiaomi.h`：`f2fs_die_info`（72 B，含 `atomic64_t wbt/rbt/dbt`、
+  `gc_type_count[2]`）、`f2fs_hybrid_info`（192 B，`gc_alloc_mode[5]`）。
+- `drivers/scsi/sd.c` + `Kconfig`：新增 `SCSI_DISCARD` / `SCSI_FASTDISCARD`
+  （原厂 config 同为 `=y`），即 OPEN_ISSUES **E3** 的真身——多 descriptor UNMAP
+  + `fastunmap_cmd_count` / `multi_unmap_len_max` 两个 sysfs 节点。
+
+#### 兼容性影响：零
+
+`f2fs_vip_manager` / `enhanced_iostat` / `erofs_iostat` / `f2fs_die_info` 等
+**没有出现在任何厂商 `.ko` 的导入符号里**（`stock.kallsyms` 中带 `[module]`
+后缀的记录对这些名字为 0），也未 `EXPORT_SYMBOL`。它们只影响内核自身行为，
+不影响 638 个预编译模块的加载。
+
+#### 仍未对齐（明确记录，不外推）
+
+- `f2fs_stat_info`（944 vs 800）、`f2fs_mount_info`（512 vs 384）、
+  `f2fs_bio_info`/`f2fs_io_info`/`f2fs_gc_control`/`f2fs_inode_info`（各差 8 B）：
+  需原厂对应源码，公开仓库均无；无模块依赖，仅影响内核内部。
+- `mthp_compact` / `nr_free_mthp` / `nr_free_fraged` / `set_inode_dst_flag` /
+  `__alloc_busy` / `__blkdev_query_disk`：dash 专属 MM/block 补丁，
+  全 GitHub 代码搜索无结果，无公开源码。
+- `f2fs_init_post_read_wq` / `f2fs_update_die_usage` / `f2fs_inode_set_task_flag` /
+  `f2fs_get_alloc_range` / `f2fs_init_ext_cursegs` / `f2fs_handle_error_async`：
+  同上，dash 专属，无公开源码。
+- 原厂 `xiaomi_feature_info{void *fast_discard_info}` 这层额外封装未复刻；
+  本编用 `sd.c` 内的 session 级静态指针实现等价功能。
+
+### 58. BTF 对齐版首次实机验证（2026-11-28/29，真机）
+
+**证据分级：真机实测。** 刷入 `boot_a`（`bb4c3cd5…`，`#5 SMP PREEMPT
+Sat Nov 28 23:42:37 CST 2026`），分区回读哈希一致。
+
+#### 启动与健康
+
+| 项 | 结果 |
+|---|---|
+| 内核版本 | `6.6.144-4k #5` |
+| 厂商模块 | **585** 个加载，`hard_missing=0` |
+| dmesg | 无 panic / Oops / `Unknown symbol` / CRC 或 vermagic 错误（`cmdq` 的 Call trace 是 stock 已有的启动期噪声） |
+| ExtM 回写 | `/sys/block/zram0/backing_dev` = `/dev/block/dm-71` |
+| SELinux | `Enforcing` |
+| zram 算法 | `[lz4kd]` |
+| 关键模块 | `mi_reclaim` / `vip_sched` / `rss_monitor` / `dynamic_readahead` / `mi_memory` / `mi_mempool` / `mi_game` / `fault_report` / `unionpower` / `binder_prio` / `zram` 全部 loaded |
+
+#### iostat 语义已与原厂一致（此前是自造语义）
+
+f2fs（`/sys/fs/f2fs/dm-67`）：
+
+- `iostat_window_period_s` = **60**（旧实现为 5）
+- `iostat_latency_threshold_ms` = **100,100,100,100,100**（旧实现是单个值）
+- `iostat_config` 与 `vip_inode_count` 节点**已移除**——原厂 kallsyms 中本就没有
+  `f2fs_attr_iostat_config` / `f2fs_attr_vip_inode_count`
+
+真实 IO 下的计数（`dd bs=128k count=80 oflag=direct` 后）：
+
+```
+Normal:  [WRITE] 16K 1439次 / 128K 198 / 256K 27 / 512K 15 / 512K+ 30，peak 12ms
+Abnormal: 全 0，Threshold 显示 100
+Delay: 1ms 段 54 次（另一次单文件读）
+```
+
+EROFS（`/sys/fs/erofs/dm-13`）：
+
+- 只剩原厂 4 个节点：`iostat_enable` / `iostat_config` / `iostat_daily_latency` /
+  `iostat_window_latency`（我们曾多出的 `iostat_window_period_s`/
+  `iostat_latency_threshold_ms` 已移除）
+- `iostat_config` = `60,100,100,100,100,100`（6 值，原厂格式）
+- 真实读放大后：16K 段 12 次、128K 段 1 次、Delay 1ms 段 47 次、5ms 段 1 次
+
+#### E3 SCSI fastdiscard 实测生效
+
+```
+写前: max_discard_segments = 1
+echo 16 > /sys/class/scsi_disk/0:0:0:0/fastunmap_cmd_count
+       max_discard_segments = 16      ← 多 descriptor UNMAP 已武装
+       multi_unmap_len_max  = 1338    ← 已观测到真实的多块 UNMAP
+```
+
+`host0` 的 `proc_name` 为 `ufshcd`，说明 `sd_ufshcd_attached()` 判定正确。
+**E3 由此从「未做」转为「已实现并实测」**。
+
+#### 本轮发现并修复的实现缺陷
+
+首次刷入的版本在显示层有一个索引错误：`daily_*` 表被错误地加上了窗口 slot
+偏移，导致 Abnormal 的计数落到相邻 size bucket（实测 47 次出现在 `512+` 而
+Normal 侧 `512+` 为 0）。原因是 windowed 与 cumulative 两种形状共用了一个
+索引计算。已在 `erofs_iostat_collect()` 与 `mi_dump_section()` 中把两种情形
+分开处理（`windowed` 参数），窗口表加 `slot * cells` 偏移，累计表直接按
+`dir * cells + i` 寻址；`iostat_window_latency` 同时输出当前窗口与上一个
+完成窗口两段，与原厂输出一致。
+
+##### 第二版（`#6`，`81e14723…`）复测：索引缺陷已确认修复
+
+同一项验证在修复后重跑，两侧计数自洽：
+
+```
+erofs daily：Normal 16K=76 / 128K=21 / 256K=1 / 512K=1，Abnormal 全 0
+             Delay 1ms=98 / 5ms=1  →  76+21+1+1 = 99 = 98+1  ✅ 一致
+             修复前同一操作会出现 Abnormal 512+ = 54 而 Normal 512+ = 0
+f2fs  daily 与 window(current) 数字逐格相同，window(previous) 全 0（未轮转）
+```
+
+窗口轮转实测（`iostat_window_period_s=2` 临时缩短）：
+
+```
+第一轮 bs=64k×100 → 轮转后进入 previous window
+第二轮 bs=512k×20 → 占用 current window
+输出同时给出 current / previous 两段，与 stock 输出形态一致
+```
+
+#### 最终状态
+
+| 项 | 结果 |
+|---|---|
+| 内核 | `6.6.144-4k #6`（`81e14723…`） |
+| 厂商模块 | 585 加载，`Unknown symbol`=0，`version magic`/`invalid format`=0 |
+| 真 panic / Oops / BUG | **0**（`dmesg` 里的 20 条字面匹配全部来自启动参数名如 `mtdoops.dump_oops`、`ramoops`） |
+| 结构 BTF 对齐 | 10/10 精确命中（`enhanced_iostat` 64、`iostat_stats` 1696、`erofs_iostat` 64、`erofs_iostat_stats` 856、`f2fs_die_info` 72、`f2fs_hybrid_info` 192、`f2fs_vip_manager` 48、`vip_inode_sorted` 8、`vip_inode_unsorted` 4、`latency_stats` 24） |
+| 全局符号缺口 | 原厂独有 78 → **61**（剩余全部为无公开源码的 dash 专属补丁） |
+| fastdiscard | 默认 `fastunmap_cmd_count=0`、`max_discard_segments=1`（不武装）；写 16 后升到 16 并观测到 `multi_unmap_len_max=1338` |
+
+### 59. 蓝牙相关排查（2026-11-29，真机 + 历史日志比对）
+
+**证据分级：真机实测 + 历史日志静态比对。** 触发问题：`#6` 上是否发生过蓝牙
+相关问题。结论：**未发现由本内核引入的蓝牙故障**；现存告警全部可归因到厂商
+`.ko` 的既有日志噪声或 Android 用户态，且其中多项在 stock 时代的日志里同样出现。
+
+#### 排查范围
+
+| 通道 | 结果 |
+|---|---|
+| 内核配置 | `CONFIG_BT*` 共 18 项，与 `stock.config` **逐行相同**（`BT=m`、`BT_HCIUART=m` 含 `SERDEV/H4/LL/BCM/QCA`、`BT_HIDP=m`、`BT_RFCOMM=m`、`BT_DEBUGFS=y`） |
+| 模块 | `btmtk_uart_unify`(581632) `conninfra` `connfem` `connadp` `hci_uart` `btqca` `btbcm` `bluetooth`(716800) `rfkill` 全部 loaded；`/dev/stpbt` 存在（`192,0`） |
+| 内核硬错误扫描 | `WARNING:`/`BUG: `/`Call trace`/`Oops:`/`Internal error`/`Unable to handle`/`Unknown symbol`/`version magic`/`disagrees` → **合计 0** |
+| 进程 | `android.hardware.bluetooth-service-mediatek`、`...finder-service-mediatek`、`uart_launcher`、`com.xiaomi.bluetooth`、`com.android.bluetooth` 均在 |
+| 适配器状态 | `State: ON`，已配对 **2** 台（PC `z8d6-cachyos` via KDE Connect），当前连接 **0** |
+| 崩溃/ANR | crash buffer 无蓝牙条目；tombstone 最新为 11-03/11-21（早于 `#6`）；最新 ANR 是 11-28 15:47 的 `LauncherOverlayWindow`，与蓝牙无关 |
+
+#### 内核侧非零日志：逐条定性
+
+| 日志 | 本轮次数 | 定性 |
+|---|---|---|
+| `btmtk_wakeup_uarthub ready_retry[49]` | 41 | 厂商 `.ko` 的 UART-hub 唤醒重试计数打印，**每次随后都紧跟 `driver_own success, fw_awake = 1`**，即重试成功。历史日志同一条同参数：`#3`(6.6.143) 27 次、`dash-gap-handoff` 采集 10 次。**不是回归** |
+| `btmtk_uart_event_filter compare fail` | 1 | 固件 log 过滤器的预期不匹配分支（下一行即打印 `skb->data` 原始帧），不丢数据 |
+| `btmtk_dump_start: not in drv own ... reject` / `__power_dump[BT] ... reject` | 各 4 | 未持有 driver own 时拒绝 dump，属正常保护；`#3` 与 gap-handoff 日志里为 0 次，仅说明本轮有 bluetoothd 主动请求 dump |
+| `uarthub_is_uarthub_clk_enable: UNIVPLL CLK is OFF(0x0,exp:0x1)` | 2 | uarthub 状态打印。`#3` 日志的同一函数只打印 `SPM REQ` 分支（8 次），没有该分支；但**紧随其后的 `driver_own success` 说明时钟随后被拉起**，无失败后果 |
+| `avc: denied { read } bluetooth_prop`（`CCBluetooth` / `tv.danmaku.bili`） | 5 | 用户态 SELinux 策略问题，scontext 为 `platform_app` / `untrusted_app_34`；**SELinux 策略不在内核镜像内**，与本内核无关 |
+
+#### 上一轮启动残留（pstore）
+
+`console-ramoops-0`（20161 行，`873 s`）是**正常关机**的一段：末尾有
+`reboot set flag n`、`mtdoops_do_dump`、`wifi shutdown finished`、`lvts_shutdown`，
+`Kernel panic|Internal error|Unable to handle|BUG: |Oops:` 匹配 **0**。其中：
+
+- `ready_retry[49]` 8 次 —— 与 `#3` 同一常量。
+- `***BT turn off fail!***` 1 次（`869.908 s`），上下文是
+  `bt_close: fops is not allow close(5)`：关机序列里两个关闭者竞争
+  fops 状态，第二个被拒后打印。**发生在关机 teardown**，随后
+  `btmtk_cif_disconnect` 正常走完（`pinctrl_exec bt_rst_off`、`main_free_memory: Success`、
+  `cif_disconnect end`），无挂死、无泄漏告警。
+- 待唤醒源列表含 `bt_drv_trx`/`bt_drv_io`/`spi6.0`/`ttyCMIPC1`：那是**已武装唤醒源的清单**，
+  出现在该 boot 两次 `alarmtimer ... error -16` 中止的 suspend 之后；
+  中止方明确是 `alarmtimer.0.auto`，不能归因蓝牙。
+
+#### 用户态蓝牙栈告警（均非内核）
+
+| 日志 | 次数 | 归属 |
+|---|---|---|
+| `btif_storage: prop2cfg/cfg2prop Unknown prop type:{24,240,224,225}` | 69 | AOSP `btif_storage` 读到自身不认识的 blended 配置类型；数据仍被跳过并继续 |
+| `btif_sock_rfc: SDP discovery ... FAILURE` | 14 | **对端 PC 不响应 SDP**（KDE Connect 场景，`b0:dc:ef:b5:f7:f6` = `z8d6-cachyos`）；本机当前 0 连接，失败符合预期 |
+| `btif_dm_get_local_class_of_device: COD property is empty` | 2 | 缺 `bluetooth.device.class_of_device` 属性 |
+| `mtk_a2dp_game: API level not supported` | 2 | 厂商 A2DP 库与当前 API level 不匹配 |
+| `SocketHalImpl: Socket service is not declared` / `GattHalImpl: ... not declared` | 2+2 | 本机走 MediaTek 旧式 HAL 拆分，GD 侧探测不到这两个 AIDL 服务属预期 |
+
+#### 一条未定性的观察（不记为缺口）
+
+`/sys/class/bluetooth/` 在适配器 `ON` 状态下**为空**（`find /sys/devices -maxdepth 4 -name 'hci*'` 也无结果），
+即未见 `hci0` 注册。同一时刻厂商 HAL 服务在跑、已配对设备列表正常、`/dev/stpbt` 存在，
+所以数据面明显是走 `btmtk_uart_unify` 自有通路。**没有 stock 侧同状态对照**，
+无法判断 stock 是否同样为空，因此**不写入 `OPEN_ISSUES.md`**（避免把未验证观察
+记成缺口）。若后续出现"蓝牙能配对但不能连/不能传数据"，这是第一个要复核的点。
+
 ---
 
 <a id="src-05"></a>
 ## 5. 未完成项、风险与验证缺口
 
-> 来源：[`docs/kernel/OPEN_ISSUES.md`](OPEN_ISSUES.md) · 17417 字节 · SHA256 `36f5324d394a62a19201f9de93832055036a70db608e260b815d9c24a85f50fd`
+> 来源：[`docs/kernel/OPEN_ISSUES.md`](OPEN_ISSUES.md) · 25560 字节 · SHA256 `dc41df250125ce787bd09f9a6f97ec1e182e0d9901f7868c6e50d95598f88fcc`
 > 类别：当前交付 · 状态：当前交付（优先相信）
 
 > 本文件是当前缺口、风险和可执行 todo 的唯一台账。当前版本与实机状态见
@@ -3867,17 +4173,24 @@ Kylin `gki_defconfig` 保留 `CONFIG_MI_MEMORY_FREEZE=y` +
 > [TEST_REPORT.md](TEST_REPORT.md)；特性取舍见
 > [FEATURES_SURVEY.md](FEATURES_SURVEY.md)。
 >
-> 最后更新：2026-11-28（含**最后一轮 7 轮 GitHub 全关键词搜索**；新增 F4 `lz4p`、
-> F5 `kshrink_slabd`、E5 UFS `power_mode` 三行）。以 OS4.0.4.0、实机 `6.6.144-4k #1`
-> （dash，NoLTO 验证版）实测为准。本文为**表驱动、单一表格**：每行一个缺口，带
-> 「默认被 OS4 用？」和「决策」两列。决策为「待决策」/「未做」的条目等机主定夺，
-> 不擅自执行。
+> 最后更新：2026-11-29（原厂 BTF 结构级对齐完成；新增 **K 组「不可补齐」定格条目**，
+> E3/E4 已关闭）。以 OS4.0.4.0、实机 `6.6.144-4k #6`（dash，NoLTO 验证版）实测为准。
+> 本文为**表驱动、单一表格**：每行一个缺口，带「默认被 OS4 用？」和「决策」两列。
+>
+> **如何快速看出"仍然 OPEN"**：只看 §2.1 的判定分类。决策列以
+> `OPEN-待决策` / `OPEN-未做` / `OPEN-不可补` 开头者为**仍未闭合**；
+> `已关闭` / `已证伪` / `保持 stock` / `不做` 者为**已定性收口**，不需再动。
 
 ### 1. 结论摘要
 
-当前内核可正常运行 OS4：设备正常启动，584 个关键厂商模块加载，ExtM 回写设备
+当前内核可正常运行 OS4：设备正常启动，**585** 个关键厂商模块加载，ExtM 回写设备
 `/dev/block/dm-71`，F2FS/EROFS 挂载正常，stock 七项 cgroup 控制器不变，本轮调查
-未发现由内核引起的 panic/Oops/UFS·F2FS I/O 错误或模块拒载。
+未发现由内核引起的 panic/Oops/UFS·F2FS I/O 错误或模块拒载（实机 `6.6.144-4k #6`）。
+
+**2026-11-29 进展**：用原厂 boot 的 BTF 做了结构级比对，发现并修正了此前"符号名对上
+即视为对齐"的错误判断——E3（SCSI fastdiscard）与 E4（f2fs/erofs iostat、VIP）已按
+原厂结构逐字段重建并实机验证，**两项已关闭**。同时确认了 **9 组无法补齐的项**（K1–K6、K8），它们全部无公开源码或无硬件接口，且**无任何厂商模块引用**，
+因此不影响与 stock 的运行时兼容性。
 
 **本轮最重要的纠正**：dash 的 zram 内存后端是 **XRING（zgroup/xswapd/mctrl）**，
 不是小米 bixi 机型的 **MFZ**。stock dash `ikconfig` 实测
@@ -3889,47 +4202,79 @@ Kylin `gki_defconfig` 保留 `CONFIG_MI_MEMORY_FREEZE=y` +
 
 ### 2. 缺口总览（唯一表格）
 
-决策语义：`待决策` = 等机主；`未做` = 本轮不做；`已证伪` = 经核实不是缺口；
-`保持 stock` = 用厂商模块不自研；`观察` = 仅监控。
+决策语义（前缀即状态）：
+`OPEN-待决策` = 等机主定夺；`OPEN-未做` = 我方未实现但源码可得；
+**`OPEN-不可补` = 已确认无公开源码 / 上游已删除，无法还原**；
+`已关闭` = 本轮已完成并实测；`已证伪` = 经核实不是缺口；
+`保持 stock` = 用厂商模块不自研；`观察` = 仅监控；`不做` = 定案不做。
 
 | 编号 | 项目 | 默认被 OS4 用？ | 实机现状（2026-11-28） | 决策 |
 |---|---|---|---|---|
-| A1 | `mfz_enable`/`mfz_disk_quota`/`anno_writeback_*`（小米 bixi MFZ） | **否**（dash 不用 MFZ） | stock dash `MI_MEMORY_FREEZE=n`，故无此节点；PerfInit 报 `mfz_enable not exist` 属正常 | **已证伪(对 dash)**——bixi/高通特性，不移植 |
-| A2 | zram `writeback_quota` | 否 | 不存在（正常） | **已证伪(对 dash)** |
-| A3 | **XRING `zgroup_enable`** | 是（dash 真正的 zram 分组回写开关） | 节点存在，值 **0**；`[zram]` 含 `zgroup_enable_show`；源码 `mtk-device-modules-hikari`；语义见 venus 文档 | **待决策**——是否启用 XRING zgroup / 与 SmartCache 关系待定 |
-| A4 | **XRING `memory.xswapd.*`**（后台换出线程） | 是（stock `XRING_ZRAM_XSWAPD=y`） | 16 个节点全在；实测 `enable=0`、`watermark(mem_press)=3000`、`quota=7GiB`、`stat nr_comp=0`；源码 `xswapd.c` + venus 文档 | **待决策**——是否启用自动 xswapd（stock 默认关） |
-| A5 | `memory.mctrl.*`（SmartCache 组策略） | 是 | 9 个节点全在；根值为 `-1`(未设)，`group_param` 表头与 venus 文档一致；`SmartCacheEnable=true` | **保持 stock**（不重写；语义见 venus 文档） |
-| A6 | zram `zgroup_enable` 伪造 | — | — | **不做**——禁止用空节点冒充（会让 PerfInit 切到不支持模式） |
-| B1 | blkio v1 `weight`/`group_idle` | 是（`on init` 写） | 根缺 `weight`/`group_idle`，子有 `blkio.bfq.weight` | **待决策**（alias 到 bfq / 记不适用） |
-| B2 | blkio `cpq.level` | 是（`smartfocusio.v1=on`） | vip/hipri/lowpri/limit 无 `blkio.cpq.level`；调度器有 cpq 但当前 `[adios]` | **待决策**（先定 cpq vs ADIOS） |
-| B3 | `/proc/sys/vm/min_free_order_shift` | 名义上 | 不存在；6.x 已删，stock 6.6 也无 | **已证伪**（不做） |
-| B4 | `extra_free_kbytes` / `mi_wmark` | 是（shim 路径） | shim 已写 `watermark_scale_factor=50`；`/sys/kernel/mi_wmark` 无 | **已证伪**（非必需） |
-| C1 | `memory.swappiness`（PerfInit 报 Permission denied） | 是 | `/proc/sys/vm/swappiness=100` 正常；属 SELinux 域权限 | **未做**（非内核缺口，不新增 sysctl） |
-| D1 | stock 小米模块（mi_reclaim/vip_sched/rss_monitor/dynamic_readahead/mi_memory/mi_mempool/mi_game/fault_report） | 是 | 全部已加载并工作（mi_reclaim `refill_total:15567`） | **保持 stock**（不自研；dada 重建版多 DO NOT LOAD） |
-| E1 | Hybrid UFS | 否 | `hybrid=1` → `-EOPNOTSUPP` | **未做**（stock-only，禁伪造） |
-| E2 | UFS 官方 core 变体替换 | 否 | 未替换 | **未做**（依赖未齐） |
-| E3 | SCSI fastdiscard / 多 descriptor UNMAP | 否 | `max_discard_segments=1`（2026-11-28 复测不变） | **未做**（无测试介质） |
-| E4 | F2FS/EROFS VIP、iostat 行为级 vs stock | 部分（iostat 默认关） | 行为级实现，非逐字 ABI | **未做**（需 stock 语义） |
-| E5 | UFS `power_mode`/gear-lane debugfs 运行时切档 | 否（非 stock） | 我们的 `ufs-debugfs.c` 只有 `exception_event_mask`/`exception_event_rate_limit_ms`；设备 `clkscale_control` current=0 | **未做**——研究/调试价值高；源码见 FEATURES_SURVEY 末节（MT6991 实机修复可用） |
-| F1 | iostat_enhance / UFS monitor 路径不匹配 | 否（property 门控） | 缺 `/proc/iostat_enhance`，但 `/proc/io_monitor` 已用 | **观察** |
-| F2 | `/sys/kernel/dmabuf_hugetlb/enable` | 否（property 门控） | 缺失 | **观察** |
-| F3 | `lz4asm`（**EROFS** LZ4 解压 NEON 加速，非 zram） | 否（ROM 仅留卸载口 `persist.sys.stability.lz4asm=off`） | 四个模块目录 `lz4asm=0`，`kallsyms` 无符号；但**依赖齐备**：`android_vh_lz4_decompress_bypass` 已导出、`fs/erofs/decompressor.c:250` 已调用、EROFS `available_compr_algs=0x01`(LZ4) | **未做**——可选性能项；完整源码 KylinKernel `drivers/module/xiaomi/lz4asm/` + `lib/lz4/lz4armv8/` |
-| F4 | **XRING `lz4p` zram 压缩算法**（`CONFIG_XRING_ZRAM_LZ4P`） | 否（stock dash 未编入） | 设备 `comp_algorithm` = `lzo lzo-rle lz4 zstd [lz4kd]`，无 `lz4p`；vendor `zram.ko` 中 `lz4p` 字符串 0 | **未做**——可选性能项；唯一公开源码在 `marble`（`lib/lz4p/` 12 文件 + `zcomp.c` 注册） |
-| F5 | **`kshrink_slabd`**（异步 shrink_slab） | 否 | `lsmod` 无；`/proc/kallsyms` 中 `shrink_async` 计数 0 | **未做**——性能项；完整源码两处（`marble:drivers/staging/kshrink_slabd/` 230 行精简版；`KylinKernel:drivers/module/xiaomi/kshrink_slabd/` 634 行），仅需本树已导出的 `android_vh_shrink_slab_bypass` + `shrink_slab` |
-| G1 | MGLRU / SmartCache 与 OOM deadlock 因果 | 否（厂商默认关） | `lru_gen=0x0000`，SmartCache 默认开 | **待决策**（隔离 A/B 前保持关） |
-| H1 | 性能/功耗 A/B（stock vs 自编） | — | 缺数据 | **未做** |
-| H2 | suspend/resume ≥10 次 | — | 缺数据 | **未做** |
-| H3 | UFS 长时 I/O / 冷缓存回读 / power-loss | — | 缺数据 | **未做** |
-| H4 | mihomo/AsteriskMETA 网络回归（TUN/热点/弱网/30min） | — | 未做 | **未做** |
-| H5 | KSU/SUSFS/BakaSU/DroidSpaces 独立回归 | — | 部分验证，未独立回归 | **未做** |
-| H6 | 隔离 FS 的 checkpoint/end-I/O 故障注入 | — | 静态核对过 | **未做** |
-| I1 | `zram.ko` 文件身份（已澄清） | — | **运行的是 vendor_boot ramdisk 的厂商 zram.ko（269480 B，含 zgroup/mctrl/xswapd，无 mfz；sha256 `21d0c6c6…`）**，不是 `/system_dlkm` 的 85 KB AOSP 版；见 [ZRAM_EXTM.md](ZRAM_EXTM.md) | **已澄清**（保持 vendor zram；不得替换） |
-| J1 | **rtmutex `__waiter_prio()` fair-task clamp** | 否（内核内部正确性） | 我们 `kernel/locking/rtmutex.c:335` 为裸 `return task->prio;`——每个 CFS waiter 的 nice 派生 prio 不同，每次入队翻转 top-waiter，牵连 `rt_mutex_adjust_prio_chain()` 与 PI reweight | **待决策**——纯逻辑修复、零 ABI 影响，**建议做**；来源 Kylin `050a782f1` |
-| J2 | **`CONFIG_HZ` 250 → 300** | 否（编译期常量） | stock 与真机 `/proc/config.gz` 均为 `HZ_250`；Kylin 作者实机 bisect 确认 **HZ 是唯一能改且不改 struct 布局的编译期常量**（改别的 struct 项直接起不来） | **待决策**——可试；需 A/B（帧率/输入延迟 vs 待机电流，tick 开销 +20%） |
-| J3 | `RMAP_RWSEM_HACK`（rmap rwsem 读快路径） | 否 | 我们完全没有；Kylin 自建：给 `struct rw_semaphore` 加 `rmap_class`、`task_struct` 加 `rmap_rwsem_ctx` | **不做**——**改 struct 布局 = 破坏 KABI**，与厂商模块硬约束直接冲突 |
-| J4 | `CONFIG_LOCK_EVENT_COUNTS` | 否 | stock 无 | **未做**——纯观测项，日常构建可不开 |
+| A1 | `mfz_enable`/`mfz_disk_quota`/`anno_writeback_*`（小米 bixi MFZ） | **否**（dash 不用 MFZ） | stock dash `MI_MEMORY_FREEZE=n`，故无此节点；PerfInit 报 `mfz_enable not exist` 属正常 | 已证伪(对 dash)——bixi/高通特性，不移植 |
+| A2 | zram `writeback_quota` | 否 | 不存在（正常） | 已证伪(对 dash) |
+| A3 | **XRING `zgroup_enable`** | 是（dash 真正的 zram 分组回写开关） | 节点存在，值 **0**；`[zram]` 含 `zgroup_enable_show`；源码 `mtk-device-modules-hikari`；语义见 venus 文档 | OPEN-待决策——是否启用 XRING zgroup / 与 SmartCache 关系待定 |
+| A4 | **XRING `memory.xswapd.*`**（后台换出线程） | 是（stock `XRING_ZRAM_XSWAPD=y`） | 16 个节点全在；实测 `enable=0`、`watermark(mem_press)=3000`、`quota=7GiB`、`stat nr_comp=0`；源码 `xswapd.c` + venus 文档 | OPEN-待决策——是否启用自动 xswapd（stock 默认关） |
+| A5 | `memory.mctrl.*`（SmartCache 组策略） | 是 | 9 个节点全在；根值为 `-1`(未设)，`group_param` 表头与 venus 文档一致；`SmartCacheEnable=true` | 保持 stock（不重写；语义见 venus 文档） |
+| A6 | zram `zgroup_enable` 伪造 | — | — | 不做——禁止用空节点冒充（会让 PerfInit 切到不支持模式） |
+| B1 | blkio v1 `weight`/`group_idle` | 是（`on init` 写） | 根缺 `weight`/`group_idle`，子有 `blkio.bfq.weight` | OPEN-待决策（alias 到 bfq / 记不适用） |
+| B2 | blkio `cpq.level` | 是（`smartfocusio.v1=on`） | vip/hipri/lowpri/limit 无 `blkio.cpq.level`；调度器有 cpq 但当前 `[adios]` | OPEN-待决策（先定 cpq vs ADIOS） |
+| B3 | `/proc/sys/vm/min_free_order_shift` | 名义上 | 不存在；6.x 已删，stock 6.6 也无 | 已证伪（不做） |
+| B4 | `extra_free_kbytes` / `mi_wmark` | 是（shim 路径） | shim 已写 `watermark_scale_factor=50`；`/sys/kernel/mi_wmark` 无 | 已证伪（非必需） |
+| C1 | `memory.swappiness`（PerfInit 报 Permission denied） | 是 | `/proc/sys/vm/swappiness=100` 正常；属 SELinux 域权限 | 不做（非内核缺口，不新增 sysctl） |
+| D1 | stock 小米模块（mi_reclaim/vip_sched/rss_monitor/dynamic_readahead/mi_memory/mi_mempool/mi_game/fault_report） | 是 | 全部已加载并工作（mi_reclaim `refill_total:15567`） | 保持 stock（不自研；dada 重建版多 DO NOT LOAD） |
+| E1 | Hybrid UFS | 否 | `hybrid=1` → `-EOPNOTSUPP` | OPEN-不可补（stock-only，禁伪造） |
+| E2 | UFS 官方 core 变体替换 | 否 | 未替换 | OPEN-不可补（依赖未齐） |
+| E3 | SCSI fastdiscard / 多 descriptor UNMAP | 否（sysfs 门控，默认不武装） | **已按原厂实现**（`SCSI_DISCARD`+`SCSI_FASTDISCARD`=`y`，`fastunmap_cmd_count`/`multi_unmap_len_max` 节点，见 TEST_REPORT §57） | 已关闭——2026-11-29 实机实测 `max_discard_segments` 1→16、`multi_unmap_len_max=1338`（TEST_REPORT §58） |
+| E4 | F2FS/EROFS VIP、iostat 行为级 vs stock | 部分（iostat 默认关） | **已按原厂 BTF 重建**：`enhanced_iostat`/`iostat_stats`(20/10/10)、`erofs_iostat`(10/5/5)、`f2fs_vip_manager`(sorted+unsorted)（TEST_REPORT §57） | 已关闭——BTF 10 结构逐字段对齐（TEST_REPORT §57/§58） |
+| E5 | UFS `power_mode`/gear-lane debugfs 运行时切档 | 否（非 stock） | 我们的 `ufs-debugfs.c` 只有 `exception_event_mask`/`exception_event_rate_limit_ms`；设备 `clkscale_control` current=0 | OPEN-未做——研究/调试价值高；源码见 FEATURES_SURVEY 末节（MT6991 实机修复可用） |
+| F1 | iostat_enhance / UFS monitor 路径不匹配 | 否（property 门控） | 缺 `/proc/iostat_enhance`，但 `/proc/io_monitor` 已用 | 观察 |
+| F2 | `/sys/kernel/dmabuf_hugetlb/enable` | 否（property 门控） | 缺失 | 观察 |
+| F3 | `lz4asm`（**EROFS** LZ4 解压 NEON 加速，非 zram） | 否（ROM 仅留卸载口 `persist.sys.stability.lz4asm=off`） | 四个模块目录 `lz4asm=0`，`kallsyms` 无符号；但**依赖齐备**：`android_vh_lz4_decompress_bypass` 已导出、`fs/erofs/decompressor.c:250` 已调用、EROFS `available_compr_algs=0x01`(LZ4) | OPEN-未做——可选性能项；完整源码 KylinKernel `drivers/module/xiaomi/lz4asm/` + `lib/lz4/lz4armv8/` |
+| F4 | **XRING `lz4p` zram 压缩算法**（`CONFIG_XRING_ZRAM_LZ4P`） | 否（stock dash 未编入） | 设备 `comp_algorithm` = `lzo lzo-rle lz4 zstd [lz4kd]`，无 `lz4p`；vendor `zram.ko` 中 `lz4p` 字符串 0 | OPEN-未做——可选性能项；唯一公开源码在 `marble`（`lib/lz4p/` 12 文件 + `zcomp.c` 注册） |
+| F5 | **`kshrink_slabd`**（异步 shrink_slab） | 否 | `lsmod` 无；`/proc/kallsyms` 中 `shrink_async` 计数 0 | OPEN-未做——性能项；完整源码两处（`marble:drivers/staging/kshrink_slabd/` 230 行精简版；`KylinKernel:drivers/module/xiaomi/kshrink_slabd/` 634 行），仅需本树已导出的 `android_vh_shrink_slab_bypass` + `shrink_slab` |
+| G1 | MGLRU / SmartCache 与 OOM deadlock 因果 | 否（厂商默认关） | `lru_gen=0x0000`，SmartCache 默认开 | OPEN-待决策（隔离 A/B 前保持关） |
+| H1 | 性能/功耗 A/B（stock vs 自编） | — | 缺数据 | OPEN-未做 |
+| H2 | suspend/resume ≥10 次 | — | 缺数据 | OPEN-未做 |
+| H3 | UFS 长时 I/O / 冷缓存回读 / power-loss | — | 缺数据 | OPEN-未做 |
+| H4 | mihomo/AsteriskMETA 网络回归（TUN/热点/弱网/30min） | — | 未做 | OPEN-未做 |
+| H5 | KSU/SUSFS/BakaSU/DroidSpaces 独立回归 | — | 部分验证，未独立回归 | OPEN-未做 |
+| H6 | 隔离 FS 的 checkpoint/end-I/O 故障注入 | — | 静态核对过 | OPEN-未做 |
+| I1 | `zram.ko` 文件身份（已澄清） | — | **运行的是 vendor_boot ramdisk 的厂商 zram.ko（269480 B，含 zgroup/mctrl/xswapd，无 mfz；sha256 `21d0c6c6…`）**，不是 `/system_dlkm` 的 85 KB AOSP 版；见 [ZRAM_EXTM.md](ZRAM_EXTM.md) | 已澄清（保持 vendor zram；不得替换） |
+| J1 | **rtmutex `__waiter_prio()` fair-task clamp** | 否（内核内部正确性） | 我们 `kernel/locking/rtmutex.c:335` 为裸 `return task->prio;`——每个 CFS waiter 的 nice 派生 prio 不同，每次入队翻转 top-waiter，牵连 `rt_mutex_adjust_prio_chain()` 与 PI reweight | OPEN-待决策——纯逻辑修复、零 ABI 影响，**建议做**；来源 Kylin `050a782f1` |
+| J2 | **`CONFIG_HZ` 250 → 300** | 否（编译期常量） | stock 与真机 `/proc/config.gz` 均为 `HZ_250`；Kylin 作者实机 bisect 确认 **HZ 是唯一能改且不改 struct 布局的编译期常量**（改别的 struct 项直接起不来） | OPEN-待决策——可试；需 A/B（帧率/输入延迟 vs 待机电流，tick 开销 +20%） |
+| J3 | `RMAP_RWSEM_HACK`（rmap rwsem 读快路径） | 否 | 我们完全没有；Kylin 自建：给 `struct rw_semaphore` 加 `rmap_class`、`task_struct` 加 `rmap_rwsem_ctx` | 不做——**改 struct 布局 = 破坏 KABI**，与厂商模块硬约束直接冲突 |
+| J4 | `CONFIG_LOCK_EVENT_COUNTS` | 否 | stock 无 | OPEN-未做——纯观测项，日常构建可不开 |
+| K1 | **厂商 MM 私有补丁（11 项符号）** | 否（内核内部） | 原厂独有 `mthp_compact`/`mthp_compact_busy_threshold`/`mthp_compact_low`/`mthp_compact_triggered`/`mthp_kobj`/`mthp_page_percentage`/`nr_free_mthp`/`nr_free_fraged`/`set_inode_dst_flag`/`__alloc_busy`/`__blkdev_query_disk`；全 GitHub 代码搜索**零结果** | OPEN-不可补——无公开源码；无任何厂商模块引用，不影响 638 个 .ko |
+| K2 | **f2fs dash 专属补丁（9 项符号）** | 否（内核内部） | `f2fs_init_post_read_wq`/`f2fs_destroy_post_read_wq`/`f2fs_get_alloc_range`/`f2fs_handle_error_async`/`f2fs_init_ext_cursegs`/`f2fs_inode_set_task_flag`/`f2fs_update_die_usage` + 旧名 `f2fs_init_xattr_caches`/`f2fs_destroy_xattr_caches` | OPEN-不可补——同上；`post_read_wq` 对应原厂 `f2fs_sb_info` 的 `post_read_wq` 字段，上游已重构为 `wq` |
+| K3 | **原厂 f2fs 结构与上游 6.6.144 的版本差** | 否（内核内部） | `f2fs_stat_info` 944 vs 800、`f2fs_mount_info` 512 vs 384、`f2fs_bio_info`/`f2fs_io_info`/`f2fs_gc_control`/`f2fs_inode_info` 各差 8B；双向差异（原厂有 `inline_xattr_slab*`、我们有 `max_atc_write_bio_size`/`pinned_area_max_secno`） | OPEN-不可补——需原厂源码；无模块依赖 |
+| K4 | **5.x 时代旧 API（4 项）** | 否 | 原厂保留 `ring_buffer_read_prepare`/`ring_buffer_read_prepare_sync`/`cpudl_set_freecpu`/`cpudl_clear_freecpu`，上游 6.6 已删除 | OPEN-不可补——上游删除，除非回移旧实现（无收益） |
+| K5 | **上游重命名/删除（5 项）** | 否 | `nf_conncount_add`/`nf_conncount_count`（我们为 `_skb` 后缀）、`ip_route_output_tunnel`、`ip6_dst_lookup_tunnel`、`inet_frag_rbtree_purge` 可见性/名称不同 | OPEN-不可补——语义等价，仅符号名差异 |
+| K6 | **纯符号可见性差异（4 项）** | 否 | `xfrm_state_delete_tunnel`、`f2fs_proc_root`、`iostat_array`、`destroy_params`：我们有同名实现但为 `static`，原厂为全局 `T`/`B` | OPEN-不可补——无模块引用，改可见性无收益 |
+| K7 | **加固/调试守卫（28 项）** | 否 | KFENCE / UBSAN / SLUB_DEBUG / SLAB_FREELIST_HARDENED / INIT_ON_ALLOC / slabinfo 等原厂 `=y`，我们按机主要求关闭 | **不做**——机主明确决策，不是缺口 |
+| K8 | **`f2fs.h` 的 `hybrid` 挂载项与 `f2fs_hw_support_hybrid()` 真实实现** | 否 | 原厂 `f2fs_hw_support_hybrid` 依赖配对 ext LUN + block 层 hybrid driver；AOSP GKI 无此接口 | OPEN-不可补——硬件能力缺失，保持显式 no-op（见 E1） |
+| K9 | **`xiaomi_feature_info{void *fast_discard_info}` 外层封装** | 否 | 原厂多一层全局封装；我们直接用 `sd.c` 内静态指针实现等价功能 | **不做**——功能等价，无外部消费者 |
 
 > 「已证伪」的行是对先前台账的纠正，不要重新实现（详见 §3）。
+
+#### 2.1 判定分类（先看这里判断哪些仍然 OPEN）
+
+共 **27 个 OPEN**（表内 43 行 − 16 行已收口），分三类：
+
+- `OPEN-待决策`（7）：A3 A4 B1 B2 G1 J1 J2 —— 等机主定夺，**不擅自做**。
+- `OPEN-未做`（11）：E5 F3 F4 F5 H1 H2 H3 H4 H5 H6 J4 —— 源码可得、方案已写，
+  只是没排期。
+- `OPEN-不可补`（9）：**E1 E2 K1 K2 K3 K4 K5 K6 K8** —— 已确证**无法从公开来源还原**：
+  - K1（11 项厂商 MM 补丁）、K2（9 项 f2fs 补丁）：全 GitHub 代码搜索零结果。
+  - K3（6 个 f2fs 结构的上游版本差）：需要原厂源码才能逐字段补齐。
+  - K4/K5/K6（13 项）：上游已删除或纯符号可见性差异，回移无收益。
+  - E1/E2/K8（hybrid UFS）：依赖配对 ext LUN + block 层 hybrid driver，AOSP GKI 无此硬件接口。
+
+**已收口、不需再动**：`已关闭`（E3 E4）、`已证伪`（A1 A2 B3 B4）、
+`保持 stock`（A5 D1 I1）、`不做`（A6 C1 K7 K9 J3）、`观察`（F1 F2）。
+
+> 三个 OPEN 类别的区别：`待决策` 是**等机主**，`未做` 是**能做但没做**，
+> `不可补` 是**做不了**。只有前两类可能在本轮或下轮被推进。
+
 
 ### 3. 已证伪 / 保持 stock 的证据链（供复核）
 
@@ -3961,6 +4306,37 @@ Kylin `gki_defconfig` 保留 `CONFIG_MI_MEMORY_FREEZE=y` +
   无 `lz4p`、vendor `zram.ko` 内 `lz4p` 字符串 0、`kallsyms` 无 `shrink_async`；
   两者完整源码只在 `marble`（MT6878）公开。**注意**：当前 `[lz4kd]` 来自本内核
   crypto，不是厂商 ko（ko 内 `lz4kd` 字符串同样为 0，只带 `lzo-rle`/`zstd`）。
+
+#### 3.1 「不可补齐」的证据链（K1–K6、K8，2026-11-29 复核）
+
+- **K1 厂商 MM 私有（11 项）**：对 `mthp_compact`、`mthp_page_percentage`、
+  `nr_free_mthp`、`nr_free_fraged`、`set_inode_dst_flag`、`__alloc_busy`、
+  `__blkdev_query_disk` 逐个跑 `gh search code`，**全部返回空**。
+  `mthp_compact` 的命中全是厂商 `init.rc` 里写 sysfs 的字符串，不含实现。
+- **K2 f2fs dash 专属（9 项）**：`f2fs_init_post_read_wq`、`f2fs_update_die_usage`、
+  `f2fs_inode_set_task_flag`、`f2fs_get_alloc_range`、`f2fs_init_ext_cursegs`、
+  `f2fs_handle_error_async` 同样 `gh search code` 零结果；`f2fs_init_xattr_caches`
+  /`f2fs_destroy_xattr_caches` 是 **5.4 时代的旧名**（`third_party/xiaomi-venus-memcg`
+  5.4.302 树里就是复数形式），上游 6.6 已改为单数 `f2fs_init_xattr_cache`。
+- **K3 f2fs 结构版本差**：用原厂 BTF 逐字段比对得出。`f2fs_sb_info` 4920 vs 4792
+  （差 128，**双向**：原厂有 `post_read_wq`/`inline_xattr_slab*`，我们有上游后加的
+  `max_atc_write_bio_size`/`pinned_area_max_secno`），`f2fs_stat_info` 944 vs 800、
+  `f2fs_mount_info` 512 vs 384、`f2fs_bio_info`/`f2fs_io_info`/`f2fs_gc_control`/
+  `f2fs_inode_info` 各差 8B。
+- **K4 旧 API（4 项）**：`ring_buffer_read_prepare(_sync)` 在 5.4 树
+  (`third_party/xiaomi-venus-memcg/kernel/trace/ring_buffer.c:4410`) 存在，
+  6.6 上游已删；`cpudl_set_freecpu`/`cpudl_clear_freecpu` 同理。
+- **K5 重命名/删除（5 项）**：`nf_conncount_add`→我们在 6.6 用 `nf_conncount_add_skb`
+  （6.6 上游签名变化），`ip_route_output_tunnel`/`ip6_dst_lookup_tunnel` 上游已删。
+- **K6 可见性（4 项）**：`xfrm_state_delete_tunnel` 在 `net/xfrm/xfrm_state.c:2783`
+  是 `static`（Rodin 也是 `static`），原厂 dash 为全局；`f2fs_proc_root`
+  (`fs/f2fs/sysfs.c:24`)、`iostat_array` 同理。
+- **K8 hybrid UFS**：原厂 `f2fs_hw_support_hybrid()` 需要配对 ext LUN + block 层
+  hybrid driver；AOSP GKI 无 `device_hybrid_capable` 之类接口，
+  Rodin（MT6878）也完全没有 hybrid 实现。→ 保持显式 no-op 是唯一安全选择。
+- **共性**：以上符号在 `stock.kallsyms` 里带 `[module]` 后缀的记录中**一条都没有**——
+  即没有任何厂商 `.ko` 导入或引用它们。所以"补不齐"不影响 585 个模块的加载与运行，
+  只影响内核自身那部分统计/分配逻辑的完整度。
 
 ### 4. 待决策项的执行预案（机主定后按此做）
 
@@ -4046,6 +4422,11 @@ Kylin `gki_defconfig` 保留 `CONFIG_MI_MEMORY_FREEZE=y` +
 - ExtM `gc_pin_file_thresh` 兼容补丁已实机验证，`backing_dev=dm-71`；不回退。
 - `tcp_default_init_rwnd` 已实现并真机验证（OS4 写 60、回环 A/B 生效）。
 - OS4 调查期间两次 `reboot,shell` 无 kernel panic 证据。
+- **E3 SCSI fastdiscard / 多 descriptor UNMAP**：2026-11-29 按原厂实现并实机验证
+  （`max_discard_segments` 1→16、`multi_unmap_len_max=1338`），见 §2 表与
+  TEST_REPORT §57/§58。
+- **E4 F2FS/EROFS iostat 与 VIP 语义**：2026-11-29 按原厂 BTF 逐字段重建
+  （10 个结构大小精确命中），实机验证窗口轮转与计数自洽，见 TEST_REPORT §57/§58。
 - `writeback_quota`、`min_free_order_shift`、`mi_wmark`、`swappiness`、MFZ：见 §3「已证伪」。
 
 ---

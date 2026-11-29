@@ -1,8 +1,8 @@
 diff --git a/fs/erofs/Kconfig b/fs/erofs/Kconfig
-index f6dc961e6..5a3eec26a 100644
+index f6dc961e6..d3d652a21 100644
 --- a/fs/erofs/Kconfig
 +++ b/fs/erofs/Kconfig
-@@ -134,6 +134,15 @@ config EROFS_FS_PCPU_KTHREAD
+@@ -134,6 +134,16 @@ config EROFS_FS_PCPU_KTHREAD
  
  	  If unsure, say N.
  
@@ -11,9 +11,10 @@ index f6dc961e6..5a3eec26a 100644
 +	depends on EROFS_FS
 +	default y
 +	help
-+	  Expose the stock dash iostat sysfs group for EROFS and measure
-+	  completed folio reads.  The vendor per-device percpu layout is not
-+	  reproduced; statistics are aggregated per mounted filesystem.
++	  Vendor read-path IO latency statistics, matching the stock dash
++	  sysfs group (iostat_enable / iostat_config / iostat_daily_latency /
++	  iostat_window_latency).  Reads are timed per compressed bio and
++	  aggregated per mount into per-CPU size and latency buckets.
 +
  config EROFS_FS_PCPU_KTHREAD_HIPRI
  	bool "EROFS high priority per-CPU kthread workers"
@@ -27,435 +28,626 @@ index 20d1ec422..7409f464a 100644
  erofs-$(CONFIG_EROFS_FS_ZIP_DEFLATE) += decompressor_deflate.o
  erofs-$(CONFIG_EROFS_FS_ONDEMAND) += fscache.o
 +erofs-$(CONFIG_XIAOMI_EROFS_IOSTAT) += iostat.o
-diff --git a/fs/erofs/data.c b/fs/erofs/data.c
-index 51250ac18..6cc34711e 100644
---- a/fs/erofs/data.c
-+++ b/fs/erofs/data.c
-@@ -5,9 +5,11 @@
-  * Copyright (C) 2021, Alibaba Cloud
-  */
- #include "internal.h"
-+#include "iostat.h"
- #include <linux/prefetch.h>
- #include <linux/sched/mm.h>
- #include <linux/dax.h>
-+#include <linux/ktime.h>
- #include <trace/events/erofs.h>
- 
- void erofs_unmap_metabuf(struct erofs_buf *buf)
-@@ -358,14 +360,27 @@ int erofs_fiemap(struct inode *inode, struct fiemap_extent_info *fieinfo,
-  */
- static int erofs_read_folio(struct file *file, struct folio *folio)
- {
--	trace_erofs_read_folio(folio, true);
-+	struct inode *inode = folio->mapping ? folio->mapping->host : NULL;
-+	ktime_t start = ktime_get();
-+	int ret;
- 
--	return iomap_read_folio(folio, &erofs_iomap_ops);
-+	trace_erofs_read_folio(folio, true);
-+	ret = iomap_read_folio(folio, &erofs_iomap_ops);
-+	if (inode)
-+		erofs_iostat_record(EROFS_I_SB(inode), folio_size(folio),
-+				    ktime_to_ns(ktime_sub(ktime_get(), start)));
-+	return ret;
- }
- 
- static void erofs_readahead(struct readahead_control *rac)
- {
--	return iomap_readahead(rac, &erofs_iomap_ops);
-+	struct inode *inode = rac->mapping->host;
-+	unsigned long bytes = readahead_count(rac) << PAGE_SHIFT;
-+	ktime_t start = ktime_get();
-+
-+	iomap_readahead(rac, &erofs_iomap_ops);
-+	erofs_iostat_record(EROFS_I_SB(inode), bytes,
-+			    ktime_to_ns(ktime_sub(ktime_get(), start)));
- }
- 
- static sector_t erofs_bmap(struct address_space *mapping, sector_t block)
 diff --git a/fs/erofs/internal.h b/fs/erofs/internal.h
-index bd7b71ba5..50f61f99a 100644
+index bd7b71ba5..263aaeb32 100644
 --- a/fs/erofs/internal.h
 +++ b/fs/erofs/internal.h
-@@ -176,6 +176,9 @@ struct erofs_sb_info {
+@@ -176,6 +176,8 @@ struct erofs_sb_info {
  	struct erofs_domain *domain;
  	char *fsid;
  	char *domain_id;
-+#ifdef CONFIG_XIAOMI_EROFS_IOSTAT
-+	struct erofs_iostat *iostat;
-+#endif
++	/* read-path IO latency statistics, struct erofs_iostat_obj */
++	void *iostat;
  };
  
  #define EROFS_SB(sb) ((struct erofs_sb_info *)(sb)->s_fs_info)
-@@ -437,6 +440,9 @@ int erofs_register_sysfs(struct super_block *sb);
+@@ -437,7 +439,6 @@ int erofs_register_sysfs(struct super_block *sb);
  void erofs_unregister_sysfs(struct super_block *sb);
  int __init erofs_init_sysfs(void);
  void erofs_exit_sysfs(void);
-+#ifdef CONFIG_XIAOMI_EROFS_IOSTAT
-+struct erofs_iostat;
-+#endif
- 
+-
  struct page *__erofs_allocpage(struct page **pagepool, gfp_t gfp, bool tryrsv);
  static inline struct page *erofs_allocpage(struct page **pagepool, gfp_t gfp)
+ {
+@@ -528,6 +529,62 @@ static inline void erofs_fscache_unregister_cookie(struct erofs_fscache *fscache
+ }
+ #endif
+ 
++#ifdef CONFIG_XIAOMI_EROFS_IOSTAT
++/* one aggregated {sum, peak, count} cell, matching struct latency_stats */
++struct latency_stats {
++	unsigned long sum_lat;
++	unsigned long peak_lat;
++	unsigned int bio_cnt;
++};
++
++struct erofs_iostat_stats {
++	unsigned int current_window_idx;
++	unsigned long current_window_start;
++	struct latency_stats window_stats[10];
++	struct latency_stats window_ab_stats[10];
++	struct latency_stats daily_stats[5];
++	struct latency_stats daily_ab_stats[5];
++	struct latency_stats delay_stats[5];
++};
++
++struct erofs_iostat {
++	bool iostat_enable;
++	unsigned long window_period_ns;
++	unsigned long latency_threshold_ns[5];
++	struct erofs_iostat_stats __percpu *stats;
++};
++
++int erofs_init_iostat(struct erofs_sb_info *sbi);
++void erofs_destroy_iostat(struct erofs_sb_info *sbi);
++void erofs_iostat_record_start(struct erofs_sb_info *sbi, struct bio *bio);
++void erofs_iostat_update(struct erofs_sb_info *sbi, struct bio *bio);
++int erofs_iostat_config_parse(struct erofs_sb_info *sbi, const char *buf);
++int erofs_iostat_daily_stats_reset(struct erofs_sb_info *sbi, const char *buf);
++void erofs_iostat_latency_stats_reset(struct erofs_sb_info *sbi);
++int erofs_iostat_daily_latency_show(struct erofs_sb_info *sbi, char *buf);
++int erofs_iostat_window_latency_show(struct erofs_sb_info *sbi, char *buf);
++#else
++static inline int erofs_init_iostat(struct erofs_sb_info *sbi) { return 0; }
++static inline void erofs_destroy_iostat(struct erofs_sb_info *sbi) {}
++static inline void erofs_iostat_record_start(struct erofs_sb_info *sbi,
++					     struct bio *bio) {}
++static inline void erofs_iostat_update(struct erofs_sb_info *sbi,
++				       struct bio *bio) {}
++static inline int erofs_iostat_config_parse(struct erofs_sb_info *sbi,
++					    const char *buf) { return -EOPNOTSUPP; }
++static inline int erofs_iostat_daily_stats_reset(struct erofs_sb_info *sbi,
++						  const char *buf)
++{
++	return -EOPNOTSUPP;
++}
++static inline void erofs_iostat_latency_stats_reset(struct erofs_sb_info *sbi) {}
++static inline int erofs_iostat_daily_latency_show(struct erofs_sb_info *sbi,
++						  char *buf) { return 0; }
++static inline int erofs_iostat_window_latency_show(struct erofs_sb_info *sbi,
++						   char *buf) { return 0; }
++#endif	/* !CONFIG_XIAOMI_EROFS_IOSTAT */
++
++
+ #define EFSCORRUPTED    EUCLEAN         /* Filesystem is corrupted */
+ 
+ #endif	/* __EROFS_INTERNAL_H */
 diff --git a/fs/erofs/iostat.c b/fs/erofs/iostat.c
 new file mode 100644
-index 000000000..25d9d5884
+index 000000000..c61738c2a
 --- /dev/null
 +++ b/fs/erofs/iostat.c
-@@ -0,0 +1,258 @@
-+// SPDX-License-Identifier: GPL-2.0
+@@ -0,0 +1,463 @@
++// SPDX-License-Identifier: GPL-2.0-only
 +/*
-+ * Xiaomi EROFS I/O statistics compatibility.
++ * Copyright (C) 2026 Xiaomi Corporation.
 + *
-+ * The stock dash EROFS exposes iostat sysfs entries backed by per-CPU
-+ * counters.  This implementation keeps the same per-CPU model and sysfs
-+ * names while using a single aggregate bucket per CPU instead of the
-+ * vendor's private multi-bucket layout.
++ * EROFS read-path IO latency statistics.
++ *
++ * Layout follows the stock dash kernel (verified against the factory BTF):
++ * one struct erofs_iostat per mount, holding per-CPU struct erofs_iostat_stats.
++ *
++ *   window_stats[10]     = [5 size][2 slot]  double-buffered window
++ *   window_ab_stats[10]  = same shape, over-threshold subset
++ *   daily_stats[5]       = [5 size]          cumulative
++ *   daily_ab_stats[5]    = same shape, over-threshold subset
++ *   delay_stats[5]       = [5 latency band]  histogram
++ *
++ * A read bio is timed from allocation (erofs_iostat_record_start) to endio
++ * (erofs_iostat_update) using bio->android_oem_data1 as the start stamp.
 + */
-+
-+#include <linux/kernel.h>
 +#include <linux/ktime.h>
-+#include <linux/math64.h>
 +#include <linux/percpu.h>
-+#include <linux/slab.h>
++#include <linux/preempt.h>
 +#include <linux/string.h>
 +#include <linux/sysfs.h>
 +
 +#include "internal.h"
-+#include "iostat.h"
 +
-+#ifdef CONFIG_XIAOMI_EROFS_IOSTAT
-+static void erofs_iostat_clear(struct erofs_iostat_stats *stats)
++#define EROFS_IOSTAT_NR_SIZE	5
++#define EROFS_IOSTAT_NR_LAT	5
++#define EROFS_IOSTAT_NR_SLOT	2
++
++#define EROFS_IOSTAT_PERIOD_DEFAULT_NS	(60ULL * NSEC_PER_SEC)
++#define EROFS_IOSTAT_THRESHOLD_DEFAULT_NS (100ULL * NSEC_PER_MSEC)
++
++static const char *const size_str[EROFS_IOSTAT_NR_SIZE] = {
++	"16", "128", "256", "512", "512+"
++};
++
++static const char *const latency_range_str[EROFS_IOSTAT_NR_LAT] = {
++	"1", "5", "10", "50", "50+"
++};
++
++static int erofs_iostat_size_bucket(u32 size)
 +{
-+	memset(stats, 0, sizeof(*stats));
++	u32 kb = size >> 10;
++	int bucket = 0;
++
++	if (kb > 16)
++		bucket = 1;
++	if (kb > 128)
++		bucket = 2;
++	if (size > 0x403ff)
++		bucket = 3;
++	if (size > 0x803ff)
++		bucket = 4;
++	return bucket;
 +}
 +
-+static void erofs_iostat_reset_window(struct erofs_iostat *iostat, u64 now)
++static int erofs_iostat_latency_bucket(u64 lat)
 +{
-+	int cpu;
-+
-+	for_each_possible_cpu(cpu) {
-+		struct erofs_iostat_cpu *c = per_cpu_ptr(iostat->cpu, cpu);
-+
-+		erofs_iostat_clear(&c->window);
-+		c->window_start_ns = now;
-+	}
++	if (lat < NSEC_PER_MSEC)
++		return 0;
++	if (lat < 5 * NSEC_PER_MSEC)
++		return 1;
++	if (lat < 10 * NSEC_PER_MSEC)
++		return 2;
++	if (lat < 50 * NSEC_PER_MSEC)
++		return 3;
++	return 4;
 +}
 +
-+static void erofs_iostat_reset_daily(struct erofs_iostat *iostat)
++static void erofs_cell_update(struct latency_stats *e, u64 lat)
 +{
-+	int cpu;
-+
-+	for_each_possible_cpu(cpu) {
-+		struct erofs_iostat_cpu *c = per_cpu_ptr(iostat->cpu, cpu);
-+
-+		erofs_iostat_clear(&c->daily);
-+	}
++	e->sum_lat += lat;
++	if (e->peak_lat < lat)
++		e->peak_lat = lat;
++	e->bio_cnt++;
 +}
 +
-+int erofs_iostat_init(struct erofs_sb_info *sbi)
++void erofs_iostat_record_start(struct erofs_sb_info *sbi, struct bio *bio)
 +{
-+	struct erofs_iostat *iostat;
-+	u64 now;
-+	int cpu;
++	struct erofs_iostat *obj = sbi->iostat;
 +
-+	iostat = kzalloc(sizeof(*iostat), GFP_KERNEL);
-+	if (!iostat)
-+		return -ENOMEM;
++	if (!obj || !obj->iostat_enable)
++		return;
 +
-+	iostat->cpu = alloc_percpu(struct erofs_iostat_cpu);
-+	if (!iostat->cpu) {
-+		kfree(iostat);
-+		return -ENOMEM;
++	bio->android_oem_data1 = ktime_get();
++}
++
++void erofs_iostat_update(struct erofs_sb_info *sbi, struct bio *bio)
++{
++	struct erofs_iostat *obj = sbi->iostat;
++	struct erofs_iostat_stats *st;
++	u64 ts = bio->android_oem_data1;
++	u64 now, lat;
++	unsigned int size, slot;
++	int bucket, lat_bucket;
++
++	if (!obj || !obj->iostat_enable)
++		return;
++	if (!ts)
++		return;
++
++	size = bio->bi_iter.bi_size;
++	now = ktime_get();
++	lat = now - ts;
++
++	bucket = erofs_iostat_size_bucket(size);
++	lat_bucket = erofs_iostat_latency_bucket(lat);
++
++	preempt_disable();
++	st = this_cpu_ptr(obj->stats);
++
++	slot = st->current_window_idx & 1;
++	if (now - st->current_window_start > obj->window_period_ns) {
++		slot = (~slot) & 1;
++		st->current_window_idx = slot;
++		st->current_window_start = now;
++		memset(&st->window_stats[slot * EROFS_IOSTAT_NR_SIZE], 0,
++		       sizeof(st->window_stats[0]) * EROFS_IOSTAT_NR_SIZE);
++		memset(&st->window_ab_stats[slot * EROFS_IOSTAT_NR_SIZE], 0,
++		       sizeof(st->window_ab_stats[0]) * EROFS_IOSTAT_NR_SIZE);
 +	}
 +
-+	spin_lock_init(&iostat->config_lock);
-+	iostat->window_period_ns = 5ULL * NSEC_PER_SEC;
-+	iostat->latency_threshold_ns = 100ULL * NSEC_PER_MSEC;
-+	now = ktime_get_ns();
-+	for_each_possible_cpu(cpu) {
-+		struct erofs_iostat_cpu *c = per_cpu_ptr(iostat->cpu, cpu);
++	erofs_cell_update(&st->window_stats[slot * EROFS_IOSTAT_NR_SIZE + bucket],
++			  lat);
++	erofs_cell_update(&st->daily_stats[bucket], lat);
 +
-+		c->window_start_ns = now;
++	if (lat > obj->latency_threshold_ns[bucket]) {
++		erofs_cell_update(&st->window_ab_stats[
++				slot * EROFS_IOSTAT_NR_SIZE + bucket], lat);
++		erofs_cell_update(&st->daily_ab_stats[bucket], lat);
 +	}
-+	sbi->iostat = iostat;
++
++	erofs_cell_update(&st->delay_stats[lat_bucket], lat);
++	preempt_enable();
++
++	bio->android_oem_data1 = 0;
++}
++
++int erofs_iostat_config_parse(struct erofs_sb_info *sbi, const char *buf)
++{
++	struct erofs_iostat *obj = sbi->iostat;
++	u64 vals[6] = { };
++	char *s, *token;
++	int i, ret;
++
++	if (!obj)
++		return -EINVAL;
++
++	s = strim((char *)buf);
++	for (i = 0; i < 6; i++) {
++		token = strsep(&s, ",");
++		if (!token)
++			return -EINVAL;
++		ret = kstrtoull(token, 10, &vals[i]);
++		if (ret)
++			return -EINVAL;
++	}
++	/* exactly six comma separated fields are accepted */
++	if (s)
++		return -EINVAL;
++	if (vals[0] > U32_MAX)
++		return -EINVAL;
++
++	obj->window_period_ns = vals[0] * NSEC_PER_SEC;
++	for (i = 0; i < EROFS_IOSTAT_NR_SIZE; i++)
++		obj->latency_threshold_ns[i] = vals[i + 1] * NSEC_PER_MSEC;
 +	return 0;
 +}
 +
-+void erofs_iostat_destroy(struct erofs_sb_info *sbi)
++int erofs_iostat_daily_stats_reset(struct erofs_sb_info *sbi, const char *buf)
 +{
-+	struct erofs_iostat *iostat = sbi->iostat;
-+
-+	if (!iostat)
-+		return;
-+	free_percpu(iostat->cpu);
-+	kfree(iostat);
-+	sbi->iostat = NULL;
-+}
-+
-+void erofs_iostat_record(struct erofs_sb_info *sbi, u64 bytes, u64 latency_ns)
-+{
-+	struct erofs_iostat *iostat = sbi ? sbi->iostat : NULL;
-+	struct erofs_iostat_cpu *c;
-+	struct erofs_iostat_stats *s;
-+	u64 now, period;
-+	bool delayed;
-+
-+	if (!iostat || !READ_ONCE(iostat->enable))
-+		return;
-+
-+	now = ktime_get_ns();
-+	period = READ_ONCE(iostat->window_period_ns);
-+	delayed = latency_ns >= READ_ONCE(iostat->latency_threshold_ns);
-+
-+	preempt_disable();
-+	c = this_cpu_ptr(iostat->cpu);
-+	if (now - c->window_start_ns >= period) {
-+		erofs_iostat_clear(&c->window);
-+		c->window_start_ns = now;
-+	}
-+
-+	s = &c->window;
-+	s->bytes += bytes;
-+	s->sum_lat_ns += latency_ns;
-+	s->count++;
-+	s->delayed += delayed;
-+	if (latency_ns > s->peak_lat_ns)
-+		s->peak_lat_ns = latency_ns;
-+
-+	s = &c->daily;
-+	s->bytes += bytes;
-+	s->sum_lat_ns += latency_ns;
-+	s->count++;
-+	s->delayed += delayed;
-+	if (latency_ns > s->peak_lat_ns)
-+		s->peak_lat_ns = latency_ns;
-+	preempt_enable();
-+}
-+
-+static void erofs_iostat_accumulate(struct erofs_iostat *iostat, bool window,
-+				    struct erofs_iostat_stats *stats)
-+{
-+	u64 now = ktime_get_ns();
-+	u64 period = READ_ONCE(iostat->window_period_ns);
++	struct erofs_iostat *obj = sbi->iostat;
++	struct erofs_iostat_stats *st;
 +	int cpu;
 +
-+	memset(stats, 0, sizeof(*stats));
++	if (!obj || !obj->iostat_enable)
++		return -ENODATA;
++	if (strncmp(strim((char *)buf), "reset", 5))
++		return -EINVAL;
++
 +	for_each_possible_cpu(cpu) {
-+		struct erofs_iostat_cpu *c = per_cpu_ptr(iostat->cpu, cpu);
-+		struct erofs_iostat_stats *s =
-+			window ? &c->window : &c->daily;
++		st = per_cpu_ptr(obj->stats, cpu);
++		memset(st->daily_stats, 0, sizeof(st->daily_stats));
++		memset(st->daily_ab_stats, 0, sizeof(st->daily_ab_stats));
++		memset(st->delay_stats, 0, sizeof(st->delay_stats));
++	}
++	return 0;
++}
 +
-+		if (window && now - c->window_start_ns >= period)
++void erofs_iostat_latency_stats_reset(struct erofs_sb_info *sbi)
++{
++	struct erofs_iostat *obj = sbi->iostat;
++	struct erofs_iostat_stats *st;
++	int cpu;
++
++	if (!obj)
++		return;
++
++	for_each_possible_cpu(cpu) {
++		st = per_cpu_ptr(obj->stats, cpu);
++		memset(st->window_stats, 0, sizeof(st->window_stats));
++		memset(st->window_ab_stats, 0, sizeof(st->window_ab_stats));
++		memset(st->daily_stats, 0, sizeof(st->daily_stats));
++		memset(st->daily_ab_stats, 0, sizeof(st->daily_ab_stats));
++		memset(st->delay_stats, 0, sizeof(st->delay_stats));
++	}
++}
++
++/*
++ * Accumulate one band over all CPUs.  slot_sel picks the buffer slot; a CPU
++ * whose window already rotated past bound is skipped so a stale half-filled
++ * buffer is not reported as the live window.
++ */
++/*
++ * Accumulate one band over all CPUs.  windowed selects the double-buffered
++ * shape (slot * cells + idx); plain mode addresses the cumulative arrays
++ * directly by idx.  A CPU whose window rotated past bound is skipped so a
++ * stale half-filled buffer is not reported as the live window.
++ */
++static void erofs_iostat_collect(struct erofs_iostat *obj, int idx,
++		const struct latency_stats *(*pick)(struct erofs_iostat_stats *,
++						   unsigned int),
++		unsigned int cells, bool windowed, bool prev,
++		u64 now, u64 bound, u64 *sum, u64 *peak, u32 *cnt,
++		u32 *slot_out)
++{
++	struct erofs_iostat_stats *st;
++	const struct latency_stats *e;
++	int cpu;
++
++	*sum = 0;
++	*peak = 0;
++	*cnt = 0;
++	*slot_out = 0;
++	for_each_possible_cpu(cpu) {
++		unsigned int cell;
++
++		st = per_cpu_ptr(obj->stats, cpu);
++		if (windowed && now - st->current_window_start > bound)
 +			continue;
-+		stats->bytes += s->bytes;
-+		stats->sum_lat_ns += s->sum_lat_ns;
-+		stats->count += s->count;
-+		stats->delayed += s->delayed;
-+		if (s->peak_lat_ns > stats->peak_lat_ns)
-+			stats->peak_lat_ns = s->peak_lat_ns;
++		if (windowed) {
++			*slot_out = prev ? (~st->current_window_idx) & 1 :
++					   st->current_window_idx & 1;
++			cell = *slot_out * cells + idx;
++		} else {
++			cell = idx;
++		}
++		e = pick(st, cell);
++		*sum += e->sum_lat;
++		if (*peak < e->peak_lat)
++			*peak = e->peak_lat;
++		*cnt += e->bio_cnt;
 +	}
 +}
 +
-+static ssize_t erofs_iostat_show_one(struct erofs_iostat_stats *stats,
-+				     char *buf, const char *title)
++static const struct latency_stats *pick_window(struct erofs_iostat_stats *st,
++		unsigned int idx)
 +{
-+	u64 avg = stats->count ?
-+		div64_u64(stats->sum_lat_ns, stats->count) : 0;
-+
-+	return sysfs_emit(buf,
-+		"%s count=%u bytes=%llu avg_ms=%llu peak_ms=%llu "
-+		"total_ms=%llu delayed=%u\n",
-+		title, stats->count, stats->bytes,
-+		div64_u64(avg, NSEC_PER_MSEC),
-+		div64_u64(stats->peak_lat_ns, NSEC_PER_MSEC),
-+		div64_u64(stats->sum_lat_ns, NSEC_PER_MSEC), stats->delayed);
++	return &st->window_stats[idx];
 +}
 +
-+ssize_t erofs_iostat_attr_show(struct erofs_sb_info *sbi, const char *name,
-+			       char *buf)
++static const struct latency_stats *pick_window_ab(struct erofs_iostat_stats *st,
++		unsigned int idx)
 +{
-+	struct erofs_iostat *iostat = sbi->iostat;
-+	struct erofs_iostat_stats stats;
-+
-+	if (!iostat)
-+		return -ENODEV;
-+
-+	if (!strcmp(name, "iostat_enable"))
-+		return sysfs_emit(buf, "%u\n", READ_ONCE(iostat->enable));
-+	if (!strcmp(name, "iostat_config"))
-+		return sysfs_emit(buf, "enabled=%u window_period_s=%llu "
-+			"latency_threshold_ms=%llu percpu=1\n",
-+			READ_ONCE(iostat->enable),
-+			div64_u64(READ_ONCE(iostat->window_period_ns),
-+				  NSEC_PER_SEC),
-+			div64_u64(READ_ONCE(iostat->latency_threshold_ns),
-+				  NSEC_PER_MSEC));
-+	if (!strcmp(name, "iostat_window_period_s"))
-+		return sysfs_emit(buf, "%llu\n",
-+			div64_u64(READ_ONCE(iostat->window_period_ns),
-+				  NSEC_PER_SEC));
-+	if (!strcmp(name, "iostat_latency_threshold_ms"))
-+		return sysfs_emit(buf, "%llu\n",
-+			div64_u64(READ_ONCE(iostat->latency_threshold_ns),
-+				  NSEC_PER_MSEC));
-+
-+	if (!strcmp(name, "iostat_daily_latency")) {
-+		erofs_iostat_accumulate(iostat, false, &stats);
-+		return erofs_iostat_show_one(&stats, buf, "daily");
-+	}
-+	if (!strcmp(name, "iostat_window_latency")) {
-+		erofs_iostat_accumulate(iostat, true, &stats);
-+		return erofs_iostat_show_one(&stats, buf, "window");
-+	}
-+	return -EOPNOTSUPP;
++	return &st->window_ab_stats[idx];
 +}
 +
-+ssize_t erofs_iostat_attr_store(struct erofs_sb_info *sbi, const char *name,
-+				const char *buf, size_t len)
++static const struct latency_stats *pick_daily(struct erofs_iostat_stats *st,
++		unsigned int idx)
 +{
-+	struct erofs_iostat *iostat = sbi->iostat;
-+	unsigned long value;
-+	int ret;
-+
-+	if (!iostat)
-+		return -ENODEV;
-+	ret = kstrtoul(skip_spaces(buf), 0, &value);
-+	if (ret)
-+		return ret;
-+
-+	if (!strcmp(name, "iostat_enable")) {
-+		if (value > 1)
-+			return -EINVAL;
-+		WRITE_ONCE(iostat->enable, value);
-+		return len;
-+	}
-+	if (!strcmp(name, "iostat_window_period_s")) {
-+		if (!value || value > 86400)
-+			return -EINVAL;
-+		spin_lock_bh(&iostat->config_lock);
-+		WRITE_ONCE(iostat->window_period_ns, value * NSEC_PER_SEC);
-+		erofs_iostat_reset_window(iostat, ktime_get_ns());
-+		spin_unlock_bh(&iostat->config_lock);
-+		return len;
-+	}
-+	if (!strcmp(name, "iostat_latency_threshold_ms")) {
-+		if (value > 3600000)
-+			return -EINVAL;
-+		WRITE_ONCE(iostat->latency_threshold_ns,
-+			   value * NSEC_PER_MSEC);
-+		return len;
-+	}
-+	if (!strcmp(name, "iostat_daily_latency") ||
-+	    !strcmp(name, "iostat_window_latency")) {
-+		if (value)
-+			return -EINVAL;
-+		spin_lock_bh(&iostat->config_lock);
-+		if (!strcmp(name, "iostat_daily_latency"))
-+			erofs_iostat_reset_daily(iostat);
-+		else
-+			erofs_iostat_reset_window(iostat, ktime_get_ns());
-+		spin_unlock_bh(&iostat->config_lock);
-+		return len;
-+	}
-+	return -EOPNOTSUPP;
++	return &st->daily_stats[idx];
 +}
-+#endif /* CONFIG_XIAOMI_EROFS_IOSTAT */
-diff --git a/fs/erofs/iostat.h b/fs/erofs/iostat.h
-new file mode 100644
-index 000000000..cfc248c3f
---- /dev/null
-+++ b/fs/erofs/iostat.h
-@@ -0,0 +1,58 @@
-+/* SPDX-License-Identifier: GPL-2.0 */
-+#ifndef __EROFS_XIAOMI_IOSTAT_H
-+#define __EROFS_XIAOMI_IOSTAT_H
 +
-+#include <linux/percpu.h>
-+#include <linux/spinlock.h>
-+#include <linux/types.h>
-+
-+struct erofs_sb_info;
-+
-+struct erofs_iostat_stats {
-+	u64 bytes;
-+	u64 sum_lat_ns;
-+	u64 peak_lat_ns;
-+	u32 count;
-+	u32 delayed;
-+};
-+
-+struct erofs_iostat_cpu {
-+	struct erofs_iostat_stats daily;
-+	struct erofs_iostat_stats window;
-+	u64 window_start_ns;
-+};
-+
-+struct erofs_iostat {
-+	bool enable;
-+	u64 window_period_ns;
-+	u64 latency_threshold_ns;
-+	struct erofs_iostat_cpu __percpu *cpu;
-+	spinlock_t config_lock;
-+};
-+
-+#ifdef CONFIG_XIAOMI_EROFS_IOSTAT
-+int erofs_iostat_init(struct erofs_sb_info *sbi);
-+void erofs_iostat_destroy(struct erofs_sb_info *sbi);
-+void erofs_iostat_record(struct erofs_sb_info *sbi, u64 bytes, u64 latency_ns);
-+ssize_t erofs_iostat_attr_show(struct erofs_sb_info *sbi, const char *name,
-+			       char *buf);
-+ssize_t erofs_iostat_attr_store(struct erofs_sb_info *sbi, const char *name,
-+				const char *buf, size_t len);
-+#else
-+static inline int erofs_iostat_init(struct erofs_sb_info *sbi) { return 0; }
-+static inline void erofs_iostat_destroy(struct erofs_sb_info *sbi) {}
-+static inline void erofs_iostat_record(struct erofs_sb_info *sbi, u64 bytes,
-+				       u64 latency_ns) {}
-+static inline ssize_t erofs_iostat_attr_show(struct erofs_sb_info *sbi,
-+		const char *name, char *buf)
++static const struct latency_stats *pick_daily_ab(struct erofs_iostat_stats *st,
++		unsigned int idx)
 +{
-+	return -EOPNOTSUPP;
++	return &st->daily_ab_stats[idx];
 +}
-+static inline ssize_t erofs_iostat_attr_store(struct erofs_sb_info *sbi,
-+		const char *name, const char *buf, size_t len)
-+{
-+	return -EOPNOTSUPP;
-+}
-+#endif
 +
-+#endif
++int erofs_iostat_daily_latency_show(struct erofs_sb_info *sbi, char *buf)
++{
++	struct erofs_iostat *obj = sbi->iostat;
++	u64 sum, peak;
++	u32 cnt, slot;
++	int i, len = 0;
++
++	if (!obj || !obj->iostat_enable)
++		return sysfs_emit(buf, "I/O stats not available\n");
++
++	len += sysfs_emit_at(buf, len, "Normal:\n%-12s %-16s %-16s %-16s\n",
++			     "Size(k)", "Sum(ms)", "Count", "Peak(ms)");
++	for (i = 0; i < EROFS_IOSTAT_NR_SIZE; i++) {
++		erofs_iostat_collect(obj, i, pick_daily, 1, false, false, 0,
++				     0, &sum, &peak, &cnt, &slot);
++		len += sysfs_emit_at(buf, len,
++				     "%-12s %-16llu %-16u %-16llu\n",
++				     size_str[i], sum / NSEC_PER_MSEC, cnt,
++				     peak / NSEC_PER_MSEC);
++	}
++
++	len += sysfs_emit_at(buf, len,
++			     "\nAbnormal:\n%-12s %-16s %-16s %-16s %-16s\n",
++			     "Size(k)", "Sum(ms)", "Count", "Peak(ms)",
++			     "Threshold(ms)");
++	for (i = 0; i < EROFS_IOSTAT_NR_SIZE; i++) {
++		erofs_iostat_collect(obj, i, pick_daily_ab, 1, false, false, 0,
++				     0, &sum, &peak, &cnt, &slot);
++		len += sysfs_emit_at(buf, len,
++				     "%-12s %-16llu %-16u %-16llu %-16lu\n",
++				     size_str[i], sum / NSEC_PER_MSEC, cnt,
++				     peak / NSEC_PER_MSEC,
++				     (unsigned long)
++				     (obj->latency_threshold_ns[i] /
++				      NSEC_PER_MSEC));
++	}
++
++	len += sysfs_emit_at(buf, len, "\nDelay:\n%-10s %-16s %-11s %-16s\n",
++			     "Range(ms)", "Sum(ms)", "Count", "Peak(ms)");
++	for (i = 0; i < EROFS_IOSTAT_NR_LAT; i++) {
++		struct latency_stats *e;
++		int cpu;
++
++		sum = 0;
++		peak = 0;
++		cnt = 0;
++		for_each_possible_cpu(cpu) {
++			struct erofs_iostat_stats *st =
++					per_cpu_ptr(obj->stats, cpu);
++
++			e = &st->delay_stats[i];
++			sum += e->sum_lat;
++			if (peak < e->peak_lat)
++				peak = e->peak_lat;
++			cnt += e->bio_cnt;
++		}
++		len += sysfs_emit_at(buf, len,
++				     "%-10s %-16llu %-11u %-16llu\n",
++				     latency_range_str[i], sum / NSEC_PER_MSEC,
++				     cnt, peak / NSEC_PER_MSEC);
++	}
++	return len;
++}
++
++int erofs_iostat_window_latency_show(struct erofs_sb_info *sbi, char *buf)
++{
++	struct erofs_iostat *obj = sbi->iostat;
++	u64 now, sum, peak;
++	u32 cnt, slot;
++	int i, len = 0;
++
++	if (!obj || !obj->iostat_enable)
++		return sysfs_emit(buf, "I/O stats not available\n");
++
++	now = ktime_get();
++
++	len += sysfs_emit_at(buf, len,
++			     "Normal:\n%-8s %-12s %-16s %-16s %-16s\n",
++			     "Window", "Size(k)", "Sum(ms)", "Count",
++			     "Peak(ms)");
++	for (i = 0; i < EROFS_IOSTAT_NR_SIZE; i++) {
++		erofs_iostat_collect(obj, i, pick_window, EROFS_IOSTAT_NR_SIZE,
++				     true, false, now, obj->window_period_ns * 2,
++				     &sum, &peak, &cnt, &slot);
++		if (!cnt)
++			continue;
++		len += sysfs_emit_at(buf, len,
++				     "%-8d %-12s %-16llu %-16u %-16llu\n",
++				     slot, size_str[i], sum / NSEC_PER_MSEC,
++				     cnt, peak / NSEC_PER_MSEC);
++	}
++	for (i = 0; i < EROFS_IOSTAT_NR_SIZE; i++) {
++		erofs_iostat_collect(obj, i, pick_window, EROFS_IOSTAT_NR_SIZE,
++				     true, true, now, obj->window_period_ns * 3,
++				     &sum, &peak, &cnt, &slot);
++		if (!cnt)
++			continue;
++		len += sysfs_emit_at(buf, len,
++				     "%-8d %-12s %-16llu %-16u %-16llu\n",
++				     slot, size_str[i], sum / NSEC_PER_MSEC,
++				     cnt, peak / NSEC_PER_MSEC);
++	}
++
++	len += sysfs_emit_at(buf, len,
++			     "\nAbnormal:\n%-8s %-12s %-16s %-16s %-16s %-16s\n",
++			     "Window", "Size", "Sum(ms)", "Count", "Peak(ms)",
++			     "Threshold(ms)");
++	for (i = 0; i < EROFS_IOSTAT_NR_SIZE; i++) {
++		erofs_iostat_collect(obj, i, pick_window_ab,
++				     EROFS_IOSTAT_NR_SIZE, true, false, now,
++				     obj->window_period_ns * 2,
++				     &sum, &peak, &cnt, &slot);
++		if (!cnt)
++			continue;
++		len += sysfs_emit_at(buf, len,
++				     "%-8d %-12s %-16llu %-16u %-16llu %-16lu\n",
++				     slot, size_str[i], sum / NSEC_PER_MSEC,
++				     cnt, peak / NSEC_PER_MSEC,
++				     (unsigned long)
++				     (obj->latency_threshold_ns[i] /
++				      NSEC_PER_MSEC));
++	}
++	for (i = 0; i < EROFS_IOSTAT_NR_SIZE; i++) {
++		erofs_iostat_collect(obj, i, pick_window_ab,
++				     EROFS_IOSTAT_NR_SIZE, true, true, now,
++				     obj->window_period_ns * 3,
++				     &sum, &peak, &cnt, &slot);
++		if (!cnt)
++			continue;
++		len += sysfs_emit_at(buf, len,
++				     "%-8d %-12s %-16llu %-16u %-16llu %-16lu\n",
++				     slot, size_str[i], sum / NSEC_PER_MSEC,
++				     cnt, peak / NSEC_PER_MSEC,
++				     (unsigned long)
++				     (obj->latency_threshold_ns[i] /
++				      NSEC_PER_MSEC));
++	}
++	return len;
++}
++
++int erofs_init_iostat(struct erofs_sb_info *sbi)
++{
++	struct erofs_iostat *obj;
++	struct erofs_iostat_stats *st;
++	int i, cpu;
++
++	obj = kzalloc(sizeof(*obj), GFP_KERNEL);
++	if (!obj)
++		return -ENOMEM;
++
++	sbi->iostat = obj;
++	obj->iostat_enable = false;
++	obj->window_period_ns = EROFS_IOSTAT_PERIOD_DEFAULT_NS;
++	for (i = 0; i < EROFS_IOSTAT_NR_SIZE; i++)
++		obj->latency_threshold_ns[i] = EROFS_IOSTAT_THRESHOLD_DEFAULT_NS;
++
++	obj->stats = alloc_percpu(struct erofs_iostat_stats);
++	if (!obj->stats) {
++		sbi->iostat = NULL;
++		kfree(obj);
++		return -ENOMEM;
++	}
++
++	for_each_possible_cpu(cpu) {
++		st = per_cpu_ptr(obj->stats, cpu);
++		memset(st, 0, sizeof(*st));
++		st->current_window_idx = 0;
++		st->current_window_start = ktime_get();
++	}
++	return 0;
++}
++
++void erofs_destroy_iostat(struct erofs_sb_info *sbi)
++{
++	struct erofs_iostat *obj = sbi->iostat;
++
++	if (!obj)
++		return;
++	if (obj->stats)
++		free_percpu(obj->stats);
++	kfree(obj);
++	sbi->iostat = NULL;
++}
+diff --git a/fs/erofs/super.c b/fs/erofs/super.c
+index 901f803db..e533c1462 100644
+--- a/fs/erofs/super.c
++++ b/fs/erofs/super.c
+@@ -683,6 +683,10 @@ static int erofs_fc_fill_super(struct super_block *sb, struct fs_context *fc)
+ 	if (err)
+ 		return err;
+ 
++	err = erofs_init_iostat(sbi);
++	if (err)
++		return err;
++
+ 	erofs_info(sb, "mounted with root inode @ nid %llu.", ROOT_NID(sbi));
+ 	return 0;
+ }
+@@ -809,6 +813,7 @@ static void erofs_put_super(struct super_block *sb)
+ 	DBG_BUGON(!sbi);
+ 
+ 	erofs_unregister_sysfs(sb);
++	erofs_destroy_iostat(sbi);
+ 	erofs_shrinker_unregister(sb);
+ 	erofs_xattr_prefixes_cleanup(sb);
+ #ifdef CONFIG_EROFS_FS_ZIP
 diff --git a/fs/erofs/sysfs.c b/fs/erofs/sysfs.c
-index 435e515c0..c122975e2 100644
+index 435e515c0..b354550ea 100644
 --- a/fs/erofs/sysfs.c
 +++ b/fs/erofs/sysfs.c
-@@ -7,11 +7,13 @@
- #include <linux/kobject.h>
- 
- #include "internal.h"
-+#include "iostat.h"
- 
- enum {
+@@ -12,11 +12,19 @@ enum {
  	attr_feature,
  	attr_pointer_ui,
  	attr_pointer_bool,
-+	attr_iostat,
++#ifdef CONFIG_XIAOMI_EROFS_IOSTAT
++	attr_iostat_config,
++	attr_iostat_window_latency,
++	attr_iostat_daily_latency,
++#endif
  };
  
  enum {
-@@ -58,10 +60,27 @@ static struct erofs_attr erofs_attr_##_name = {			\
+ 	struct_erofs_sb_info,
+ 	struct_erofs_mount_opts,
++#ifdef CONFIG_XIAOMI_EROFS_IOSTAT
++	struct_erofs_iostat,
++#endif
+ };
+ 
+ struct erofs_attr {
+@@ -58,10 +66,33 @@ static struct erofs_attr erofs_attr_##_name = {			\
  #ifdef CONFIG_EROFS_FS_ZIP
  EROFS_ATTR_RW_UI(sync_decompress, erofs_mount_opts);
  #endif
 +#ifdef CONFIG_XIAOMI_EROFS_IOSTAT
-+#define EROFS_ATTR_IOSTAT(_name, _mode) EROFS_ATTR(_name, _mode, iostat)
-+EROFS_ATTR_IOSTAT(iostat_enable, 0644);
-+EROFS_ATTR_IOSTAT(iostat_config, 0644);
-+EROFS_ATTR_IOSTAT(iostat_window_period_s, 0644);
-+EROFS_ATTR_IOSTAT(iostat_latency_threshold_ms, 0644);
-+EROFS_ATTR_IOSTAT(iostat_window_latency, 0644);
-+EROFS_ATTR_IOSTAT(iostat_daily_latency, 0644);
++/* iostat_enable rides the generic bool case over the iostat object */
++static struct erofs_attr erofs_attr_iostat_enable = {
++	.attr = {.name = __stringify(iostat_enable), .mode = 0644 },
++	.attr_id = attr_pointer_bool,
++	.struct_type = struct_erofs_iostat,
++	.offset = offsetof(struct erofs_iostat, iostat_enable),
++};
++static struct erofs_attr erofs_attr_iostat_config = {
++	.attr = {.name = __stringify(iostat_config), .mode = 0644 },
++	.attr_id = attr_iostat_config,
++	.struct_type = struct_erofs_iostat,
++	.offset = 0,
++};
++EROFS_ATTR_FUNC(iostat_window_latency, 0444);
++EROFS_ATTR_FUNC(iostat_daily_latency, 0644);
 +#endif
  
  static struct attribute *erofs_attrs[] = {
@@ -465,58 +657,97 @@ index 435e515c0..c122975e2 100644
 +#ifdef CONFIG_XIAOMI_EROFS_IOSTAT
 +	ATTR_LIST(iostat_enable),
 +	ATTR_LIST(iostat_config),
-+	ATTR_LIST(iostat_window_period_s),
-+	ATTR_LIST(iostat_latency_threshold_ms),
 +	ATTR_LIST(iostat_window_latency),
 +	ATTR_LIST(iostat_daily_latency),
  #endif
  	NULL,
  };
-@@ -123,6 +142,10 @@ static ssize_t erofs_attr_show(struct kobject *kobj,
+@@ -101,6 +132,10 @@ static unsigned char *__struct_ptr(struct erofs_sb_info *sbi,
+ 		return (unsigned char *)sbi + offset;
+ 	if (struct_type == struct_erofs_mount_opts)
+ 		return (unsigned char *)&sbi->opt + offset;
++#ifdef CONFIG_XIAOMI_EROFS_IOSTAT
++	if (struct_type == struct_erofs_iostat)
++		return (unsigned char *)sbi->iostat + offset;
++#endif
+ 	return NULL;
+ }
+ 
+@@ -123,6 +158,29 @@ static ssize_t erofs_attr_show(struct kobject *kobj,
  		if (!ptr)
  			return 0;
  		return sysfs_emit(buf, "%d\n", *(bool *)ptr);
 +#ifdef CONFIG_XIAOMI_EROFS_IOSTAT
-+	case attr_iostat:
-+		return erofs_iostat_attr_show(sbi, a->attr.name, buf);
++	case attr_iostat_config: {
++		struct erofs_iostat *obj = sbi->iostat;
++
++		if (!obj)
++			return 0;
++		return sysfs_emit(buf, "%lu,%lu,%lu,%lu,%lu,%lu\n",
++			(unsigned long)(obj->window_period_ns / NSEC_PER_SEC),
++			(unsigned long)(obj->latency_threshold_ns[0] / NSEC_PER_MSEC),
++			(unsigned long)(obj->latency_threshold_ns[1] / NSEC_PER_MSEC),
++			(unsigned long)(obj->latency_threshold_ns[2] / NSEC_PER_MSEC),
++			(unsigned long)(obj->latency_threshold_ns[3] / NSEC_PER_MSEC),
++			(unsigned long)(obj->latency_threshold_ns[4] / NSEC_PER_MSEC));
++	}
++	case attr_iostat_window_latency:
++		if (!ptr)
++			return 0;
++		return erofs_iostat_window_latency_show(sbi, buf);
++	case attr_iostat_daily_latency:
++		if (!ptr)
++			return 0;
++		return erofs_iostat_daily_latency_show(sbi, buf);
 +#endif
  	}
  	return 0;
  }
-@@ -163,6 +186,10 @@ static ssize_t erofs_attr_store(struct kobject *kobj, struct attribute *attr,
+@@ -162,7 +220,27 @@ static ssize_t erofs_attr_store(struct kobject *kobj, struct attribute *attr,
+ 		if (t != 0 && t != 1)
  			return -EINVAL;
  		*(bool *)ptr = !!t;
++#ifdef CONFIG_XIAOMI_EROFS_IOSTAT
++		if (!strcmp(a->attr.name, "iostat_enable")) {
++			struct erofs_iostat *obj = sbi->iostat;
++
++			if (obj && !obj->iostat_enable)
++				erofs_iostat_latency_stats_reset(sbi);
++		}
++#endif
  		return len;
 +#ifdef CONFIG_XIAOMI_EROFS_IOSTAT
-+	case attr_iostat:
-+		return erofs_iostat_attr_store(sbi, a->attr.name, buf, len);
++	case attr_iostat_config:
++		if (!ptr)
++			return 0;
++		ret = erofs_iostat_config_parse(sbi, buf);
++		return ret ? ret : len;
++	case attr_iostat_daily_latency:
++		if (!ptr)
++			return 0;
++		ret = erofs_iostat_daily_stats_reset(sbi, buf);
++		return ret ? ret : len;
 +#endif
  	}
  	return 0;
  }
-@@ -224,6 +251,9 @@ int erofs_register_sysfs(struct super_block *sb)
- 	}
- 	sbi->s_kobj.kset = &erofs_root;
- 	init_completion(&sbi->s_kobj_unregister);
-+	err = erofs_iostat_init(sbi);
-+	if (err)
-+		return err;
- 	err = kobject_init_and_add(&sbi->s_kobj, &erofs_sb_ktype, NULL, "%s", name);
- 	kfree(str);
- 	if (err)
-@@ -231,6 +261,7 @@ int erofs_register_sysfs(struct super_block *sb)
- 	return 0;
+diff --git a/fs/erofs/zdata.c b/fs/erofs/zdata.c
+index 20406561c..00b649e82 100644
+--- a/fs/erofs/zdata.c
++++ b/fs/erofs/zdata.c
+@@ -1649,6 +1649,7 @@ static void z_erofs_submissionqueue_endio(struct bio *bio)
+ 	struct bvec_iter_all iter_all;
  
- put_sb_kobj:
-+	erofs_iostat_destroy(sbi);
- 	kobject_put(&sbi->s_kobj);
- 	wait_for_completion(&sbi->s_kobj_unregister);
- 	return err;
-@@ -245,6 +276,7 @@ void erofs_unregister_sysfs(struct super_block *sb)
- 		kobject_put(&sbi->s_kobj);
- 		wait_for_completion(&sbi->s_kobj_unregister);
- 	}
-+	erofs_iostat_destroy(sbi);
- }
+ 	trace_android_vh_erofs_iostat_update(q->sb, bio);
++	erofs_iostat_update(EROFS_SB(q->sb), bio);
  
- int __init erofs_init_sysfs(void)
+ 	bio_for_each_segment_all(bvec, bio, iter_all) {
+ 		struct page *page = bvec->bv_page;
+@@ -1745,6 +1746,7 @@ static void z_erofs_submit_queue(struct z_erofs_decompress_frontend *f,
+ 			if (!bio) {
+ 				bio = bio_alloc(mdev.m_bdev, BIO_MAX_VECS,
+ 						REQ_OP_READ, GFP_NOIO);
++				erofs_iostat_record_start(EROFS_SB(sb), bio);
+ 				bio->bi_end_io = z_erofs_submissionqueue_endio;
+ 				bio->bi_iter.bi_sector = cur >> 9;
+ 				bio->bi_private = q[JQ_SUBMIT];
