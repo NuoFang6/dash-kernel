@@ -36,20 +36,31 @@ index 000000000..c96287565
 +	  LZ4KD (LZ4K 4KB page + Delta) compression algorithm for ZRAM.
 diff --git a/crypto/lz4kd/Makefile b/crypto/lz4kd/Makefile
 new file mode 100644
-index 000000000..4326995c0
+index 000000000..db080f26d
 --- /dev/null
 +++ b/crypto/lz4kd/Makefile
-@@ -0,0 +1,10 @@
+@@ -0,0 +1,20 @@
 +obj-$(CONFIG_CRYPTO_LZ4KD) += lz4kd.o
 +
++# delta (lz4kd_encode_delta/lz4kd_decode_delta) is intentionally NOT built.
++# zram only ever calls lz4kd_encode()/lz4kd_decode() over the crypto API; the
++# delta entry points had no caller anywhere in the tree and no vendor .ko
++# imports them (/proc/kallsyms on device: every lz4kd symbol resolves to
++# "module: kernel", refcnt comes from zram alone).  Dropping it:
++#   - removes two translation units (~19 KB of source, 484 lines),
++#   - drops -DLZ4K_DELTA, which halves the per-CPU encode state from 32 KiB
++#     to 8 KiB (lz4kd_encode_state_bytes_min()), because lz4kd_encode() memsets
++#     the whole state on every call (lz4kd_encode.c:380).  Measured on device:
++#     that memset costs ~1.5% of encode throughput (TEST_REPORT §60.6).
++# The compressed bitstream is byte-identical either way (FNV check in §60.6),
++# so this changes no on-disk/on-swap format.
 +lz4kd-objs := \
 +	lz4kd_crypto.o \
 +	lz4kd_encode.o \
-+	lz4kd_decode.o \
-+	lz4kd_encode_delta.o \
-+	lz4kd_decode_delta.o
++	lz4kd_decode.o
 +
-+ccflags-y += -I$(src)/include -DLZ4K_DELTA -O3
++ccflags-y += -I$(src)/include -O3
+\ No newline at end of file
 diff --git a/crypto/lz4kd/include/linux/lz4kd.h b/crypto/lz4kd/include/linux/lz4kd.h
 new file mode 100644
 index 000000000..cef922d1e

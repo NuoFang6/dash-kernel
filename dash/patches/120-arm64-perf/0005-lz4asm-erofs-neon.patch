@@ -1,0 +1,1136 @@
+diff --git a/lib/Kconfig b/lib/Kconfig
+index 43d696694..4d20dd3cc 100644
+--- a/lib/Kconfig
++++ b/lib/Kconfig
+@@ -342,6 +342,20 @@ config LZ4HC_COMPRESS
+ config LZ4_DECOMPRESS
+ 	tristate
+ 
++config LZ4ASM
++	bool "LZ4 decompression NEON accelerator for EROFS (arm64)"
++	depends on ARM64 && KERNEL_MODE_NEON
++	depends on TRACEPOINTS && ANDROID_VENDOR_HOOKS
++	default n
++	help
++	  Enable the hand-written arm64 NEON LZ4 decoder (lz4armv8.S) and the
++	  EROFS bypass hook that uses it (lz4asm.c).  The decoder handles all
++	  but the last LZ4_FAST_MARGIN (128) bytes of the output; the tail is
++	  finished by the byte-exact C decoder, and EROFS only takes the bypass
++	  when the NEON path reproduces the full requested size.  Only the
++	  standard LZ4 token stream is accelerated -- this does NOT touch
++	  zram/lz4kd (different bit layout, see OPEN_ISSUES F3).
++
+ config ZSTD_COMMON
+ 	select XXHASH
+ 	tristate
+diff --git a/lib/lz4/Makefile b/lib/lz4/Makefile
+index 5b42242af..12982be82 100644
+--- a/lib/lz4/Makefile
++++ b/lib/lz4/Makefile
+@@ -4,3 +4,14 @@ ccflags-y += -O3
+ obj-$(CONFIG_LZ4_COMPRESS) += lz4_compress.o
+ obj-$(CONFIG_LZ4HC_COMPRESS) += lz4hc_compress.o
+ obj-$(CONFIG_LZ4_DECOMPRESS) += lz4_decompress.o
++
++# arm64 NEON LZ4 decoder and the EROFS LZ4 bypass that uses it.
++#   lz4armv8/lz4armv8.S  decoder (prfm + noprfm variants)
++#   lz4armv8/lz4accel.c  per-CPU dispatch + kCFI-hashed call shims
++#   lz4asm/lz4asm.c      android_vh_lz4_decompress_bypass hook + tail decode
++# The .S file is assembled with the kernel's asm flags, so -mgeneral-regs-only
++# (arch/arm64/Makefile:39) does not apply to it; the C glue is compiled like
++# any other kernel file and only touches the NEON register file through
++# kernel_neon_begin/end.  See docs/kernel/TEST_REPORT.md §64.
++obj-$(CONFIG_LZ4ASM) += lz4armv8/
++obj-$(CONFIG_LZ4ASM) += lz4asm/
+diff --git a/lib/lz4/lz4armv8/Makefile b/lib/lz4/lz4armv8/Makefile
+new file mode 100644
+index 000000000..e50eae75b
+--- /dev/null
++++ b/lib/lz4/lz4armv8/Makefile
+@@ -0,0 +1,10 @@
++# SPDX-License-Identifier: GPL-2.0-only
++#
++# arm64 NEON LZ4 decompressor.  lz4armv8.S is hand-written assembly (no kCFI
++# type hash); lz4accel.c only routes calls to it and never takes its address
++# through an indirect call -- see the comment at the top of lz4accel.c.
++
++ccflags-y += -O3
++
++obj-$(CONFIG_LZ4ASM) += lz4armv8.o
++obj-$(CONFIG_LZ4ASM) += lz4accel.o
+\ No newline at end of file
+diff --git a/lib/lz4/lz4armv8/lz4accel.c b/lib/lz4/lz4armv8/lz4accel.c
+new file mode 100644
+index 000000000..d2ce36283
+--- /dev/null
++++ b/lib/lz4/lz4armv8/lz4accel.c
+@@ -0,0 +1,77 @@
++// SPDX-License-Identifier: GPL-2.0 OR BSD-2-Clause
++/*
++ * lz4accel.c - arm64 NEON LZ4 decompressor front end (per-CPU dispatch)
++ *
++ * Adapted from Xiaomi/KylinKernel (GKI 5.15) lib/lz4/lz4armv8/lz4accel.c for
++ * dash 6.6.144.
++ *
++ * CFI note: lz4armv8.S is hand-written assembly and carries no kCFI type
++ * hash.  Its address must therefore never be *called through a function
++ * pointer* -- with CONFIG_CFI_CLANG=y that indirect call is traps with a
++ * type-hash mismatch.  The per-CPU table stores the addresses of the C
++ * wrappers below (which the compiler emits with valid kCFI hashes), and
++ * each wrapper reaches the assembly entry point with a plain direct call.
++ * Dropping the wrappers re-introduces the indirect-call-to-unhashed-asm
++ * CFI failure.
++ */
++
++#include <linux/smp.h>
++#include <asm/cputype.h>
++
++#include "lz4accel.h"
++
++/*
++ * dash deviation from upstream: MT6991 has no Cortex-A53, and the on-device
++ * measurement (TEST_REPORT §60.8) shows the no-prfm decoder is ~3% faster
++ * there (2327 vs 2251 MiB/s) -- the `prfm pstl2strm` hint hurts.  Default is
++ * no-prfm; lz4asm.c exposes the matching module parameter.
++ */
++bool lz4_asm_use_prfm __read_mostly;
++
++/*
++ * The kCFI-hashed shims.  These are the only addresses ever stored in a
++ * function pointer, and each one makes a direct (uninstrumented) call into
++ * the assembly decoder.
++ */
++static int lz4asm_call_prfm(uint8_t **dst_ptr, uint8_t *dst_begin,
++			    uint8_t *dst_end, const uint8_t **src_ptr,
++			    const uint8_t *src_end, bool dip)
++{
++	return _lz4_decompress_asm(dst_ptr, dst_begin, dst_end,
++				   src_ptr, src_end, dip);
++}
++
++static int lz4asm_call_noprfm(uint8_t **dst_ptr, uint8_t *dst_begin,
++			      uint8_t *dst_end, const uint8_t **src_ptr,
++			      const uint8_t *src_end, bool dip)
++{
++	return _lz4_decompress_asm_noprfm(dst_ptr, dst_begin, dst_end,
++					  src_ptr, src_end, dip);
++}
++
++/* Runs once per CPU, on the first decompression on that CPU. */
++static int lz4_decompress_asm_select(uint8_t **dst_ptr, uint8_t *dst_begin,
++				     uint8_t *dst_end, const uint8_t **src_ptr,
++				     const uint8_t *src_end, bool dip)
++{
++	const unsigned int cpu = smp_processor_id();
++	/* Cortex-A53 always stays on no-prfm: the prefetch hint hurts there. */
++	const bool prfm = READ_ONCE(lz4_asm_use_prfm) &&
++			  read_cpuid_part_number() != ARM_CPU_PART_CORTEX_A53;
++
++	if (prfm) {
++		WRITE_ONCE(lz4_decompress_asm_fn[cpu], lz4asm_call_prfm);
++		return lz4asm_call_prfm(dst_ptr, dst_begin, dst_end,
++					src_ptr, src_end, dip);
++	}
++	WRITE_ONCE(lz4_decompress_asm_fn[cpu], lz4asm_call_noprfm);
++	return lz4asm_call_noprfm(dst_ptr, dst_begin, dst_end,
++				  src_ptr, src_end, dip);
++}
++
++int (*lz4_decompress_asm_fn[NR_CPUS])(uint8_t **dst_ptr, uint8_t *dst_begin,
++		uint8_t *dst_end, const uint8_t **src_ptr,
++		const uint8_t *src_end, bool dip)
++__read_mostly = {
++	[0 ... NR_CPUS - 1] = lz4_decompress_asm_select,
++};
+\ No newline at end of file
+diff --git a/lib/lz4/lz4armv8/lz4accel.h b/lib/lz4/lz4armv8/lz4accel.h
+new file mode 100644
+index 000000000..2ff94be4a
+--- /dev/null
++++ b/lib/lz4/lz4armv8/lz4accel.h
+@@ -0,0 +1,84 @@
++/* SPDX-License-Identifier: GPL-2.0 OR BSD-2-Clause */
++/*
++ * lz4accel.h - LZ4 decompression NEON accelerator (arm64)
++ *
++ * Adapted from Xiaomi/KylinKernel (GKI 5.15) lib/lz4/lz4armv8/lz4accel.h for
++ * dash 6.6.144.  The decoder body lives in lz4armv8.S and only understands
++ * the standard LZ4 token stream; it is NOT a zram algorithm (LZ4K uses a
++ * 24-bit utag with a different bit layout, see TEST_REPORT §60.3).
++ */
++
++#ifndef __LZ4ARMV8_LZ4ACCEL_H
++#define __LZ4ARMV8_LZ4ACCEL_H
++
++#include <linux/types.h>
++#include <linux/linkage.h>
++
++/*
++ * The asm decoder may overwrite up to LZ4_FAST_MARGIN bytes past the
++ * destination end it was given (16/32-byte NEON stores that are not
++ * clipped).  Callers MUST pass dst_end - LZ4_FAST_MARGIN / src_end -
++ * LZ4_FAST_MARGIN and finish the tail with the byte-exact C decoder.
++ * Removing this margin makes the decoder write out of bounds and fault
++ * (verified, TEST_REPORT §60.8 point 4).
++ */
++#define LZ4_FAST_MARGIN			(128)
++
++#if defined(CONFIG_ARM64) && defined(CONFIG_KERNEL_MODE_NEON)
++
++#include <asm/neon.h>
++#include <asm/simd.h>
++#include <asm/cputype.h>
++
++asmlinkage int _lz4_decompress_asm(uint8_t **dst_ptr, uint8_t *dst_begin,
++				   uint8_t *dst_end, const uint8_t **src_ptr,
++				   const uint8_t *src_end, bool dip);
++
++asmlinkage int _lz4_decompress_asm_noprfm(uint8_t **dst_ptr, uint8_t *dst_begin,
++					  uint8_t *dst_end, const uint8_t **src_ptr,
++					  const uint8_t *src_end, bool dip);
++
++/* Set from the kernel command line / sysfs; latched per CPU on first use. */
++extern bool lz4_asm_use_prfm;
++
++static inline int lz4_decompress_accel_enable(void)
++{
++	return may_use_simd();
++}
++
++extern int (*lz4_decompress_asm_fn[])(uint8_t **dst_ptr, uint8_t *dst_begin,
++		uint8_t *dst_end, const uint8_t **src_ptr,
++		const uint8_t *src_end, bool dip);
++
++static inline ssize_t lz4_decompress_asm(
++	uint8_t **dst_ptr, uint8_t *dst_begin, uint8_t *dst_end,
++	const uint8_t **src_ptr, const uint8_t *src_end, bool dip)
++{
++	int ret;
++
++	kernel_neon_begin();
++	ret = lz4_decompress_asm_fn[smp_processor_id()](dst_ptr, dst_begin,
++							dst_end, src_ptr,
++							src_end, dip);
++	kernel_neon_end();
++	return (ssize_t)ret;
++}
++
++#define __ARCH_HAS_LZ4_ACCELERATOR
++
++#else /* !(ARM64 && KERNEL_MODE_NEON) */
++
++static inline int lz4_decompress_accel_enable(void)
++{
++	return 0;
++}
++
++static inline ssize_t lz4_decompress_asm(
++	uint8_t **dst_ptr, uint8_t *dst_begin, uint8_t *dst_end,
++	const uint8_t **src_ptr, const uint8_t *src_end, bool dip)
++{
++	return 0;
++}
++#endif /* ARM64 && KERNEL_MODE_NEON */
++
++#endif /* __LZ4ARMV8_LZ4ACCEL_H */
+\ No newline at end of file
+diff --git a/lib/lz4/lz4armv8/lz4armv8.S b/lib/lz4/lz4armv8/lz4armv8.S
+new file mode 100644
+index 000000000..78569d4de
+--- /dev/null
++++ b/lib/lz4/lz4armv8/lz4armv8.S
+@@ -0,0 +1,315 @@
++/*
++ * SPDX-License-Identifier: GPL-2.0 OR BSD-2-Clause
++ *
++ * lz4armv8.S
++ * LZ4 decompression optimization based on arm64 NEON instruction
++ *
++ * Taken from Xiaomi/KylinKernel (android GKI 5.15, drivers/module/xiaomi
++ * lz4asm companion, Copyright (c) 2024 Xiaomi Co., Ltd.; original decoder
++ * by Huawei for EROFS).  Adapted to dash 6.6.144 (android15-6.6):
++ *   - SYM_FUNC_* from <linux/linkage.h> (arm64 adds a BTI landing pad;
++ *     the two entry points are PCS-conformant call targets, inner local
++ *     branch labels stay unannotated),
++ *   - adr_l / read cpuid helpers from the 6.6 tree,
++ *   - no other algorithmic change (LZ4_FAST_MARGIN=128 contract retained:
++ *     the decoder may overwrite up to 128 bytes past dst_end; callers must
++ *     reserve that margin and finish the tail in C, see lz4accel.h).
++ *
++ * Entry _lz4_decompress_asm / _lz4_decompress_asm_noprfm:
++ * x0 = &current destination address ptr
++ * x1 = destination start position
++ * x2 = destination end position
++ * x3 = &current source address ptr
++ * x4 = source end position
++ * x5 = flag for DIP (in-place input)
++ * return: 0 on success, -1 on failure
++ *
++ * x6: match_length (temp)
++ * x7: match_length
++ * x8: literal_length
++ * x9: copy start ptr
++ * x10: copy end ptr
++ */
++
++#include <linux/linkage.h>
++#include <asm/assembler.h>
++
++#define match_length		x7
++#define literal_length		x8
++#define copy_from_ptr		x9    /* copy source ptr*/
++#define copy_to_ptr		x10   /* copy destination ptr*/
++#define w_tmp			w11   /* temp var */
++#define tmp			x11
++#define w_offset		w12
++#define offset			x12
++#define permtable_addr		x13
++#define cplen_table_addr	x14
++#define save_dst		x15
++#define save_src		x16
++#define offset_src_ptr		x17
++#define w_tmp_match_length	w6
++#define tmp_match_length	x6
++
++/* x3 >= x4 src overflow */
++.macro check_src_overflow
++	cmp	x3, x4
++	b.hs	Done
++.endm
++
++.macro check_src_overflow1
++	cmp	x3, x4
++	b.hs	Done1
++.endm
++/* x0 >= x2 dst overflow */
++.macro check_dst_overflow
++	cmp	x0, x2
++	b.hs	Done
++.endm
++
++.macro check_dst_overflow1
++	cmp	x0, x2
++	b.hs	Done1
++.endm
++
++.altmacro
++.macro lz4_decompress_asm_generic	doprfm=1
++	stp     x29, x30, [sp, #-16]!
++	mov     x29, sp
++	stp	x3, x0, [sp, #-16]!			/* push src and dst in stack */
++	ldr	x3, [x3]				/* x3 = *src_ptr */
++	ldr	x0, [x0]				/* x0 = *dst_ptr */
++	adr_l	permtable_addr, Permtable
++	adr_l	cplen_table_addr, Copylength_table
++
++1:
++	/*
++	 * Lz4_decompress_begin:
++	 * save current dst and src ,ensure when return from asm routine
++	 * current both of "dst" and "src" save good position.
++	 */
++	mov	save_dst, x0
++	mov	save_src, x3
++
++	check_dst_overflow
++	check_src_overflow
++
++.if \doprfm
++	add tmp, x0, #512
++	cmp x2, tmp
++	b.ls 2f
++	prfm pstl2strm,[x0,#512]
++.endif
++
++2:
++	/* Decode_token: */
++	ldrb	w_tmp, [x3], #1				/* read Token Byte */
++	lsr	literal_length, tmp, #4			/* get literal_length */
++	and	tmp_match_length, tmp, #0xf		/* get match_length */
++	add	match_length, tmp_match_length, #4	/* match_length >=4 */
++
++	/*
++	 * literal_length <= 14 : no more literal length byte,fllowing zero
++	 * or more bytes are liteal bytes.
++	 */
++	cmp	literal_length, #14
++	b.ls	6f
++
++	/*
++	 * literal_length == 15 : more literal length bytes after TokenByte.
++	 * continue decoding more literal length bytes.
++	 */
++3:
++	/* Get_literal_length: */
++	check_src_overflow
++	ldrb	w_tmp, [x3], #1
++	add	literal_length, literal_length, tmp
++	cmp	tmp, #255
++	b.eq	3b
++
++	/* literal copy */
++4:
++	/* Copy_long_literal_hs_15: */
++	mov	copy_from_ptr, x3
++	mov	copy_to_ptr, x0
++	add	x3, x3, literal_length
++	add	x0, x0, literal_length
++	check_dst_overflow
++	check_src_overflow
++
++5:
++	/* Copy_long_literal_loop: */
++	ldr	q0, [copy_from_ptr], #16
++	str	q0, [copy_to_ptr], #16
++
++	cmp	x0, copy_to_ptr
++	b.ls	7f
++	b	5b
++
++6:
++	/* Copy_literal_lt_15: */
++	ldr q0, [x3]
++	str q0, [x0]
++	add	x3, x3, literal_length
++	add	x0, x0, literal_length
++
++	/* Decode offset and match_length */
++7:
++	/* Decode_offset_matchlength: */
++	mov	offset_src_ptr, x3
++	ldrh	w_offset, [x3], #2		/* 2Byte: offset bytes */
++	cbz	offset, Failed			/* match_length == 0 is invalid */
++	sub	copy_from_ptr, x0, offset
++	cmp	copy_from_ptr, x1
++	b.lo	Failed
++	mov	copy_to_ptr, x0
++	/*
++	 * set x0 to the end of "match copy";
++	 */
++	add	x0, x0, match_length
++	cmp	match_length, #19
++	b.lo	9f
++
++	/*
++	 * continue decoding more match length bytes.
++	 */
++8:
++	/* Get_long_matchlength: */
++	check_src_overflow1
++	ldrb	w_tmp, [x3], #1
++	add	x0, x0, tmp
++	add	match_length, match_length, tmp
++	cmp	tmp, #255
++	b.eq	8b
++
++	/*
++	 * here got the matchlength,start "match copy".
++	 */
++9:
++	/* Copy_match_begin: */
++	check_dst_overflow1
++	cmp	offset , match_length
++	b.hs	14f
++
++10:
++	/* Cond_offset_lt_matchlength: */
++	cmp	offset , #32
++	b.hs	14f
++
++11:
++	/* Copy_offset_lt_32: */
++	ldr	q1, [copy_from_ptr]
++	add	tmp, permtable_addr, offset, lsl #5
++	ldp	q2, q3, [tmp]
++	tbl	v0.16b, {v1.16b}, v2.16b
++	tbl	v1.16b, {v1.16b}, v3.16b
++	cmp     offset , #16
++	b.lo    12f
++	ldp     q0, q1, [copy_from_ptr]
++
++12:
++	/* Copy_match_perm: */
++	ldrb	w_tmp, [cplen_table_addr, offset]
++	stp	q0, q1, [copy_to_ptr]
++	add	copy_to_ptr, copy_to_ptr, tmp
++	cmp	x0, copy_to_ptr
++	b.ls	1b
++
++13:
++	/* Copy_offset_lt_32_loop: */
++	stp	q0, q1, [copy_to_ptr]
++	add	copy_to_ptr, copy_to_ptr, tmp
++	stp	q0, q1, [copy_to_ptr]
++	add	copy_to_ptr, copy_to_ptr, tmp
++	cmp	x0, copy_to_ptr
++	b.hi	13b
++	b	1b
++
++	/* offset >= match */
++14:
++	/* Cond_offset_ge_matchlength: */
++	ldr	q0, [copy_from_ptr], #16
++	str	q0, [copy_to_ptr], #16
++
++	cmp	x0, copy_to_ptr
++	b.ls	1b
++
++15:
++	/* Copy_offset_ge_match_loop: */
++	ldp	q0, q1, [copy_from_ptr], #32
++	stp	q0, q1, [copy_to_ptr], #32
++
++	cmp	x0, copy_to_ptr
++	b.hi	15b
++	b	1b
++.endm
++
++.text
++.p2align 4
++
++SYM_FUNC_START(_lz4_decompress_asm)
++	lz4_decompress_asm_generic
++SYM_FUNC_END(_lz4_decompress_asm)
++
++SYM_INNER_LABEL(Failed, SYM_L_LOCAL)
++	mov	tmp, #-1
++	b	Exit_here
++
++Done1:
++	cbz	x5, Done
++	sub	save_src, offset_src_ptr, #1
++	strb	w_tmp_match_length, [save_src]
++	add	save_dst,save_dst,literal_length
++Done:
++	mov	tmp, #0
++
++Exit_here:
++	ldp	x3, x0, [sp], #16
++	str	save_src, [x3]
++	str	save_dst, [x0]
++	mov	x0, tmp
++	ldp     x29, x30, [sp], #16
++	ret     x30
++
++/*
++ * In case of offset <= 31 < matchlength ,expand the pattern and store in
++ * repeating pattern size(RPS),store the RPS in Copylength_table.
++ * case 1): 1 <= offset <= 15
++ * expand the pattern according to the Permtable and store their repeating pattern in q0 q1;
++ * RPS = 32 - (32 % offset) offset <= 31
++ * case 2): offset >= 16
++ * read the pattern and store in q0 q1.
++ * RPS = offset.
++ */
++.pushsection	".rodata", "a"
++.p2align 8
++SYM_DATA_START_LOCAL(Permtable)
++.byte 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0  //offset = 0
++.byte 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0  //offset = 1
++.byte 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1  //offset = 2
++.byte 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1  //offset = 3
++.byte 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3  //offset = 4
++.byte 0, 1, 2, 3, 4, 0, 1, 2, 3, 4, 0, 1, 2, 3, 4, 0, 1, 2, 3, 4, 0, 1, 2, 3, 4, 0, 1, 2, 3, 4, 0, 1  //offset = 5
++.byte 0, 1, 2, 3, 4, 5, 0, 1, 2, 3, 4, 5, 0, 1, 2, 3, 4, 5, 0, 1, 2, 3, 4, 5, 0, 1, 2, 3, 4, 5, 0, 1  //offset = 6
++.byte 0, 1, 2, 3, 4, 5, 6, 0, 1, 2, 3, 4, 5, 6, 0, 1, 2, 3, 4, 5, 6, 0, 1, 2, 3, 4, 5, 6, 0, 1, 2, 3  //offset = 7
++.byte 0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 2, 3, 4, 5, 6, 7, 0, 1, 2, 3, 4, 5, 6, 7  //offset = 8
++.byte 0, 1, 2, 3, 4, 5, 6, 7, 8, 0, 1, 2, 3, 4, 5, 6, 7, 8, 0, 1, 2, 3, 4, 5, 6, 7, 8, 0, 1, 2, 3, 4  //offset = 9
++.byte 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 1  //offset = 10
++.byte 0, 1, 2, 3, 4, 5, 6, 7, 8, 9,10, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9,10, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9  //offset = 11
++.byte 0, 1, 2, 3, 4, 5, 6, 7, 8, 9,10,11, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9,10,11, 0, 1, 2, 3, 4, 5, 6, 7  //offset = 12
++.byte 0, 1, 2, 3, 4, 5, 6, 7, 8, 9,10,11,12, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9,10,11,12, 0, 1, 2, 3, 4, 5  //offset = 13
++.byte 0, 1, 2, 3, 4, 5, 6, 7, 8, 9,10,11,12,13, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9,10,11,12,13, 0, 1, 2, 3  //offset = 14
++.byte 0, 1, 2, 3, 4, 5, 6, 7, 8, 9,10,11,12,13,14, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9,10,11,12,13,14, 0, 1  //offset = 15
++SYM_DATA_END(Permtable)
++
++.p2align 8
++SYM_DATA_START_LOCAL(Copylength_table)
++.byte 32,32,32,30,32,30,30,28,32,27,30,22,24,26,28,30  // 0  .. 15
++.byte 16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31  // 16 .. 31
++SYM_DATA_END(Copylength_table)
++.popsection
++
++.text
++.p2align 4
++SYM_FUNC_START(_lz4_decompress_asm_noprfm)
++	lz4_decompress_asm_generic	0
++SYM_FUNC_END(_lz4_decompress_asm_noprfm)
+diff --git a/lib/lz4/lz4asm/Makefile b/lib/lz4/lz4asm/Makefile
+new file mode 100644
+index 000000000..d99ad01bb
+--- /dev/null
++++ b/lib/lz4/lz4asm/Makefile
+@@ -0,0 +1,11 @@
++# SPDX-License-Identifier: GPL-2.0-only
++#
++# EROFS LZ4 NEON bypass: the android_vh_lz4_decompress_bypass hook plus the
++# byte-exact C decoder used for the last LZ4_FAST_MARGIN bytes.  Built into the
++# kernel image (device_initcall), not a module: dash's boot image only carries
++# Image and an optional tcp-brutal .ko, and nothing loads system_dlkm
++# additions, so a module would never be armed.
++
++ccflags-y += -O3 -I$(srctree)/lib/lz4
++
++obj-$(CONFIG_LZ4ASM) += lz4asm.o
+\ No newline at end of file
+diff --git a/lib/lz4/lz4asm/lz4asm.c b/lib/lz4/lz4asm/lz4asm.c
+new file mode 100644
+index 000000000..c3cfda3fa
+--- /dev/null
++++ b/lib/lz4/lz4asm/lz4asm.c
+@@ -0,0 +1,554 @@
++// SPDX-License-Identifier: GPL-2.0 OR BSD-2-Clause
++/*
++ * Copyright (c) 2024 Xiaomi Co., Ltd.
++ *             http://www.xiaomi.com/
++ *
++ * linux/drivers/staging/erofs/lz4.c
++ *
++ * Copyright (C) 2018 HUAWEI, Inc.
++ *             http://www.huawei.com/
++ * Created by Gao Xiang <gaoxiang25@huawei.com>
++ *
++ * Original code taken from 'linux/lib/lz4/lz4_decompress.c'
++ */
++
++/*
++ * LZ4 - Fast LZ compression algorithm
++ * Copyright (C) 2011 - 2016, Yann Collet.
++ * BSD 2 - Clause License (http://www.opensource.org/licenses/bsd - license.php)
++ * Redistribution and use in source and binary forms, with or without
++ * modification, are permitted provided that the following conditions are
++ * met:
++ *	* Redistributions of source code must retain the above copyright
++ *	  notice, this list of conditions and the following disclaimer.
++ *	* Redistributions in binary form must reproduce the above
++ * copyright notice, this list of conditions and the following disclaimer
++ * in the documentation and/or other materials provided with the
++ * distribution.
++ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
++ * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
++ * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
++ * A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
++ * OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
++ * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
++ * LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
++ * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
++ * THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
++ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
++ * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
++ * You can contact the author at :
++ *	- LZ4 homepage : http://www.lz4.org
++ *	- LZ4 source repository : https://github.com/lz4/lz4
++ *
++ *	Changed for kernel usage by:
++ *	Sven Schmidt <4sschmid@informatik.uni-hamburg.de>
++ */
++
++/*
++ * dash 6.6.144 adaptation notes
++ * -----------------------------
++ * Upstream (KylinKernel 5.15) ships this as a loadable module
++ * drivers/module/xiaomi/lz4asm/lz4.c.  Two things are different here:
++ *
++ *  - It is built in (CONFIG_LZ4ASM=y) instead of a module: dash's boot image
++ *    only ships Image plus an optional tcp-brutal .ko and nothing loads
++ *    system_dlkm/vendor_dlkm additions, so a module would never be armed.
++ *    The tracepoint is registered from a device_initcall, long before
++ *    userspace mounts EROFS.
++ *
++ *  - The private C fallback decoder below is kept byte-for-byte as upstream.
++ *    It could be replaced by lib/lz4's LZ4_decompress_safe_partial now that
++ *    the code always links into the kernel, but the 4-8% number in
++ *    TEST_REPORT §60.8 was measured with *this* code as the tail decoder;
++ *    changing it would invalidate the measurement and the fallback is on a
++ *    page-corruption path, so the reference implementation is retained.
++ */
++
++#include <linux/module.h>
++#include <linux/moduleparam.h>
++#include <linux/kernel.h>
++#include <linux/types.h>
++#include <linux/string.h>
++#include <asm/unaligned.h>
++
++#include "../lz4armv8/lz4accel.h"
++#include <trace/hooks/lz4_decompress.h>
++
++#define FORCE_INLINE __always_inline
++
++/*-************************************
++ *	Basic Types
++ **************************************/
++typedef uint8_t BYTE;
++typedef uint16_t U16;
++typedef uint32_t U32;
++typedef int32_t S32;
++typedef uint64_t U64;
++typedef uintptr_t uptrval;
++
++/*-************************************
++ *	Architecture specifics
++ **************************************/
++#if defined(CONFIG_64BIT)
++#define LZ4_ARCH64 1
++#else
++#define LZ4_ARCH64 0
++#endif
++
++/*-************************************
++ *	Constants
++ **************************************/
++#define MINMATCH 4
++
++#define WILDCOPYLENGTH 8
++#define LASTLITERALS 5
++#define MFLIMIT (WILDCOPYLENGTH + MINMATCH)
++
++/*
++ * ensure it's possible to write 2 x wildcopyLength
++ * without overflowing output buffer
++ */
++#define MATCH_SAFEGUARD_DISTANCE  ((2 * WILDCOPYLENGTH) - MINMATCH)
++
++#define ML_BITS	4
++#define ML_MASK	((1U << ML_BITS) - 1)
++#define RUN_BITS (8 - ML_BITS)
++#define RUN_MASK ((1U << RUN_BITS) - 1)
++
++static bool lz4asm_armed;
++static bool support = true;
++module_param(support, bool, 0600);
++MODULE_PARM_DESC(support, "1 (default) arms the NEON bypass; 0 disables it");
++
++/*
++ * Decoder variant selection lives in lz4accel.c (it needs read_cpuid_part_number
++ * and runs once per CPU).  Expose it here as lz4asm.prfm so the whole bypass
++ * has a single parameter namespace:
++ *   /sys/module/lz4asm/parameters/support   0 disables, 1 (default) arms
++ *   /sys/module/lz4asm/parameters/prfm      0 (default) = no-prfm decoder
++ *                                          1 = prfm decoder (upstream default)
++ * On MT6991 the no-prfm variant measured 2327 vs 2251 MiB/s (TEST_REPORT
++ * §60.8), so 0 is the default.  The choice is latched per CPU on first use.
++ */
++module_param_named(prfm, lz4_asm_use_prfm, bool, 0644);
++MODULE_PARM_DESC(prfm, "use the prefetching LZ4 NEON decoder (default 0)");
++
++/*-************************************
++ *	Reading and writing into memory
++ **************************************/
++static FORCE_INLINE U16 LZ4_readLE16(const void *memPtr)
++{
++	return get_unaligned_le16(memPtr);
++}
++
++static FORCE_INLINE void LZ4_copy8(void *dst, const void *src)
++{
++#if LZ4_ARCH64
++	U64 a = get_unaligned((const U64 *)src);
++
++	put_unaligned(a, (U64 *)dst);
++#else
++	U32 a = get_unaligned((const U32 *)src);
++	U32 b = get_unaligned((const U32 *)src + 1);
++
++	put_unaligned(a, (U32 *)dst);
++	put_unaligned(b, (U32 *)dst + 1);
++#endif
++}
++
++/*
++ * customized variant of memcpy,
++ * which can overwrite up to 7 bytes beyond dstEnd
++ */
++static FORCE_INLINE void LZ4_wildCopy(void *dstPtr,
++	const void *srcPtr, void *dstEnd)
++{
++	BYTE *d = (BYTE *)dstPtr;
++	const BYTE *s = (const BYTE *)srcPtr;
++	BYTE *const e = (BYTE *)dstEnd;
++
++	do {
++		LZ4_copy8(d, s);
++		d += 8;
++		s += 8;
++	} while (d < e);
++}
++
++#define LZ4_STATIC_ASSERT(c)    BUILD_BUG_ON(!(c))
++
++static FORCE_INLINE int __lz4_decompress_safe_partial(
++	uint8_t         *dst_ptr,
++	const uint8_t   *src_ptr,
++	BYTE            *dst,
++	int             outputSize,
++	const void      *src,
++	int             inputSize,
++	bool            trusted)
++{
++	/* Local Variables */
++	const BYTE *ip = (const BYTE *) src_ptr;
++	const BYTE *const iend = (const BYTE *)src + inputSize;
++
++	BYTE *op = (BYTE *) dst_ptr;
++	BYTE *const oend = dst + outputSize;
++	BYTE *cpy;
++
++	static const unsigned int inc32table[] = { 0, 1, 2, 1, 0, 4, 4, 4 };
++	static const int dec64table[] = { 0, 0, 0, -1, -4, 1, 2, 3 };
++
++	/* Set up the "end" pointers for the shortcut. */
++	const BYTE *const shortiend = iend - 14 /*maxLL*/ - 2 /*offset*/;
++	const BYTE *const shortoend = oend - 14 /*maxLL*/ - 18 /*maxML*/;
++
++	/* Empty output buffer */
++	if (unlikely(!outputSize))
++		return ((inputSize == 1) && (*ip == 0)) ? 0 : -EINVAL;
++
++	if (unlikely(!inputSize))
++		return -EINVAL;
++
++	/* Main Loop : decode sequences */
++	while (1) {
++		size_t length;
++		const BYTE *match;
++		size_t offset;
++
++		/* get literal length */
++		unsigned int const token = *ip++;
++		length = token >> ML_BITS;
++
++		/* ip < iend before the increment */
++		if (ip > iend) {
++			pr_err("lz4asm: ip[%p] > iend[%p] (srcSize:%i, dstSize:%i) length:%zd\n",
++			       ip, iend, inputSize, outputSize, length);
++			return -ENOMEM;
++		}
++
++		/*
++		 * A two-stage shortcut for the most common case:
++		 * 1) If the literal length is 0..14, and there is enough
++		 * space, enter the shortcut and copy 16 bytes on behalf
++		 * of the literals (in the fast mode, only 8 bytes can be
++		 * safely copied this way).
++		 * 2) Further if the match length is 4..18, copy 18 bytes
++		 * in a similar manner; but we ensure that there's enough
++		 * space in the output for those 18 bytes earlier, upon
++		 * entering the shortcut (in other words, there is a
++		 * combined check for both stages).
++		 */
++		if (length != RUN_MASK &&
++		    /*
++		     * strictly "less than" on input, to re-enter
++		     * the loop with at least one byte
++		     */
++		    likely((ip < shortiend) & (op <= shortoend))) {
++
++			/* Copy the literals */
++			memcpy(op, ip, 16);
++			op += length;
++			ip += length;
++
++			/*
++			 * The second stage:
++			 * prepare for match copying, decode full info.
++			 * If it doesn't work out, the info won't be wasted.
++			 */
++			length = token & ML_MASK; /* match length */
++			offset = LZ4_readLE16(ip);
++			ip += 2;
++			match = op - offset;
++
++			/* Do not deal with overlapping matches. */
++			if ((length != ML_MASK) &&
++			    (offset >= 8) && (match >= dst)) {
++				/* Copy the match. */
++				LZ4_copy8(op + 0, match + 0);
++				LZ4_copy8(op + 8, match + 8);
++				memcpy(op + 16, match + 16, 2);
++				op += length + MINMATCH;
++				/* Both stages worked, load the next token. */
++				continue;
++			}
++
++			/*
++			 * The second stage didn't work out, but the info
++			 * is ready. Propel it right to the point of match
++			 * copying.
++			 */
++			goto _copy_match;
++		}
++
++		/* decode literal length */
++		if (length == RUN_MASK) {
++			unsigned int s;
++
++			if (unlikely(!trusted && ip >= iend - RUN_MASK))
++				/* overflow detection */
++				goto _output_error;
++
++			do {
++				s = *ip++;
++				length += s;
++			} while (likely(ip < iend - RUN_MASK) & (s == 255));
++
++			if (!trusted) {
++				if (unlikely((uptrval)(op) + length < (uptrval)op))
++					/* overflow detection */
++					goto _output_error;
++				if (unlikely((uptrval)(ip) + length < (uptrval)ip))
++					/* overflow detection */
++					goto _output_error;
++			}
++		}
++
++		/* copy literals */
++		cpy = op + length;
++		LZ4_STATIC_ASSERT(MFLIMIT >= WILDCOPYLENGTH);
++
++		if ((cpy > oend - MFLIMIT)
++			|| (ip + length > iend - (2 + 1 + LASTLITERALS))) {
++			if (cpy > oend) {
++				/*
++				 * Partial decoding :
++				 * stop in the middle of literal segment
++				 */
++				cpy = oend;
++				length = oend - op;
++			}
++
++			if (!trusted && ip + length > iend)
++				/*
++				 * Error :
++				 * read attempt beyond
++				 * end of input buffer
++				 */
++				goto _output_error;
++
++			memcpy(op, ip, length);
++			ip += length;
++			op += length;
++
++			/* Necessarily EOF, due to parsing restrictions */
++			if (cpy == oend)
++				break;
++		} else {
++			/* may overwrite up to WILDCOPYLENGTH beyond cpy */
++			LZ4_wildCopy(op, ip, cpy);
++			ip += length;
++			op = cpy;
++		}
++
++		/* get offset */
++		offset = LZ4_readLE16(ip);
++		ip += 2;
++		match = op - offset;
++
++		/* get matchlength */
++		length = token & ML_MASK;
++
++_copy_match:
++		if (length == ML_MASK) {
++			unsigned int s;
++
++			do {
++				s = *ip++;
++
++				if (!trusted && ip > iend - LASTLITERALS)
++					goto _output_error;
++
++				length += s;
++			} while (s == 255);
++
++			if (unlikely(!trusted &&
++				     (uptrval)(op) + length < (uptrval)op))
++				/* overflow detection */
++				goto _output_error;
++		}
++
++		length += MINMATCH;
++
++		/* copy match within block */
++		cpy = op + length;
++
++		/*
++		 * partialDecoding :
++		 * may not respect endBlock parsing restrictions
++		 */
++		if (cpy > oend - MATCH_SAFEGUARD_DISTANCE) {
++			size_t const mlen = min(length, (size_t)(oend - op));
++			const BYTE * const matchEnd = match + mlen;
++			BYTE * const copyEnd = op + mlen;
++
++			if (matchEnd > op) {
++				/* overlap copy */
++				while (op < copyEnd)
++					*op++ = *match++;
++			} else {
++				memcpy(op, match, mlen);
++			}
++			op = copyEnd;
++			if (op == oend)
++				break;
++			continue;
++		}
++
++		if (unlikely(offset < 8)) {
++			op[0] = match[0];
++			op[1] = match[1];
++			op[2] = match[2];
++			op[3] = match[3];
++			match += inc32table[offset];
++			memcpy(op + 4, match, 4);
++			match -= dec64table[offset];
++		} else {
++			LZ4_copy8(op, match);
++			match += 8;
++		}
++
++		op += 8;
++		if (unlikely(cpy > oend - MATCH_SAFEGUARD_DISTANCE)) {
++			BYTE * const oCopyLimit = oend - (WILDCOPYLENGTH - 1);
++
++			if (!trusted && cpy > oend - LASTLITERALS)
++				/*
++				 * Error : last LASTLITERALS bytes
++				 * must be literals (uncompressed)
++				 */
++				goto _output_error;
++
++			if (op < oCopyLimit) {
++				LZ4_wildCopy(op, match, oCopyLimit);
++				match += oCopyLimit - op;
++				op = oCopyLimit;
++			}
++			while (op < cpy)
++				*op++ = *match++;
++		} else {
++			LZ4_copy8(op, match);
++			if (length > 16)
++				LZ4_wildCopy(op + 8, match + 8, cpy);
++		}
++		op = cpy; /* wildcopy correction */
++	}
++
++	/* end of decoding */
++	/* Nb of output bytes decoded */
++	return (int) (((BYTE *)op) - dst);
++
++	/* Overflow error detected */
++_output_error:
++	return -ERANGE;
++}
++
++static ssize_t lz4_decompress(const void *source,
++			      void *dest,
++			      size_t inputSize,
++			      size_t outputSize,
++			      bool accel, bool dip)
++{
++	uint8_t         *dstPtr = dest;
++	const uint8_t   *srcPtr = source;
++	ssize_t         ret;
++
++#ifdef __ARCH_HAS_LZ4_ACCELERATOR
++	/*
++	 * Go fast if we can, keeping away from the end of buffers.
++	 *
++	 * `dip` (inplace_io) means EROFS handed us a source range that lives
++	 * *inside* the destination buffer (maptype 3: src == out +
++	 * (outpages-inpages)*PAGE_SIZE).  The NEON decoder stores in 16/32-byte
++	 * chunks, so it can overwrite input it has not read yet and bail out
++	 * with -ERANGE.  Measured on dash 2026-11-30 (TEST_REPORT §66.8): 6
++	 * occurrences under a 60-app stress test, all dip=1,
++	 * inputsize=4096, outputsize=15945.  Software LZ4 advances byte by
++	 * byte and is overlap-tolerant, so inplace inputs always take the C
++	 * path.
++	 */
++	if (!dip && outputSize > LZ4_FAST_MARGIN &&
++	    inputSize > LZ4_FAST_MARGIN &&
++	    accel && lz4_decompress_accel_enable()) {
++		ret = lz4_decompress_asm(&dstPtr, dest,
++					 dest + outputSize - LZ4_FAST_MARGIN,
++					 &srcPtr,
++					 source + inputSize - LZ4_FAST_MARGIN,
++					 dip);
++		if (ret) {
++			pr_err_ratelimited("lz4asm: asm failed src[%p +%zu] dst[%p +%zu] srcPtr[%p] dstPtr[%p] dip[%u] ret:%zd\n",
++					   source, inputSize, dest, outputSize,
++					   srcPtr, dstPtr, dip, ret);
++			return -1;
++		}
++	}
++#endif
++	/* Finish in safe */
++	return __lz4_decompress_safe_partial(dstPtr, srcPtr, dest, outputSize,
++					     source, inputSize, false);
++}
++
++static void lz4_decompress_accelerate(void *data, const char *in, char *out,
++				      unsigned int inlen, unsigned int outlen,
++				      bool dip, int *ret, bool *bypass)
++{
++	ssize_t r;
++
++	if (unlikely(!lz4asm_armed)) {
++		*bypass = false;
++		return;
++	}
++
++	r = lz4_decompress(in, out, inlen, outlen, true, dip);
++	if (r == outlen) {
++		*bypass = true;
++		*ret = (int)r;
++	} else {
++		/*
++		 * NEON path produced no/mismatched output: hand control back
++		 * to erofs so the safe software decompressor runs instead of
++		 * feeding bad data (or a hard -EIO) into the page cache.
++		 */
++		pr_err_ratelimited("lz4asm: NEON decompress mismatch (%zd != %u), falling back to software\n",
++				   r, outlen);
++		*bypass = false;
++		*ret = 0;
++	}
++}
++
++static int __init lz4asm_init(void)
++{
++	int ret;
++
++	if (!support) {
++		pr_info("lz4asm: disabled by lz4asm.support=0\n");
++		return 0;
++	}
++
++	ret = register_trace_android_vh_lz4_decompress_bypass(
++			lz4_decompress_accelerate, NULL);
++	if (ret) {
++		pr_err("lz4asm: register_trace_android_vh_lz4_decompress_bypass failed: %d\n",
++		       ret);
++		return ret;
++	}
++
++	lz4asm_armed = true;
++	pr_info("lz4asm: armed (LZ4_FAST_MARGIN=%d, decoder=%s)\n",
++		LZ4_FAST_MARGIN,
++		READ_ONCE(lz4_asm_use_prfm) ? "prfm" : "noprfm");
++
++	return 0;
++}
++
++static void __exit lz4asm_exit(void)
++{
++	unregister_trace_android_vh_lz4_decompress_bypass(
++			lz4_decompress_accelerate, NULL);
++	lz4asm_armed = false;
++	pr_info("lz4asm: unarmed\n");
++}
++
++/* Built in: device_initcall runs long before userspace can mount EROFS. */
++device_initcall(lz4asm_init);
++module_exit(lz4asm_exit);
++
++MODULE_LICENSE("GPL v2");
++MODULE_DESCRIPTION("EROFS LZ4 decompression NEON accelerator bypass");
+\ No newline at end of file

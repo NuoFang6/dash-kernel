@@ -51,7 +51,7 @@ make notes                 # 合并仓库开发笔记为 docs/kernel/DEV_NOTES.m
 > 与 dash 的 `hybrid` 并存）。2026-11-24 起 `180-stable-backports/
 > 0004-writeback-fixes.patch` 改名为 `.disabled` 且不参与应用（它会把
 > `bdi_writeback` 904→960、`backing_dev_info` 1336→1392，破坏原厂 ABI），
-> 当前实际应用 34 个补丁。
+> 当前实际应用 37 个补丁。
 > `make patches` 会重置源码再重放，执行前确认没有补丁之外的未固化改动；
 > 改 `src/aosp/common` 后用 `make gen-patches` 再生成，不要手改补丁文件。
 

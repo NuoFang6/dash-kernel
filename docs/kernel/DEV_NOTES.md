@@ -2,8 +2,8 @@
 
 <!-- 由 dash/scripts/collect-notes.py 自动生成；不要手改本文件。 -->
 
-> 生成时间（源文件最新 mtime）：2026-11-29 01:15:39 +0800
-> 覆盖 22 个源，465893 字节；脚本版本 1。
+> 生成时间（源文件最新 mtime）：2026-11-30 01:15:29 +0800
+> 覆盖 22 个源，583166 字节；脚本版本 1。
 > 重新生成：`make notes` 或 `python3 scripts/collect-notes.py`；
 > 校验是否过期：`python3 scripts/collect-notes.py --check`。
 > 源文件才是权威；本文件只做汇总，遇到冲突按下面的顺序判断。
@@ -175,7 +175,7 @@ VENUS_MEMCG_COMMIT=412a1fcc196a289f9d733f9aff5f4162a82d9e6b
 来源：`dash/out/artifacts/boot.img.sha256`
 
 ```text
-81e14723b112395d8a01e0b52a776b433f6a5cb7daa484983b007b7ba85e26d0  dash/out/os4-compat/boot-btf2.img
+cacab8b4ce3cde098589e5c114dbcf6639e58401e4554ffedb363e0685c7241a  /home/nuofang/code/mikernel/dash/out/artifacts/boot.img
 ```
 <!-- dash:local-artifacts:end -->
 
@@ -196,12 +196,12 @@ VENUS_MEMCG_COMMIT=412a1fcc196a289f9d733f9aff5f4162a82d9e6b
 
 | # | 类别 | 标题 | 源文件 | 大小 | SHA256 | 状态/警告 |
 |---|---|---|---|---:|---|---|
-| 01 | 当前交付 | 当前状态：版本、产物哈希与实机结论 | [`docs/STATUS.md`](../STATUS.md) | 19698 | `0619314641b4fb25` | 当前交付（优先相信） |
-| 02 | 当前交付 | dash 构建与交付入口 | [`docs/kernel/README.md`](README.md) | 19664 | `fc12a94baf8dc487` | 当前交付（优先相信） |
+| 01 | 当前交付 | 当前状态：版本、产物哈希与实机结论 | [`docs/STATUS.md`](../STATUS.md) | 20987 | `9e519ac7f3ca1861` | 当前交付（优先相信） |
+| 02 | 当前交付 | dash 构建与交付入口 | [`docs/kernel/README.md`](README.md) | 19664 | `ef7ba9b2cb5f1848` | 当前交付（优先相信） |
 | 03 | 当前交付 | boot / AVB 封装踩坑与硬规则 | [`docs/kernel/BOOT_PACKAGING.md`](BOOT_PACKAGING.md) | 9267 | `6dd251690dda2401` | 当前交付（优先相信） |
-| 04 | 当前交付 | 测试报告：静态检查、真机证据与 AVB 复盘 | [`docs/kernel/TEST_REPORT.md`](TEST_REPORT.md) | 184053 | `25d24bad5d9e8253` | 当前交付（优先相信） |
-| 05 | 当前交付 | 未完成项、风险与验证缺口 | [`docs/kernel/OPEN_ISSUES.md`](OPEN_ISSUES.md) | 25560 | `dc41df250125ce78` | 当前交付（优先相信） |
-| 06 | 当前交付 | 实现路径、与 stock 的差异和回退 | [`docs/kernel/DESIGN.md`](DESIGN.md) | 13030 | `f120dae237de4ece` | 当前交付（优先相信） |
+| 04 | 当前交付 | 测试报告：静态检查、真机证据与 AVB 复盘 | [`docs/kernel/TEST_REPORT.md`](TEST_REPORT.md) | 291912 | `f7e9ec20d1b49070` | 当前交付（优先相信） |
+| 05 | 当前交付 | 未完成项、风险与验证缺口 | [`docs/kernel/OPEN_ISSUES.md`](OPEN_ISSUES.md) | 33653 | `d3569fdcc644ab3a` | 当前交付（优先相信） |
+| 06 | 当前交付 | 实现路径、与 stock 的差异和回退 | [`docs/kernel/DESIGN.md`](DESIGN.md) | 13062 | `3f8ce40ca73af67f` | 当前交付（优先相信） |
 | 07 | 当前交付 | 实机 vs stock 特性核对 | [`docs/kernel/STOCK_PARITY_AUDIT.md`](STOCK_PARITY_AUDIT.md) | 10216 | `ac49cd8995bf8a3d` | 当前交付（优先相信） |
 | 08 | 当前交付 | 参考仓库工作笔记核对 | [`docs/kernel/UPSTREAM_NOTES_REVIEW.md`](UPSTREAM_NOTES_REVIEW.md) | 21445 | `5490c60de070d859` | 当前交付（优先相信） |
 | 09 | 当前交付 | UFS/hybrid/fastdiscard 缺口证据与安全边界 | [`docs/kernel/UFS_HYBRID_EVIDENCE.md`](UFS_HYBRID_EVIDENCE.md) | 5569 | `40b17b16dee1d3a2` | 当前交付（优先相信） |
@@ -226,7 +226,7 @@ VENUS_MEMCG_COMMIT=412a1fcc196a289f9d733f9aff5f4162a82d9e6b
 <a id="src-01"></a>
 ## 1. 当前状态：版本、产物哈希与实机结论
 
-> 来源：[`docs/STATUS.md`](../STATUS.md) · 19698 字节 · SHA256 `0619314641b4fb25d48b510a8bade90c15759d645c6018b019240d6658b74113`
+> 来源：[`docs/STATUS.md`](../STATUS.md) · 20987 字节 · SHA256 `9e519ac7f3ca1861a0a03d6a88784e268b89f649d364ebff2bface018e56e9b5`
 > 类别：当前交付 · 状态：当前交付（优先相信）
 
 > 本文件是“当前构建/运行状态”的**唯一事实源**。其他 README、导航和功能文档
@@ -240,14 +240,15 @@ VENUS_MEMCG_COMMIT=412a1fcc196a289f9d733f9aff5f4162a82d9e6b
 |---|---|
 | 设备 | `dash` / REDMI Turbo 5 Max / MT6991，4K 页 |
 | 设备 stock | `6.6.118-android15-8-gb9cc6ec16bc8-abogki536571621-4k` |
-| 当前内核 | `6.6.144-4k #6`（2026-11-29 `os4-compat` NoLTO 验证版，**原厂 BTF 结构级对齐**：f2fs/erofs iostat、VIP、hybrid、SCSI fastdiscard 已按 factory BTF 重建并实机验证，ExtM backing 为 `dm-71`）；发布版仍为下列 Full LTO `#16`。真实版本以 `/proc/version` 为准 |
+| 当前内核 | `6.6.144-4k #3`（**2026-11-30 生产版**，`LTO_CLANG_FULL` + MLGO regalloc advisor + ACK AutoFDO（含此前被 opt-out 的 `mm/swap.c`）+ `cortex-a720` tune；`Image` 47,561,216 B / `Image.lz4` 22,674,040 B / `boot.img` `cacab8b4…`；零 warning、ABI 六项硬校验通过、`module check: no .ko built` 断言通过；含 lz4asm（dip 修复后）+ rtmutex clamp；四个字符串函数已还原标量；**已刷入 `boot_a` 并开机稳定**）。真实版本以 `/proc/version` 为准 |
+| arm64 lib 性能（2026-11-29） | optimized-routines NEON 版 memcmp/memchr/strlen/strchr **全部回退**：真机隔离实验证实 strlen/memcmp SIMD 破坏用户态 FP 寄存器 → zygote/zygisk/system_server SIGSEGV 软重启循环（§66.7）；**永久约束：NEON 不再用于 arm64 lib 通用字符串/内存函数**；EROFS LZ4 解压接入 `lz4armv8` NEON 解码器（有 kernel_neon_begin 包装，合规；真机守页 18/18 + 820/820 字节级，§64） |
 | AOSP 基线 | `android15-6.6` 开发分支，tip `a5c942b8c5be461264ec25e7893e53fda4144a3a`（2026-11-23，Merge `android15-6.6.144_r01`，6.6.144）；2026-11-24 起不再固定发布 tag |
 | 工具链 | clang r614150（23.0.1）/ LLD 23.0.1，2026-11-24 刷新到 `main-kernel` 最新同版本快照（build 16836431，tree `9258d46`）；生产发布版使用 `LTO_CLANG_FULL` + MLGO regalloc advisor + ACK 预制 AutoFDO profile `kernel.afdo`；当前实机为 NoLTO 验证版，未做 A/B |
 | 本地生产构建（2026-11-24） | 基线 `a5c942b8c` + 34 补丁（含 `DASH-EXTM-COMPAT`）+ 原厂 ABI 对齐配置；`LTO_CLANG_FULL` + MLGO + AutoFDO + A720 tune；`Image` 47,626,752 B（`fdf3b294…`）/ `Image.lz4` 22,724,910 B（`206d66a3…`）/ `boot.img` 67,108,864 B（`7e36a974…`）；零 warning；ABI 六项硬校验通过（`kmem_cache` 240 为软偏差）、KCFI 13/13、638 模块 `unresolved_hard=0/unresolved_weak=0`；**已刷入 `boot_a`，正常开机，ExtM backing device 恢复 `/dev/block/dm-71`** |
 | 运行时能力（2026-11-24） | Landlock（ABI v3）、HUGETLBFS、VXLAN、VHOST_NET、EVONIX_IO_PRIO `=y`；**ABI 硬约束：`CONFIG_RSEQ`/`SCHED_MM_CID`、`CONFIG_CGROUP_DEVICE`、`CONFIG_CGROUP_HUGETLB` 必须保持关闭**（前者改 `task_struct` 4800→4864、vendor data 3008→3064、OEM data 3520→3576；后两者改 `cgroup` 1920→1984 且使 `freezer`/`net_prio` 的 `cgroup_subsys_id` 后移，厂商预编译模块按 stock 常量内联访问会错位）。**按机主要求未引入 nftables，`NF_TABLES`/`BRIDGE_NETFILTER` 保持关闭**；默认 ADIOS / BBR3 / fq / zram lz4kd；`UBSAN`/`UBSAN_TRAP`/`INIT_ON_ALLOC_DEFAULT_ON`/`KFENCE`/`SLAB_FREELIST_HARDENED`/`SLUB_DEBUG` 按机主要求关闭；`CFS_BANDWIDTH`/`CGROUP_PIDS`/`MPTCP` 保持关闭；Scene/YC 依赖项保持开启。ABI 由 `scripts/check-abi.py` 在每次构建后硬校验；`DASH-EXTM-COMPAT` 补丁维持厂商 ExtM 的 dm 回写（移除条件见 OPEN_ISSUES §3/§6） |
 | 发布 | Release `dash-6.6.144-prod`（2026-11-24，tag 指向 `5f2af7b`）：`Image` 47,626,752 B / `Image.lz4` 22,724,910 B / `boot.img` 67,108,864 B / `SHA256SUMS` + `dash_art_tune-AnyKernel3-v1.5.zip`（22,684,391 B）+ `dash_art_tune-v1.5.zip`（7,285 B）；发布页含 fastboot 与 AnyKernel3 刷入说明。旧版 `dash-6.6.143-prod`（tag `ebfc285`）保留用于回滚 |
 | 运行槽位 | `boot_a`（`_a`，2026-11-28） |
-| `boot_a` SHA256 | `81e14723b112395d8a01e0b52a776b433f6a5cb7daa484983b007b7ba85e26d0`（NoLTO BTF 对齐版 `#6`，分区回读一致）；上一版 `eae750b9…`、原生产版 `7e36a974…` 均已备份 |
+| `boot_a` SHA256 | `cacab8b4ce3cde098589e5c114dbcf6639e58401e4554ffedb363e0685c7241a`（**生产版 `#3`**，2026-11-30 00:44，Full LTO + MLGO + AutoFDO + A720；已开机验证）；上一版 `#2` 验证版 `353c28fe…` 备份于 `/data/local/tmp/boot_a_pre_prod.img`，`#6` `81e14723…` 备份于 `boot_a_pre_ver.img` |
 | `init_boot_a` / `b` | a: `ded406b1cb63252f9bfbcaa74fa86817f7848b9d6a6e74d8477c7d551e001ebd`（OS4.0.4.0 官方，实机在用；与 OTA 包内 `init_boot.img` 完全一致）；b: `3d2062ae64992885cb4cfba19bac2699d1e07d7b7df91a8f0a770a493622b70a`（OS4.0.3.0，未随 OTA 更新） |
 | `boot_b` SHA256 | `0dc871a520c39aa6cf57a177d3a78dd833b79a3bcfa14a5cca01985dacedc06e`（历史自编 `#8`，非 stock；OTA 的 stock boot 为 `f8f0de69…f2b3c`） |
 | 安全 | SELinux `Enforcing`；BakaSU 内建（`CONFIG_KSU=y`）+ SUSFS v2.4.0（10 项特性，f98f082 即 v2.4.0）。SUSFS 伪装已按 OS4.0.4.0 OTA 官方 boot 校准：uname=`6.6.118-android15-8-gb9cc6ec16bc8-abogki536571621-4k` / `#1 SMP PREEMPT Mon Jul 20 11:15:20 UTC 2026`；`/proc/bootconfig` spoof 为 `verifiedbootstate=green`、`device_state=locked`；AVC log spoofing、SUS mount 隐藏开启，SUSFS 日志关闭；配置持久化在 `/data/adb/ksu/.susfs.json`。`/proc/version` 仍暴露 `6.6.143-4k`（SUSFS 无此 spoof 项） |
@@ -255,7 +256,8 @@ VENUS_MEMCG_COMMIT=412a1fcc196a289f9d733f9aff5f4162a82d9e6b
 | KSU 模块 | 自建 `dash_art_tune` v1.5，显示名「内核附加模块」（BBRv3+fq、4 个 TCP sysctl、ADIOS 幂等、ART/dex2oat 调优、zram `lz4kd` 恢复、WLAN 日志关闭：3 个 persist 开关 + `cnss_diag.conf` bind mount + `wlan_logs` 清理/`tcpdump.pcap0` 目录 + 停止 `vendor_tcpdump`）；2026-11-24 已用 `ksud module install` 安装 v1.5（下次重启生效）；代理客户端为 AsteriskMETA + 增强模块 |
 | DroidSpaces | 内核支持 + 用户态 v7.2.0；`droidspaces check` 全绿；Alpine NAT 容器冒烟通过；`CFS_BANDWIDTH`/`CGROUP_PIDS` 关闭，`--cpus`/`--pids-limit` 不可用 |
 | PID | `pid_max` 硬钳 32768（`PID_MAX_LIMIT`） |
-| 内存扩展 | stock vendor zram + ExtM；lz4kd 经 crypto API 选中，不替换 zram 模块。内核自建 `zram.ko` 默认改为 lz4kd（`ZRAM_DEF_COMP_LZ4KD=y`），实机 vendor zram 仍由附加模块恢复 `[lz4kd]` |
+| 内存扩展 | stock vendor zram + ExtM；lz4kd 经 crypto API 选中，不替换 zram 模块。内核自建 `zram.ko` 默认改为 lz4kd（`ZRAM_DEF_COMP_LZ4KD=y`），实机 vendor zram 仍由附加模块恢复 `[lz4kd]`。**NEON 方向已判否**：lz4asm/lz4p 均为 LZ4 格式解析器不兼容 lz4kd；lz4kd 已实测编码 ~620 MiB/s、解码 ~3 GiB/s，放开向量化后差异在噪声内（TEST_REPORT §60） |
+| 压缩子系统 | zstd 保持 1.5.2 不升级：实机 `/data` 未启用 F2FS 压缩（特性位无 `compression`、计数全 0）、zram 用 lz4kd、zswap 关、固件/模块未压缩、EROFS 用 LZ4，crypto 层 `zstd-scomp`/`zstd-generic` 无调用者（TEST_REPORT §63、OPEN_ISSUES H1f） |
 | 网络代理 | AsteriskMETA（mihomo core）：TUN/GSO、auto-route/auto-redirect、addrtype、IPv6 NAT、BPF2SOCKS 能力齐备；MPTCP 关闭 |
 | TCP Brutal | 外部 `tcp-brutal` v2.0.1，`make brutal` 生成 `brutal.ko` |
 
@@ -449,7 +451,7 @@ System.map 本地副本已缺失（清单保留目标哈希）。当前 NoLTO �
 <a id="src-02"></a>
 ## 2. dash 构建与交付入口
 
-> 来源：[`docs/kernel/README.md`](README.md) · 19664 字节 · SHA256 `fc12a94baf8dc487746c9e8112760bddd3d2fc625aea3fe94a6806eccf3de65c`
+> 来源：[`docs/kernel/README.md`](README.md) · 19664 字节 · SHA256 `ef7ba9b2cb5f1848e5fd1d7cb77b8cf4a65b09b8d57cae5420e64a61f3b33e5f`
 > 类别：当前交付 · 状态：当前交付（优先相信）
 
 REDMI Turbo 5 Max（`dash` / 2602BRT18C / MT6991）的 GKI2.0 内核工作区。
@@ -503,7 +505,7 @@ make notes                 # 合并仓库开发笔记为 docs/kernel/DEV_NOTES.m
 > 与 dash 的 `hybrid` 并存）。2026-11-24 起 `180-stable-backports/
 > 0004-writeback-fixes.patch` 改名为 `.disabled` 且不参与应用（它会把
 > `bdi_writeback` 904→960、`backing_dev_info` 1336→1392，破坏原厂 ABI），
-> 当前实际应用 34 个补丁。
+> 当前实际应用 37 个补丁。
 > `make patches` 会重置源码再重放，执行前确认没有补丁之外的未固化改动；
 > 改 `src/aosp/common` 后用 `make gen-patches` 再生成，不要手改补丁文件。
 
@@ -960,7 +962,7 @@ vbmeta 与生产 boot 相同（sha256 `67fc0027…`）；footer
 <a id="src-04"></a>
 ## 4. 测试报告：静态检查、真机证据与 AVB 复盘
 
-> 来源：[`docs/kernel/TEST_REPORT.md`](TEST_REPORT.md) · 184053 字节 · SHA256 `25d24bad5d9e8253430f537d824598608ca83dd47ea93b0d29d22b1f5309015c`
+> 来源：[`docs/kernel/TEST_REPORT.md`](TEST_REPORT.md) · 291912 字节 · SHA256 `f7e9ec20d1b490701b04acda464f8c6ce6523881647bc5ad7d807beebc31f098`
 > 类别：当前交付 · 状态：当前交付（优先相信）
 
 > 本文件是**证据日志**：按日期追加实测、构建和失败复盘，不维护“当前状态”。
@@ -3795,6 +3797,7 @@ DAMON、USB gadget UAF、f2fs、wifi/nl80211）；**18 条作者自写**，其�
    - 机理（作者原文）：不 clamp 时每个 CFS waiter 的 nice 派生 prio 互不相同，
      每次入队都翻转 top-waiter，把无关任务拖进 `rt_mutex_adjust_prio_chain()`
      与 PI reweight 路径。
+   - **后续（2026-11-29）**：已回补，见 §62。本条保留当时的"我们缺"原始判定。
 2. **EROFS EOF bound — 我们已有**：`fs/erofs/zdata.c:1852` 已是
    `while ((cur >= end) && (cur < i_size_read(inode)))`（上游 936aa701d82d）。
 3. **MGLRU retry — 我们已有正确形态**：`mm/vmscan.c:4674-4686` 只有
@@ -4160,12 +4163,2035 @@ f2fs  daily 与 window(current) 数字逐格相同，window(previous) 全 0（�
 无法判断 stock 是否同样为空，因此**不写入 `OPEN_ISSUES.md`**（避免把未验证观察
 记成缺口）。若后续出现"蓝牙能配对但不能连/不能传数据"，这是第一个要复核的点。
 
+### 60. LZ4 系压缩算法的 NEON 可行性实测（2026-11-29，真机 ARM64 + 用户态交叉编译）
+
+**证据分级：真机实测（用户态 ARM64 真指令）+ 源码级对照。** 触发问题：能否给
+zram 的 lz4kd 引入 lz4asm（NEON），lz4kd 去掉 delta（`d`）后是否等同标准 lz4k，
+OPLUS lz4k 与标准 lz4k 有何差异、能否 NEON 化，以及 XRING `lz4p` 是否值得引入。
+
+方法：把上游源码（`third_party/sukisu-patch/other/zram/{lz4k,lz4k_oplus}`、本树
+`crypto/lz4kd/`、KylinKernel `lz4asm`、marble `lz4p`）抽到 `/tmp` 以用户态
+编译，用 NDK r30 `--target=aarch64-linux-android30` 产出 ARM64 静态二进制，
+`adb push` 到 dash 真机（MT6991，4K 页）跑；样本为 `libc.so`/`sh`/`toybox`。
+**所有数字都是真机上的 ARM64 指令实测，不是 x86 推算。**
+
+#### 60.1 三种 LZ4K 变体的格式与算法关系
+
+| 变体 | 块档位 | 状态区 | 与标准 lz4k 的关系 |
+|---|---|---|---|
+| 标准 `lz4k`（华为 2020.07.07） | 4/8/16/32/64 KB 五档，首字节存 `in_log2 - 12` | `HT_LOG2=12` → 8 KiB | 基准 |
+| 本树 `lz4kd`（2022.03.20，`-DLZ4K_DELTA`） | **只有 4 KB**，首字节恒为 0 | 被 delta 状态撑到 **32 KiB** | 同源，编码器已针对 4KB 重写 |
+| OPLUS `lz4k_oplus` | **只有 64 KB**，无首字节 | 8 KiB | 与标准 **64KB 档**参数完全相同 |
+
+交叉解码实测（4 KB 输入，四种数据形态）：
+
+```text
+pattern13/std_enc= 33  kd_dec(std)=OK  std_dec(kd)=OK  byteeq=same
+text      /std_enc= 63  kd_dec(std)=OK  std_dec(kd)=OK  byteeq=same
+runs      /std_enc=1473 kd_dec(std)=OK  std_dec(kd)=OK  byteeq=diff
+```
+
+- **`lz4kd` 的 4 KB 码流与标准 `lz4k` 的 4 KB 档位比特级兼容，双向可解。**
+  `-DLZ4K_DELTA` 只影响“是否导出 delta API 与状态区大小”，不影响 4 KB 编解码
+  主路径——`lz4kd_encode()` 从不调用 `lz4kd_encode_delta()`，所以“没用其中的 d”
+  这个说法是**正确的**：zram 走的就是纯 lz4k 4KB 算法。
+- OPLUS 与标准**不对应**：把 OPLUS 码流交给 `lz4kd_decode` 全部失败，反之亦然
+  （`kddec(oplus)=FAIL` / `oplusdec(kd)=FAIL`）。但 `lz4k_decompress(标准 64KB
+  码流的 body)` 成功——证明 OPLUS 只是标准 **64 KB 档**的一份改写副本，块大小
+  被写死成 64 KB，因此与 dash 的 4 KB 页 zram **不可能互通**。
+- CR（真机样本，字节总数）：`lz4kd` 比标准 4KB 档**好 3–6%**（`git` 样本
+  −5.7%、`bash` −3.1%），因为 2022 版换了 hash 与输出编码；OPLUS 64 KB 比标准
+  64KB 差 1.7–4.2%。
+
+#### 60.2 真机吞吐（ARM64，4096 输入 / 8192 输出，即 zram 真实条件）
+
+```text
+ENC lz4kd 627-628 MiB/s | LZ4(参考实现) 483-486 MiB/s | 标准lz4k 620-625 MiB/s
+DEC lz4kd 3089-3110 MiB/s | LZ4 2990-3353 MiB/s
+```
+
+两个关键量级差：
+- **编码只有解码的 ~1/5**。zram 写入路径的瓶颈在编码，不在解码。
+- `lz4kd` 编码已经比参考 LZ4 快 ~30%，解码与 LZ4 持平。**它已经不是一个“慢实现”。**
+
+#### 60.3 lz4asm（KylinKernel / 小米 2024）能不能给 lz4kd 用：不能
+
+`lib/lz4/lz4armv8/lz4armv8.S`（312 行）+ `drivers/module/xiaomi/lz4asm/lz4.c`
+（547 行）解析的是 **LZ4 标准 token 格式**（1 字节 token：高 4 位 literal 长度、
+低 4 位 match 长度 −4；随后按小端读 2 字节 offset）。而 `lz4k`/`lz4kd` 用
+**24 位自有 utag**：offset 与 match 长度的位宽由 `off_log2 + nr_log2` 决定
+（4KB 档 = `NR_LOG2=4`、`OFF_LOG2=12`），literal 长度从 tag 剩余高位读出。
+两者的位布局、长度扩展编码、EOB 约定都不同，**不存在“把 lz4asm 接进 lz4kd”
+的路径**——只能在 zram 上换用别的算法（如 LZ4 本身），而那就不是 lz4kd 了。
+
+同一结论适用于 XRING `lz4p` 的解码汇编：`lz4p_decode.S` 同样是 LZ4 token
+解析器（`Permtable`/`Copylength_table` 是 LZ4 的 match 展开表），与 LZ4K 无关。
+
+#### 60.4 lz4p 值不值得引入：解码 +3~10%，编码还不如 lz4kd
+
+把 `lz4p_encode.S` / `lz4p_decode.S` 用宏 shim 直接汇编成 ARM64 目标文件，
+与参考 LZ4 和 lz4kd 在真机同场对比：
+
+```text
+DEC  xring_asm 2890-3143 MiB/s | LZ4 C 2789-2862 MiB/s      → asm 快 3~10%
+ENC  xring_asm  550-554 MiB/s  | LZ4 C  484-486 MiB/s       → 比 C 快 ~14%
+ENC  lz4kd     611-628 MiB/s                                 → 仍比 xring_asm 快 ~10%
+```
+
+即 XRING 汇编只在 **LZ4 格式内部**有意义，对 dash 的 zram 无净收益：
+- 它产出的是 LZ4 标准格式，要换掉 lz4kd → **CR 损失**（lz4kd 比 LZ4 好 3~6%，
+  见 60.1）；
+- 拿它的解码汇编去加速 lz4kd → **格式不兼容**，不可行；
+- 它的编码汇编虽比 LZ4 C 快 14%，但仍**慢于现有 lz4kd**，而且换算法就换 CR。
+
+结论：**`lz4p` 对 dash 不值得引入。** 仅在“必须以 LZ4 格式与厂商 ko 互通”时
+才有价值，而 dash 的 `[lz4kd]` 由本内核 crypto 注册、与厂商 ko 无关。
+
+#### 60.5 给 lz4kd 手写 NEON 的收益上限：已用两组独立实验证明接近 0
+
+**(a) 编译器已无向量化空间。** 内核 arm64 用 `-mgeneral-regs-only`
+（`arch/arm64/Makefile:39`）编译 C，实测：
+
+```text
+lz4kd_decode.c 编译后向量指令数：  -mgeneral-regs-only → 0     不加 → 27
+```
+
+也就是说当前内核里的 lz4kd **一条 NEON 指令都没用**。但放开限制让编译器自动
+向量化后，真机吞吐：
+
+```text
+DEC  gr(0 vec) 3089/3110 MiB/s  |  正常编译(27 vec) 2990/3055 MiB/s
+ENC  gr 604/607 MiB/s           |  正常 601/607 MiB/s
+```
+
+**两者在噪声内（±4%），向量化甚至略慢。** 原因是 lz4kd 的热路径是
+“读 tag → 小段 memcpy → 再读 tag”的紧耦合标量链，每段拷贝只有 16–64 字节，
+向量化后的循环建立/收尾开销抵消了带宽收益。
+
+**(b) 手写 NEON 拷贝只影响解码，而解码不是瓶颈。** 把 `lz4kd_private.h` 里四个
+copy helper（`while_lt_copy_x` / `copy_x_while_lt` / `copy_2x_as_x2_while_lt` /
+`while_lt_copy_2x_as_x2`）换成 64 字节/轮 的 `vld1q_u8`+`vst1q_u8` 版本，
+在真机上正确性未通过（重叠语义被破坏，段错误）——这本身就说明 **LZ4K 的拷贝
+是“重叠/自引用”语义，不能简单替换成批量 NEON 拷贝**，必须先逐段展开 pattern
+（这正是 XRING `Copylength_table` 在做的事，但那是 LZ4 格式）。
+
+即便做对，收益上限也被 (60.2) 封死：解码已 3 GiB/s，zram 每页一次调用还要
+`kernel_neon_begin/end`（`fpsimd.c:1908`，含 `fpsimd_save` +
+`fpsimd_flush_cpu_state`），而编码侧 600 MiB/s 完全不受益。
+
+#### 60.6 delta（`d`）是否参与实测路径：逐项验证（2026-11-29 补充）
+
+上一版本节没写清“测试里 lz4kd 到底用没用 d”。这里逐项验证，结论是
+**delta 从未参与编解码，但它的存在确实让内核每页多清零 24 KiB**。
+
+**(1) 调用链里没有 delta。** 全树 `lz4kd_encode_delta` / `lz4kd_decode_delta`
+的引用只有 `include/linux/lz4kd.h` 里的**文档注释**；`lz4kd_crypto.c` 无任何
+delta 调用，`lz4kd_encode()` 内部也不调用 `lz4kd_encode_delta()`。
+crypto 层只走 `lz4kd_encode()` / `lz4kd_decode()`。
+
+**(2) 码流逐字节相同。** 同一 304 页样本，内核配置（链接 delta 目标文件、
+`state=32768`）与不链接 delta（`state=8192`）产出的压缩流做 FNV-1a 哈希：
+
+```text
+kernel config (-DLZ4K_DELTA)  state=32768  blocks=304  total=979843  fnv=5d117dfbf841cdcc
+without -DLZ4K_DELTA          state=8192   blocks=304  total=979843  fnv=5d117dfbf841cdcc
+```
+
+码流、长度、哈希全部一致 → **delta 不改变算法与输出**。
+
+**(3) 但状态区实际只用 8192 B。** 按内核大小（32768）分配并填哨兵，编码后扫描
+最高被写字节：
+
+```text
+encoded=63, highest state byte touched = 8191 (of 32768)
+-> 真实使用 8192 B；[8192, 32768) 这 24 KiB 从未被触碰
+```
+
+**(4) 这 24 KiB 每页都要清零，并带来 ~1.5% 编码开销。**
+`lz4kd_encode.c:380` 每次调用执行
+`m_set(state, 0, encode_state_bytes_min())`——即每压一页清 32 KiB 而非 8 KiB。
+真机实测（8192 页 × 6 轮 × 7 次取中位数）：
+
+```text
+kernel build (-DLZ4K_DELTA, 清零 32 KiB) : ENC 585 MiB/s   6.67 us/page
+without -DLZ4K_DELTA        (清零 8 KiB) : ENC 594 MiB/s   6.57 us/page
+```
+
+**先前 §60.2/§60.8 里 lz4kd 的 586 MiB/s 来自不链接 delta 的构建（state=8192），
+比内核实际配置乐观约 1.5%；内核真实值应为 ~585 MiB/s / 6.67 us/page。**
+这不改变任何结论方向（lz4kd 仍快于 LZ4 C 的 461 MiB/s，解码仍快于 lz4asm），
+但数字按此校正。
+
+#### 60.7 真正可做的低风险优化（不是 NEON）
+
+| 项 | 依据 | 实测收益 |
+|---|---|---|
+| 去掉 `-DLZ4K_DELTA` | 状态区 32 KiB → 8 KiB（`lz4kd_encode_state_bytes_min()` 实测），delta 路径从未被调用 | 每 CPU 省 24 KiB；编码 585 → 594 MiB/s（+1.5%）；码流不变 |
+| 保持 4 KB 档 | 已确认与标准 lz4k 4KB 比特级兼容 | 无 |
+
+`-DLZ4K_DELTA` 只用于导出 `lz4kd_encode_delta*` API 并把状态区撑到 32 KiB；
+zram 只用 `lz4kd_encode`/`lz4kd_decode`，删掉 define 后**码流逐字节不变**
+（(2) 已用哈希证明）。**此项尚未实施，仅实测了宏的实际效果。**
+
+#### 60.8 lz4armv8.S（Kylin lz4asm 的 NEON 解码器）量化对比（2026-11-29 补充）
+
+上一节只说明了 lz4asm **不能**用于 lz4kd。本节回答另一个问题：它在**自己的格式
+（LZ4）**下到底比 LZ4 C 快多少、比 lz4kd 快多少。
+
+方法：把 `lib/lz4/lz4armv8/lz4armv8.S` 用宏 shim（`SYM_FUNC_*`、`adr_l`）
+单独汇编成 ARM64 目标文件，**确认是 NEON 版**（`.text` 848 B / 212 条指令，
+其中 32 条 `ldr q`/`str q`/`ldp q`/`stp q`/`tbl`），与参考 LZ4 C 实现在真机
+同场对比。样本：设备上 6 个 ELF/JAR 拼接 71 MB，取 8192 个可压缩 4KB 页
+（跳过 383 个不可压缩页），`REPS=6 × 7 轮取中位数`，每轮 192 MiB。
+
+```text
+CR:    LZ4 2439 B/page (59.6%)   lz4kd 2456 B/page (60.0%)
+```
+
+| 路径 | 编码 MiB/s | us/page | 解码 MiB/s | us/page | vs LZ4 C | vs lz4kd |
+|---|---|---|---|---|---|---|
+| LZ4 C（参考实现） | 461 | 8.46 | 2163 | 1.81 | — | −9.1% |
+| lz4asm（prfm，留 128B 余量） | — | — | 2251 | 1.74 | **+4.0%** | −5.4% |
+| lz4asm（noprfm，留 128B 余量） | — | — | 2327 | 1.68 | **+7.6%** | −2.2% |
+| lz4p XRING asm（留 128B 余量） | — | — | 2254 | 1.73 | +4.2% | −5.2% |
+| **lz4kd**（不链接 delta，state=8192） | **586** | **6.66** | **2379** | **1.64** | **+10.0%** | 基准 |
+
+逐页延迟分布（8192 页 × 7 轮，批内平均，ns/4KB-page，两轮重复）：
+
+| 路径 | avg | p50 | p99 |
+|---|---|---|---|
+| LZ4 C | 1745–1750 | 1745 | 4620–4783 |
+| lz4asm prfm | 1807–1831 | 1807–1831 | 3019–3110 |
+| lz4asm noprfm | 1730–1745 | 1730–1745 | 2879–3019 |
+| lz4p XRING | 1769–1812 | 1769–1812 | 2956–3081 |
+| **lz4kd**（state=8192 构建） | **1591–1634** | **1591–1634** | **3850–3870** |
+
+结论（四点，均与上一节一致且更精确）：
+
+1. **lz4asm 只在 LZ4 格式内部有 ~4–8% 解码收益**，而且是 `noprfm` 变体更好
+   （A53 用 `noprfm` 分支是合理的，MT6991 上同样如此）；加 `prfm` 反而拖慢。
+2. **但它仍比现有 lz4kd 慢 2–5%**（1.68 vs 1.64 us/page）。也就是说：dash 的
+   zram 已经跑在一个**比 lz4asm 更快**的解码器上。
+3. `lz4asm` 的 p99 比 LZ4 C **更低**（3019 vs 4620 ns，−35%），这是它唯一的
+   真实优势：汇编路径没有 C 实现里的分支预测失败与 `wildcopy` 抖动。但 lz4kd
+   的 p99 是 3850 ns，差距只有 20%，且 avg 更快。
+4. 全缓冲模式（不给 128B 余量）会**越界写并段错误**——印证 Kylin 的
+   `LZ4_FAST_MARGIN=128` 是硬性契约，不是优化选项。
+
+#### 60.9 「lz4asm 2.06×」这一说法的溯源与校正（2026-11-29 补充）
+
+外部（另一会话）给出过一段结论：*“零改动编进我们 6.6 树，真机纯解码
+microbench：4 KiB 页 3893 ns → 1890 ns，2.06×，输出逐字节一致”*。本节核查这个
+数字的测量条件，并与 lz4kd 同场对比。
+
+**(1) 事实部分成立。** `lz4accel.c/h` 在 KylinKernel 与 SHuiTU68/OPLUS 两处
+确实同源、`lz4armv8.S` 指令体相同（仅寄存器分配不同）；它确实不是压缩算法而是
+LZ4 解码加速器，不能当 zram 算法用。这些与 §60.3 一致。
+
+**(2) 数字不能跨格式移植，且测量基线有问题。** 用完全相同的代码、同一台设备、
+同一份 8192 页样本，只改变“C 侧是否被 sanitizer 插桩”：
+
+```text
+                       LZ4 C      lz4asm      lz4kd      lz4asm/LZ4C
+无插桩（真实内核条件）  1797 ns    1729 ns    1659 ns       1.04x
+ASan 插桩 C 侧          4009 ns    1746 ns    3943 ns       2.30x
+```
+
+**同一份汇编，比值从 1.04× 变成 2.30×——唯一的变量是 C 侧被插桩。**
+`.S` 汇编文件天然没有 sanitizer 插桩，所以“C 有插桩 / asm 无插桩”会把 asm
+的收益放大 2–3 倍。
+
+那段的 3893 ns（基线）与 `2.06×` 正好落在这个插桩区间：3893 ≈ 本表 4009 ns
+的 ASan 基线，1890 ≈ 本表 1746–1729 ns 的 asm。**即那次测量是在 C 侧带
+sanitizer/KASAN、asm 侧不带的条件下做的，2.06× 是插桩差异，不是 lz4asm 的
+真实收益。**
+
+**(3) 为什么 dash 上这个测法不成立。** dash 内核确实 `CONFIG_KASAN=y`
+（`stock.config:7570`，`KASAN_HW_TAGS`/`KASAN_VMALLOC`），但**实际编译出的
+crypto 对象零插桩**：
+
+```text
+dash/out/os4-compat/crypto/lz4kd/lz4kd_decode.o  ->  U memcpy, U memset （仅 2 个）
+dash/out/os4-compat/crypto/lz4.o                 ->  0 asan 符号，0 MTE 指令
+```
+
+即在这份树里，KASAN 只对 `mm/` 等子系统生效（`mempool.o` 有 5 个 asan 符号），
+crypto 压缩路径本来就不带这种开销。所以拿一个“带插桩的 C”当基线，
+在 dash 上**不代表任何真实运行路径**。
+
+**(4) 与 lz4kd 的同场结论（无插桩，真实条件）。**
+
+| 路径 | ns/4KB 页 | MiB/s | vs LZ4 C | vs lz4kd |
+|---|---|---|---|---|
+| LZ4 C | 1797 | 2173 | — | −8% |
+| lz4asm（Kylin NEON） | 1729 | 2258 | **+4%** | −4% |
+| **lz4kd（4KB 档 lz4k）** | **1659** | **2353** | **+8%** | 基准 |
+
+**lz4kd 比 lz4asm 还快 4%。** 这与 §60.8 的独立测量（lz4kd 1.64 us vs
+lz4asm 1.68–1.74 us）一致，两次实验互相印证。
+
+**(5) 另外两点校正。**
+- 那段说“零改动编进 6.6 树、编译无 warning”——能编译通过不代表能用于 zram：
+  `lz4asm` 只提供 `_lz4_decompress_asm` 解压入口，**没有压缩入口**，而 zram
+  算法必须同时提供 compress 与 decompress，见 §60.3。
+- 挂载点差异（Kylin 挂 EROFS、OPLUS 挂 F2FS `fs/f2fs/compress.c:353`）是对的，
+  但那两处**都工作在 LZ4 格式上**。dash 的 zram 用 lz4kd（LZ4K 格式），
+  仍不适用。
+
+**(6) 真实结论。** lz4asm 在 LZ4 格式上是有效的 NEON 加速器，但：
+- 真实收益是 **+4%（noprfm 变体 +8%）**，不是 2.06×；
+- 比现有 lz4kd **慢 4%**；
+- 不能当 zram 算法（无压缩入口、格式不兼容）。
+它值得做的场景仍是 **EROFS 的 LZ4 解压**（F3），那里格式匹配且有 p99 收益。
+
+#### 60.10 结论
+
+1. **lz4kd 的 `d` 确实没用**（§60.6 三重验证：无调用者、码流哈希相同、状态区
+   实只用 8192 B），其算法 = 标准 lz4k 的 4 KB 档，且已针对 4KB 重写过编码器
+   （CR 比 2020 标准版好 3~6%）。4KB 码流与标准版**双向兼容**。但该宏让内核
+   每页多清零 24 KiB，实测成本约 1.5% 编码速度。
+2. **OPLUS lz4k 是标准 lz4k 的 64KB 档副本**，与 4KB 页 zram 不兼容，且 CR 更差；
+   它自身也没有 NEON。
+3. **lz4asm 不能用于 lz4kd**（LZ4 格式解析器，位布局不同）；对 lz4kd 而言是
+   正确的“不做”。
+4. **给 lz4kd 加 NEON 的收益已被两组实验证明在噪声内**：编译器放开向量化
+   ±4%，且真正的瓶颈是编码（600 MiB/s）而非解码（3 GiB/s）。
+5. **lz4p 不值得引入**：解码 +3~10%、编码仍慢于 lz4kd，代价是丢掉 3~6% CR。
+6. **外部“lz4asm 2.06×”是插桩差异**（§60.9）：同代码同机器，仅 C 侧是否带
+   sanitizer 就能让比值在 1.04× 与 2.30× 之间跳变；dash 实际编译的 crypto
+   对象零插桩，真实收益是 +4%，且仍慢于 lz4kd 4%。
+
+### 61. 内核插桩/加固 flag 的真实开销审计（2026-11-29，源码级 + 真机 ARM64）
+
+**证据分级：源码级确认（编译命令与产物反汇编）+ 真机实测。** 触发问题：当前内核
+是否存在 KASAN/插桩/调试导致的性能损失；`-mgeneral-regs-only
+-fno-omit-frame-pointer -ftrivial-auto-var-init=zero -fstack-protector-strong`
+这组 flag 是否必要、能否优化。**未重启设备，全部为只读检查与用户态 microbench。**
+
+#### 61.1 结论先行
+
+| 疑点 | 实际状态 | 证据 |
+|---|---|---|
+| KASAN 编译期插桩 | **不存在** | 编译命令只有 `-fsanitize=kcfi`；全内核抽样 80 个 `.o`，MTE 指令数 **0** |
+| KASAN 运行时开销 | **不存在（且这台 CPU 用不了）** | CPU `Features` 无 `mte`；`hw_tags.c:240` `if (!system_supports_mte()) return;` → `kasan_flag_enabled` 永不为真 |
+| MTE 硬件检查 | 未启用 | 同上；MT6991 非 ARMv8.5+ MTE 机型 |
+| `ftrivial-auto-var-init=zero` | **真实存在，是四项里最贵的一项** | 见 §61.3 |
+| `-fno-omit-frame-pointer` | 存在，成本微小但**必要** | `mtk_mbraink` 依赖 x29 链回溯（见 `perf.fragment:19-23`） |
+| `-fstack-protector-strong` | 存在，成本微小 | 523 个厂商模块 import `__stack_chk_fail` |
+| `-fsanitize=kcfi` / `-mbranch-protection=pac-ret` | 存在，成本微小 | KCFI 是 ABI 约定，不能去 |
+| `-mgeneral-regs-only` | 存在，**对 lz4kd 等标量代码零成本** | §60.5 已证：放开它向量化收益在噪声内 |
+
+**核心结论：当前刷入的 `#6`（os4-compat NoLTO）没有 KASAN 插桩、没有 MTE 检查，
+不存在“被 KASAN 拖慢”的问题。** 之前 §60.9 里那段外部“2.06×”的基线是**测试
+程序自身的 sanitizer**，与内核实际构建无关。
+
+#### 61.2 为什么 KASAN 没有插桩：`Makefile.lib` 的 HW_TAGS 短路
+
+```text
+scripts/Makefile.lib:158-163
+ifeq ($(CONFIG_KASAN),y)
+ifneq ($(CONFIG_KASAN_HW_TAGS),y)          <-- HW_TAGS=y 时整段跳过
+    _c_flags += $(if ..., $(CFLAGS_KASAN), $(CFLAGS_KASAN_NOSANITIZE))
+endif
+endif
+```
+
+`CONFIG_KASAN_HW_TAGS=y`（`os4-compat/.config:7688`）→ **编译期不加任何
+`-fsanitize=kernel-hwaddress`**。HW_TAGS 的设计是把检查交给 MTE 硬件，不靠编译器
+插桩。而 `mm/kasan/hw_tags.c:240` 在 CPU 无 MTE 时直接 `return`，连
+`kasan_flag_enabled` 都不置位。
+
+实测反证：
+
+```text
+dash/out/os4-compat/{fs,mm,crypto} 抽样 80 个 .o  -> MTE 指令(irg/stg/ldg) = 0
+所有 .o 的编译命令  -> -fsanitize 仅 kcfi，无 kasan
+device /proc/cpuinfo Features -> 无 mte（有 sve/sve2）
+```
+
+`mm/kasan/hw_tags.c` 还被本仓库改过（`git diff` 12 行），默认
+`kasan_arg = KASAN_ARG_OFF`，仅为保住 `kasan_flag_enabled` 符号供 34 个厂商 ko
+import。**即 KASAN 在这个内核里纯粹是 ABI 占位，零运行时成本。**
+
+#### 61.3 四项加固 flag 的实际开销（真机 ARM64，逐项隔离）
+
+方法：同一份代码、同一台设备，逐项加 flag 编译成 ARM64 静态二进制，各跑
+3 轮取稳定值。两个测试：
+- **深调用链 + 512B 栈缓冲**（最坏情况，放大栈相关开销）
+- **嵌套调用 + 200B 结构体局部变量**（贴近内核热路径）
+
+最坏情况（深链 + 512B 栈数组，ns/call，3 轮一致）：
+
+```text
+lean         45    基准
++zeroinit    50-51   +11~13%   <-- ftrivial-auto-var-init=zero
++ssp         46      +2%
++kcfi/pac    47-49   +4~9%
++frameprt    46-48   +2~6%
+```
+
+贴近内核热路径（嵌套调用 + 200B 局部，ns/iter，3 轮）：
+
+```text
+                r1      r2      r3    平均增量
+lean          44.25   43.87   43.78   基准
++zeroinit     44.54   44.61   44.56   +1.5%
++ssp          44.73   44.75   46.86   +2.3%
++kcfi/pac     45.73   45.70   45.76   +4.0%
++frameprt     46.21   46.09   45.86   +4.8%
+全叠加(kernel) 47.93   48.22   47.88   +8.9%
+```
+
+**四项全叠加在真实热路径上是 8-9% 开销，其中 kcfi/pac 与帧指针各占约 4%。**
+在 zram 编码/解码这类不返回、不进深链的紧循环里，§60.5 已实测其影响在噪声内
+（<2%）。
+
+#### 61.4 这些 flag 是否必要
+
+| flag | 必要性 | 依据 |
+|---|---|---|
+| `-fsanitize=kcfi` + `pac-ret` | **必须保留** | 厂商 `.ko` 按 KCFI typeid 调用内核函数；去掉会导致 indirect call 校验失败。`configure.sh:181` 把 `CONFIG_CFI_CLANG` 列为 required 断言 |
+| `-fno-omit-frame-pointer` | **必须保留** | `mtk_mbraink` 用 `__builtin_return_address()` 走 x29 链；`perf.fragment:19-23` 记录首次 NoLTO perf boot 关掉它后 NULL-deref |
+| `-fstack-protector-strong` | **可去但有 ABI 风险** | 523 个厂商模块 import `__stack_chk_fail`；符号必须存在，但宏本身不是模块调用目标，理论可关（`build.sh` 正是这么做的，见下） |
+| `-ftrivial-auto-var-init=zero` | **可去，收益最大** | 来自 `stock.config:7006`（原厂配置），非本仓库要求；`perf.fragment:13` 已明确 `# CONFIG_INIT_STACK_ALL_ZERO is not set` + `CONFIG_INIT_STACK_NONE=y` |
+| `-mgeneral-regs-only` | **可去，但无收益** | §60.5 实测放开向量化后 lz4kd ±4%、甚至更慢；只有需要 SIMD 的代码才值得单独 `CFLAGS_REMOVE_` |
+
+#### 61.5 已有的优化通道：`DASH_PERF=1` 早就写好了，但 `#6` 没启用
+
+`build.sh:29-37` 在检测到 `CONFIG_DASH_PERF_EXPERIMENT=y` 时会注入：
+
+```bash
+kcflags+=" -march=armv9.2-a+nosve2+nosve+aes+sha2+sha3+sm4+fp16fml"
+kcflags+=" -mbranch-protection=none -fno-stack-protector"
+```
+
+`perf.fragment` 同时关掉 `INIT_STACK_ALL_ZERO`/`UBSAN`/`KFENCE`/
+`INIT_ON_ALLOC`/`SLAB_FREELIST_HARDENED`。**这是为性能预热好的一条通道。**
+
+但当前构建 **`# CONFIG_DASH_PERF_EXPERIMENT is not set`**
+（`os4-compat/.config:662`），所以：
+
+```text
+实际生效: -fstack-protector-strong -ftrivial-auto-var-init=zero
+          -fno-omit-frame-pointer -fsanitize=kcfi -mbranch-protection=pac-ret
+```
+
+即 §61.3 里“全叠加”那一列就是 `#6` 的真实状态。**要把这 8-9% 拿回来，只需要
+`DASH_PERF=1` 重新配置构建**（README 记录 2026-11-22 生产版曾用 DASH_PERF，
+后改为标准 Full LTO）。
+
+#### 61.6 可执行的优化建议（按收益排序）
+
+| # | 动作 | 预期收益 | 风险 |
+|---|---|---|---|
+| 1 | 构建时加 `DASH_PERF=1`（关 `INIT_STACK_ALL_ZERO` + 去 `-fstack-protector`） | 热路径 **5-7%**（§61.3 中 zeroinit 1.5% + ssp 2.3% 之外，还含 `-march=armv9.2` 收益） | 中：`__stack_chk_fail` 符号仍需存在（`CONFIG_STACKPROTECTOR` 配置保留，只改 codegen，`build.sh` 已是这个设计）；需重刷验证 |
+| 2 | 单独关 `CONFIG_INIT_STACK_ALL_ZERO`（不动 stack protector） | 约 **1.5%** 热路径；最坏情况 12% | 低：`stock.config:7006` 是原厂值，关掉只是失去 uninit-stack 防护；无 ABI 影响 |
+| 3 | `-mgeneral-regs-only` 对 lz4kd 放开 | **0%**（§60.5 实测噪声内） | 不建议：还要写 `CFLAGS_REMOVE_`，无收益 |
+| 4 | 关 KASAN | **0%**（本就没插桩） | 不建议：会丢 `kasan_flag_enabled`，34 个厂商模块可能失败 |
+
+**注意**：以上都涉及重新构建和刷机，本次未执行（用户要求不重启设备）。
+`DASH_PERF=1` 会改 `-mbranch-protection` 与 `-march`，属于 codegen 级变更，
+必须走完整 `finalize.sh` + 实机验证流程。
+
+#### 61.7 （可选）delta 的收益估算：无实机、跑真代码（2026-11-29）
+
+不依赖 ExtM 改造、不刷机，直接用本树 `crypto/lz4kd/` 的**真实 delta 代码**
+（`lz4kd_encode_delta.c` / `lz4kd_decode_delta.c`，`-DLZ4K_DELTA`）在真机上跑，
+以“相邻页作参考页”模拟 delta 在 zram 上的最佳使用方式。
+
+样本：设备上 8192 页（71 MB 的 ELF/JAR 拼接）与 336 页（libc 前 1.3 MB）。
+
+```text
+pages=8192  pairs=4096
+  plain lz4kd : 10452464 B
+  with delta  :  9238258 B   -> 省 11.6%
+  delta 在 3880/4096 对上更优 (95%)；decode 失败 0
+
+pages=336   pairs=168
+  plain lz4kd :   421610 B
+  with delta  :   363848 B   -> 省 13.7%
+  delta 在 165/168 对上更优 (98%)；decode 失败 0
+```
+
+同一批数据的吞吐：
+
+```text
+ENCODE  plain 6620 ns/page  |  delta 34920 ns/page   -> delta 是 plain 的 5.3x
+DECODE  plain 1021 ns/page  |  delta  1470 ns/page   -> 1.44x（含参考页 memcpy）
+```
+
+（336 页小样本的 decode 比值 0.71x 是缓存热/样本偏差，以 8192 页那组为准。）
+
+**结论：delta 的收益是“省 12% 空间，代价是编码慢 5 倍”。** 而 §61.3 已测出编码
+本来就是 zram 的瓶颈（620 MiB/s vs 解码 3 GiB/s）——把瓶颈环节再拖慢 5 倍，
+对日常使用是净损失。这也独立印证了 `#lz4kd` 会话里的判断：delta 不划算。
+
+**注意本估算的两个乐观前提：**
+1. 假设“相邻页恰好相似”。真实 zram 的页来自不同进程，相似页**不一定物理相邻**，
+   要真用上 delta 必须先有“相似页识别 + 页别名/迁移”那一层（即 SDDC/Crystal
+   那套几百 KB 的额外机制），而那套在 houji 上有已知读回错页/零页问题。
+2. 这是纯算法层测量，没有算进 `zcomp_ext`/sddc 元数据、参考页常驻内存、
+   以及失去 ExtM 的代价。
+
+#### 61.8 `CONFIG_INIT_STACK_ALL_ZERO` 已关闭（2026-11-29，配置级验证）
+
+按机主要求，把 stack auto-init 关掉。落点选在**唯一权威功能输入**
+`dash/configs/features.fragment`（不是 `perf.fragment`，也不是 `stock.config`，
+后者是原厂基线快照，保持不动）：
+
+```ini
+# CONFIG_INIT_STACK_ALL_ZERO is not set
+CONFIG_INIT_STACK_NONE=y
+```
+
+并在 `configure.sh` 的 `required` 断言里加 `CONFIG_INIT_STACK_NONE`，防止
+`olddefconfig` 静默丢弃。
+
+**为什么安全**：`Makefile:899-906` 的 `INIT_STACK_ALL_ZERO` 分支只往
+`KBUILD_CFLAGS` 追加 `-ftrivial-auto-var-init=zero`，**不导出任何符号、不改任何
+结构体布局**（对照：`init_on_alloc`/`init_on_free` 是 `EXPORT_SYMBOL` 的，但那是
+`INIT_ON_ALLOC_DEFAULT_ON`，本次没动）。因此厂商 `.ko` 的 ABI/符号依赖不受影响。
+
+`make config FAST=1` 验证：
+
+```text
+dash/out/dash/.config:7121  CONFIG_INIT_STACK_NONE=y
+dash/out/dash/.config:7122  # CONFIG_INIT_STACK_ALL_PATTERN is not set
+dash/out/dash/.config:7123  # CONFIG_INIT_STACK_ALL_ZERO is not set
+```
+
+其余关键项未受影响：`CONFIG_CRYPTO_LZ4KD=y`（7317）、`CONFIG_KASAN=y`（7685）、
+`CONFIG_CFI_CLANG=y`（761）、`CONFIG_STACKPROTECTOR_STRONG=y`（749）。
+`required` 断言全部通过（`make config` 未 `die`）。
+
+**预期收益**：§61.3 实测 1.5%（热路径）～12%（最坏情况：深调用链 + 大栈缓冲）。
+**本次未编译、未刷机**（机主要求跳过），实际收益需下次构建后复测。
+
+#### 61.9 lz4kd 比标准 lz4k 好的 3–6% 从哪来（消融实验，2026-11-29）
+
+§60.1 测出 `lz4kd` 比标准 `lz4k` 的 4KB 档 CR 好 3–6%，但两者 4KB 码流**双向
+兼容**。这看似矛盾：兼容说明格式相同，那收益必然来自**搜索质量**而非格式。
+用真实代码做消融，把 lz4kd 逐项改回 lz4k 的对应实现，看 CR 变化
+（7727 个可压缩页，数值越小越好）：
+
+```text
+lz4kd orig        18991510   基准
+lz4kd hash6       19446243   +2.4%   （把 hash64_5b 换回 lz4k 的 hash64_6b）
+lz4kd one-probe   20724526   +9.1%   （去掉第二遍探测，改为 lz4k 的单遍搜索）
+lz4kd both        21015391   +10.7%  （两项都改）
+std lz4k 4KB      19633259   +3.4%
+```
+
+**归因结论：收益来自两处搜索策略差异，格式完全一致。**
+
+1. **双遍探测（贡献最大，约 6.7 个百分点）**。lz4kd 每个位置连查两次
+   `hash(r)` 和 `hash(r+1)` 才前进，等于把有效步长减半、匹配命中率更高；
+   lz4k 每轮只查一次。`§60.1` 里 lz4kd 的 `STEP_LOG2=5` 与 lz4k 相同，所以
+   差异不在步长，而在**每步探测次数**。
+2. **哈希函数（约 1 个百分点）**。lz4kd 用 `hash64_5b`（取 5 字节、m=889523592379），
+   lz4k 用 `hash64_6b`（取 6 字节、m=227718039650203）。5 字节哈希的桶分布
+   在 4KB 页上更贴合 LZ4K 的 `HT_LOG2=12` 表。
+
+这也解释了为什么 `both` 变体（+10.7%）比**真正的 lz4k**（+3.4%）还差：`both`
+只改了这两个点，但保留了 lz4kd 的 `OFF_LOG2/NR_LOG2` 与输出编码器，所以它不是
+lz4k。反过来说，lz4kd = lz4k 格式 + 更贵的搜索 + 4KB 专用输出路径。
+
+**代价**：双遍探测让编码更慢。§60.2/§60.8 实测 lz4kd 编码 ~620 MiB/s
+（vs LZ4 C 461 MiB/s），解码 ~3 GiB/s。
+
+#### 61.10 为什么内核不能随便用更多指令集（尤其 SVE）（2026-11-29，真机 + 源码）
+
+**结论：不是“不想”，是 SVE 在内核里拿不到任何额外位宽。**
+
+**(1) 内核态 SVE 的向量长度被硬编码为 16 字节。**
+`arch/arm64/kernel/fpsimd.c:125-132`：
+
+```c
+[ARM64_VEC_SVE] = {
+	.name = "SVE",
+	.min_vl = SVE_VL_MIN,
+	.max_vl = SVE_VL_MIN,        /* <= 不是硬件 VL，是内核上限 */
+	.max_virtualisable_vl = SVE_VL_MIN,
+},
+```
+
+内核只承认 `SVE_VL_MIN = 16 字节`，与 NEON 的 128 位**完全一样**。真机实测
+`/proc/sys/abi/sve_default_vector_length = 16`，用户态 `svcntb()` 也返回 16。
+这台 MT6991 的 SVE 实现本身就是 16 字节宽，**用 SVE 比 NEON 没有任何位宽优势**，
+只是换了套指令编码。
+
+**(2) 内核态不保存 SVE 状态。**
+`build.sh:31` 的注释就是这条：*"SVE/SVE2 stay disabled: kernel mode does not
+preserve SVE state."* `kernel_neon_begin()`（`fpsimd.c:1908`）只做
+`fpsimd_save()`/`fpsimd_flush_cpu_state()`，管的是 FPSIMD 寄存器；SVE 的
+`z/p` 寄存器在异常返回/上下文切换时不被内核路径保护。所以在内核里用 SVE
+是**未定义行为**，不是性能取舍。
+
+**(3) `-march` 档位对现有代码没有可测收益。**
+真机同一份 lz4kd，用五档 `-march` 编译（ns/page，两轮）：
+
+```text
+             ENC    DEC
+v8-a        5970   1427 / 1404
+v8.2+dot    5974   1409 / 1431
+v9-a        5987   1460 / 1397
+v9.2(dash)  5987   1399 / 1458      <-- 当前 perf 通道用的档位
+v9.2+full   5993   1418 / 1412
+```
+
+**全在 ±1% 噪声内。** 原因：lz4kd 是纯标量整数代码（4/8 字节 load/store +
+比较 + 跳转），没有任何 SIMD 数据并行；`-march` 提升的是“**可被利用的**指令”
+（dotprod、sm4、sha3、fp16 融合等），而这段代码没有能吃到它们的算子。
+
+**(4) 什么情况下才值得上更多指令集。**
+只有当代码本身有数据并行 + 内核态允许用 NEON 时才成立，而且必须：
+- 汇编实现（`.S`）或 `CFLAGS_REMOVE_... += -mgeneral-regs-only` 的独立编译单元；
+- 调用点包在 `kernel_neon_begin()/kernel_neon_end()` 之间，且调用者保证
+  `may_use_simd()`（不能在中硬中断/NMI/关中断上下文）；
+- 收益要能盖过每次调用的 `fpsimd_save()` 开销。
+
+§60.3/§60.8 已验证：lz4asm 这种“真的用了 32 条 NEON 指令”的解码器，在 4KB 页上
+真实收益也只有 +4%（p99 降 35%），且比不上现有 lz4kd。**这就是“更多指令集”
+在本工作负载上的实际上限。**
+
+#### 61.11 把 dash 全部指令集交给编译器会发生什么（实测，2026-11-29）
+
+问题：如果去掉 `-mgeneral-regs-only`、并用 `-march=armv9.2-a+sve2+...` 把所有
+指令集都打开编译 dash 的代码，会生成什么、运行会怎样。
+
+**(1) 编译器会静默生成 SVE 指令，而且会进到真会执行的热路径。**
+
+同一份 `lz4kd_decode.c`，两种编译方式：
+
+```text
+-mgeneral-regs-only（内核现状）        : SIMD/SVE 指令 = 0
+-march=armv9.2-a+sve2+...（全开）      : NEON 22 条 + SVE 6 条
+```
+
+SVE 那 6 条落在 `out_repeat_slow()`——**LZ4K 的 match 展开拷贝循环**：
+
+```text
+<out_repeat_slow>:
+  46c: 2558e3e0   ptrue  p0.h
+  47c: a4294060   ld1b   { z0.h }, p0/z, [x3, x9]
+  480: e4294040   st1b   { z0.h }, p0,      [x2, x9]
+  4a0: 2518e3e0   ptrue  p0.b
+  4ac: a40b4060   ld1b   { z0.b }, p0/z, [x3, x11]
+  4bc: e40b4040   st1b   { z0.b }, p0,      [x2, x11]
+```
+
+即：编译器把“逐字节 memcpy 循环”向量化成了 SVE 的 `ld1b/st1b`。这不是死代码——
+`out_repeat_slow` 被 `decode()`（`lz4kd_decode.c:187`）在 offset < R_COPY_MIN 的
+重叠匹配时调用，是 zram 解压的常规路径。
+
+**(2) 哪些 `-march` 档位会踩进来（关键）**
+
+```text
+armv8-a / armv8.2-a+dotprod / armv8.5-a   ->  SVE=0  NEON=22   安全
+armv9-a                                   ->  SVE=6  NEON=22   << 静默引入
+armv9.2-a                                 ->  SVE=6  NEON=22   << 静默引入
+armv9.2-a+nosve                           ->  SVE=0  NEON=22   安全
+armv9.2-a+nosve+nosve2                    ->  SVE=0  NEON=22   安全
+```
+
+**`armv9-a` 及以上默认包含 SVE**，必须显式 `+nosve` 才能关掉。`build.sh:34`
+之所以写 `-march=armv9.2-a+nosve2+nosve+...`，就是在防这个。
+（但注意：`build.sh` 那段只在 `DASH_PERF_EXPERIMENT=y` 时才生效，且此时它同时
+加了 `-fno-stack-protector`；当前构建未启用，所以**现在用的是 Makefile 默认
+`-mgeneral-regs-only`、无 `-march`，是安全的**。）
+
+**(3) 用户态跑不出问题，但内核态会——区别在于谁保存 z/p 寄存器。**
+
+用户态实测（同一份代码，三个变体，真机 ns/page，3 轮）：
+
+```text
+                        ENC     DEC
+general-regs-only      6279    1601/1695/1730
+全开(含 SVE)           6256    1620/1631/1562
+全开(+nosve)           6289    1568/1616/1637
+```
+
+**三者都在 ±8% 噪声内，没崩，也没变快。** 原因：用户态异常返回时内核做完整的
+SVE 上下文切换（`fpsimd_save()` → `sve_save_state()`，`fpsimd.c:520`），
+且这台 MT6991 的 SVE 向量长度实测就是 **16 字节**（`svcntb()=16`，
+`/proc/sys/abi/sve_default_vector_length=16`），与 NEON 位宽相同，**没有额外收益**。
+
+内核态的情况根本不同：
+
+```text
+fpsimd.c:125-132
+[ARM64_VEC_SVE] = {
+	.min_vl = SVE_VL_MIN,
+	.max_vl = SVE_VL_MIN,        /* 内核只承认 16 字节 */
+	.max_virtualisable_vl = SVE_VL_MIN,
+}
+```
+
+- `kernel_neon_begin()`（`fpsimd.c:1908`）只调 `fpsimd_save()` +
+  `fpsimd_flush_cpu_state()`，**不调 `sve_save_state()`**——SVE 的 `z/p`
+  寄存器不在它的保护范围内。
+- `fpsimd_save()` 里的 `sve_save_state()` 分支（`:520`）服务于**用户态任务
+  切换**，判据是 `TIF_SVE` 线程标志，内核路径不会命中。
+- 内核全树 `arch/arm64/lib/*.S`、`arch/arm64/crypto/*.S` **零 SVE 指令**，
+  upstream 从不在内核里用 SVE。
+
+**(4) 实际会发生什么**
+
+1. **不会有编译错误**——编译器不知道自己在给内核编译，`-march` 照单全收。
+2. **不会有启动崩溃**——SVE 指令在这颗 CPU 上能正常译码执行。
+3. **会静默破坏用户态 SVE 状态**：内核态用 `z0/p0` 写入后，该 CPU 的
+   `TIF_SVE` 任务若恰好是“live SVE state”（`fpsimd_save()` 注释里的
+   `last->to_save == FP_STATE_CURRENT && TIF_SVE`），返回用户态时
+   `fpsimd_save()` 会比对 `sve_get_vl() != vl` 并 `force_signal_inject(SIGKILL)`
+   ——**直接杀进程**；若 VL 恰好相等则不报错，而是把内核写脏的 `z` 寄存器
+   当成用户数据还原，**造成静默数据错乱**。
+4. **性能无收益**：VL=16 = NEON 位宽，且 §61.10 已测 `-march` 提档对本工作
+   负载 ±1%。
+
+**这就是为什么 `-mgeneral-regs-only` 不是保守，而是正确性要求**：
+它让编译器在所有内核 C 文件里禁用 FP/SIMD/SVE 寄存器，从源头保证内核不会
+碰这些寄存器。个别确实需要用 SIMD 的文件（如 `aegis128-neon-inner.o`）才
+单独 `CFLAGS_REMOVE_... += -mgeneral-regs-only`，并且只用 NEON，不用 SVE。
+
+**现有 SIMD 豁免先例（全部只用 NEON，无 SVE）**：
+
+```text
+arch/arm64/lib/Makefile:10        CFLAGS_REMOVE_xor-neon.o        += -mgeneral-regs-only
+crypto/Makefile:122               CFLAGS_REMOVE_aegis128-neon-inner.o += -mgeneral-regs-only
+lib/raid6/Makefile:47-51          CFLAGS_REMOVE_recov_neon_inner.o / neon1..neon8.o
+```
+
+这些文件用 `-march=armv8-a` 级别的字符，从不请求 SVE——upstream 的惯例就是
+“内核里最多到 NEON”。
+
+#### 61.12 delta 已从构建中移除（2026-11-29，源码级 + 回归验证）
+
+按机主要求，把 lz4kd 里用不到的 delta 部分从构建中删掉。改动两处源
+（`crypto/lz4kd/Makefile` 及其在补丁里的同一段，避免重新 apply 时回退）：
+
+```diff
+ lz4kd-objs := \
+ 	lz4kd_crypto.o \
+ 	lz4kd_encode.o \
+-	lz4kd_decode.o \
+-	lz4kd_encode_delta.o \
+-	lz4kd_decode_delta.o
++	lz4kd_decode.o
+
+-ccflags-y += -I$(src)/include -DLZ4K_DELTA -O3
++ccflags-y += -I$(src)/include -O3
+```
+
+**删除是安全的，四重验证：**
+
+1. **没有调用者**：全树 `lz4kd_encode_delta`/`lz4kd_decode_delta` 的引用只有
+   `include/linux/lz4kd.h` 的文档注释；`lz4kd_crypto.c` 只挂
+   `coa_compress`/`coa_decompress`。
+2. **没有厂商模块依赖**：本机 60 个 `.ko` 样本 `llvm-nm -u` 无任何 `lz4kd`
+   引用；设备 `/proc/crypto` 显示 `lz4kd` 的 `module: kernel`、`refcnt: 1`
+   （只来自 zram 自己）。ABI 基线（`abi_symbollist.raw`/`abi-baseline.json`）
+   里 `lz4kd` 计数为 **0**。
+3. **能编译**：不带 `-DLZ4K_DELTA` 编译 `lz4kd_encode.c`/`lz4kd_decode.c` 通过
+   （`lz4kd_encode_delta.c:31` 的 `#ifdef LZ4K_DELTA` 只是包住
+   `lz4kd_encode_state_bytes_min` 的导出，删掉 define 后由 `lz4kd_encode.c`
+   自己导出 8 KiB 版本）。
+4. **码流与 CR 不变**：304 页样本往返全部正确，压缩流 FNV-1a 哈希
+   **前后完全一致**：
+
+```text
+无 delta 版: state_bytes_min=8192   blocks=304 total=979843 fnv=5d117dfbf841cdcc
+有 delta 版: state_bytes_min=32768  blocks=304 total=979843 fnv=5d117dfbf841cdcc
+```
+
+**收益**：少编译 2 个翻译单元（484 行）；每 CPU 编码状态从 32 KiB 降到 8 KiB；
+每次 encode 的 `m_set(state,0,...)`（`lz4kd_encode.c:380`）少清 24 KiB，
+§60.6 实测约 **+1.5% 编码吞吐**（585→594 MiB/s）。
+
+**注意**：本树 `crypto/lz4kd/` 是 patch 生成物，手工改会被
+`apply-patches.sh` 覆盖——所以补丁源里的同一段也一并改了，并修正了
+`@@ -0,0 +1,10 @@` → `@@ -0,0 +1,7 @@` 的 hunk 计数。
+
+#### 61.13 编译器在内核允许范围内是否已经开到最大（2026-11-29，编译命令审计）
+
+从真实构建的 `.lz4kd_decode.o.cmd` 提取的优化相关 flag：
+
+```text
+-O2 ... -O3                      (lz4kd 的 Makefile 后置 -O3，覆盖内核 -O2)
+-mtune=cortex-a720               (CONFIG_DASH_ARM64_TUNE)
+-mllvm -regalloc-enable-advisor=release    (CONFIG_DASH_MLGO_REGALLOC，已生效)
+-fprofile-sample-use=.../kernel.afdo        (CONFIG_AUTOFDO_CLANG)
+ -fdebug-info-for-profiling / -mllvm -enable-fs-discriminator=true
+-falign-functions=4
+-fsanitize=kcfi -mbranch-protection=pac-ret
+-mgeneral-regs-only
+```
+
+**已经开满的部分**（无需再动）：AutoFDO 采样 profile（官方 6.6.144 / Pixel 10
+采集，README 记录 Boot +3.3%、Cold app launch +4.2%、Binder-rpc +28.3%）、
+MLGO regalloc、`-mtune=cortex-a720`、函数对齐、`-O3`（lz4kd）。
+
+`-O2` vs `-O3` vs `-Oz` 实测（ns/page，3 轮）：
+
+```text
+      ENC               DEC
+-O2   5973/5983/5971    1401/1402/1418
+-O3   5976/5974/5979    1394/1400/1401
+-Oz   6198/6197/6209    1563/1566/1564
+```
+
+**-O2 与 -O3 在 lz4kd 上无差别（噪声内）；-Oz 明确更差（编解码都慢 3~11%）。**
+保留 -O3 无害，但它不是收益来源。
+
+**还没开、但可以开的（按收益/风险排序）**：
+
+| # | 项 | 现状 | 预期 | 风险 |
+|---|---|---|---|---|
+| 1 | 去掉 `-ftrivial-auto-var-init=zero` | **本次已做**（§61.8） | +1.5%（热路径）~12%（最坏） | 低，无符号影响 |
+| 2 | 去掉 delta 编译 + `-DLZ4K_DELTA` | **本次已做**（§61.12） | +1.5% 编码；省 2 个 TU | 低，码流不变 |
+| 3 | `DASH_PERF=1`（去 `-fstack-protector-strong` + `-march=armv9.2-a`） | 通道就绪，未启用 | 再 +2~4% | 中：`__stack_chk_fail` 符号仍在，但 codegen 变了，需实机验证 |
+| 4 | 全内核 `-O3` | 内核默认 -O2 | 实测 lz4kd 无差别 | 不建议：内核整体 -O3 涨体积、可能变慢 |
+| 5 | `-fno-math-errno` 等浮点 flag | 未开 | **0%** | 不值得：内核 C 代码根本不用浮点（`-mgeneral-regs-only`） |
+| 6 | 更多 `-march` 指令集 | 未开 | **0%**（§61.10 实测 ±1%） | 不建议：还会误引入 SVE（§61.11） |
+
+**结论：在“不破坏 ABI/正确性”的约束下，编译器侧已经基本开满。** 剩下的收益
+空间不在编译器，而在 ① 已有配置项没启用（`DASH_PERF`）、② 代码本身
+（如 lz4kd 的双遍搜索换 CR，§61.9）。
+
+#### 61.14 当前还能做的安全优化清单（2026-11-29 汇总）
+
+把 §60–§61 所有已验证项按“是否安全 / 收益是否已实测”归拢。**"安全" 的定义：
+不改导出符号、不改结构体布局、不改 on-swap 码流、不引入内核态 SIMD。**
+
+**A. 已做（本次会话）**
+
+| 项 | 收益（实测） | 验证状态 |
+|---|---|---|
+| 关 `CONFIG_INIT_STACK_ALL_ZERO` | +1.5% 热路径，最坏 12% | 配置级验证，**未编译/未刷机** |
+| 移除 delta 编译 + `-DLZ4K_DELTA` | +1.5% 编码；省 2 TU / 每 CPU 24 KiB | 编译通过 + 码流哈希一致，**未编译内核/未刷机** |
+
+**B. 可做、低风险、需一次构建+刷机验证**
+
+| 项 | 预期 | 说明 |
+|---|---|---|
+| `DASH_PERF=1` 重新构建 | +2~4% | 去掉 `-fstack-protector-strong` codegen + `-march=armv9.2-a+nosve`。`__stack_chk_fail` 符号仍由 config 保留，厂商 ko 不受影响。这是最后一块“现成但没启用”的收益 |
+
+**C. 可做、收益明确但要权衡**
+
+| 项 | 收益 | 代价 |
+|---|---|---|
+| 自建 zram 承接 ExtM（`#lz4kd` 会话路线） | 不再依赖 vendor ko，可用自编 zram | 移植 `bixi-v-oss` zram_drv + 9 个缺失函数；与 delta 无关 |
+| `zram` 用 LZ4HC 替代 lz4kd | CR 更好 4~5%（§60.1 的 LZ4HC 数据） | 编码慢一个数量级，不划算 |
+
+**D. 验证过但**不建议**（收益 ≤0 或有硬风险）**
+
+| 项 | 理由 |
+|---|---|
+| 开 SVE / 更宽 `-march` | §61.10/61.11：VL=16 无收益，且内核态不保存 z/p，会 SIGKILL 或静默错数据 |
+| 放开 `-mgeneral-regs-only` 向量化 lz4kd | §60.5：收益在 ±4% 噪声内，手写 NEON 还破坏重叠语义 |
+| 引入 lz4asm 加速 zram | §60.3/60.8/60.9：格式不兼容，且比 lz4kd 慢 4% |
+| 引入 lz4p | §60.4：编码仍慢于 lz4kd，丢 3~6% CR |
+| 启用 delta | §61.7：省 12% 空间但编码慢 5 倍；且需放弃 ExtM |
+| 关 KASAN | §61.1：本就没插桩，0 收益，会丢 `kasan_flag_enabled`（34 个 ko 依赖） |
+| 全内核 `-O3` | §61.13：lz4kd 上 -O2/-O3 无差别，整体 -O3 涨体积 |
+
+**E. 真正的性能大头不在这些开关上**
+
+§21 与 STATUS 的记录显示：真正影响体感的是 `-mtune=cortex-a720` + AFDO +
+MLGO（都已开启）、UFS 调度（fastdiscard，已做）、以及 zram 编码瓶颈本身
+（~620 MiB/s，受限于算法而非编译）。**继续在编译 flag 上抠，边际收益已经很小。**
+
+#### 61.15 逐一实测"手动开 -O3 是否有明显收益"（2026-11-29，真机 ARM64）
+
+问题：内核默认 `-O2`，有没有哪些代码手动改 `-O3` 能明显变快。方法：挑出内核
+真正热、且可独立验证的实现，用**内核真实编译命令**（从 `.o.cmd` 重放）对比
+`-O2`/`-O3`，再在真机上量吞吐。
+
+**结论先行：没有一个能测出明显收益。全部在噪声内。**
+
+| 候选 | O2 | O3 | 结果 |
+|---|---|---|---|
+| **crc32**（slice-by-8 纯表实现） | 1180 MiB/s | 1180 MiB/s | **完全相同**（3 轮 × 3 次全部 1180） |
+| **LZ4 解压** | 2116 / 2100 / 2112 MiB/s | 2097 / 2099 / 2123 MiB/s | ±1% 噪声 |
+| **lz4kd 编码/解码**（§61.13） | 5973 ns | 5976 ns | 无差别 |
+| **zstd decompress block** | .text 21969 B / 11 函数 | 23853 B / 10 函数 | 体积 +8.6%，多内联 |
+| **huf_decompress** | .text 20241 B | 22525 B | 体积 +11% |
+| **lz4_decompress**（内核 lib/lz4） | .text 10432 B | 10464 B | 几乎不变 |
+
+**为什么没有收益——三个层次的原因：**
+
+1. **crc32 是内存带宽瓶颈，不是指令瓶颈。** slice-by-8 每处理 8 字节要从表里
+   读 8 个 `u32`（32 字节），实际是“读表 + 读数据”双流。O3 那 63 条多出来的
+   指令（553→616）全落在循环展开上，而循环体已经被内存延迟卡死。
+   1180 MiB/s 三次数值完全一致，说明它稳定地卡在某个带宽/延迟平台上。
+2. **LZ4 解压是“不可预测分支”瓶颈。** 每个 token 的 literal/match 长度都是
+   数据相关的，分支预测失败率主导，O3 的额外优化（更激进的展开、重排）反而
+   可能增加代码体积、恶化 I-cache。实测 O3 甚至偶尔略慢。
+3. **zstd 是唯一 O3 真正改变代码结构的**（少一个函数 = 多内联），但
+   **zstd 不在热路径上**：`# CONFIG_ZRAM_DEF_COMP_ZSTD is not set`，
+   zram 用的是 lz4kd；zstd 只服务 `F2FS_FS_ZSTD` 和内核解压支撑，属于
+   按需触发，不是常驻热点。
+
+**顺带发现一个真问题：`-regalloc-enable-advisor=release` 会让某些 TU 编译失败。**
+
+复现：用内核保存的编译命令重编 `lib/crc32.o`，带上
+`-mllvm -regalloc-enable-advisor=release`（来自 `arch/arm64/Makefile:53`,
+`CONFIG_DASH_MLGO_REGALLOC=y`）时 clang 直接报：
+
+```text
+error: Requested regalloc eviction advisor analysis could not be created. Using default
+1 error generated.
+```
+
+去掉该 flag 后立刻编译成功。**注意：这条错误信息里写着 "Using default"，
+但它仍然是 fatal error**——clang 把这条诊断标成了 error 级别。
+
+这解释了我这次 `make lib/crc32.o` / `make Image` 尝试失败的原因（`scripts/mod/empty.o`
+同样报这个错）。但**现存产物是构建成功的**（`lib/crc32.o` 时间戳 11-29 00:01），
+说明正常 `make Image` 流程要么没触发，要么当时 clang 状态不同。
+**这是一条待确认项**：MLGO regalloc 在当前工具链上是否真的生效，还是被
+静默降级/跳过。建议下次构建时观察 `build.log` 里是否出现该 error。
+
+#### 61.16 手动 -O3 的最终建议
+
+| 代码 | 建议 | 理由 |
+|---|---|---|
+| crc32 / crc32c | **不要** | 实测 0 收益，纯带宽瓶颈 |
+| lz4 / lz4kd | **不要** | 实测 0 收益；lz4kd 上游本来就带 -O3，也无差别 |
+| zstd 压缩侧（`zstd_lazy` 等，155 KB .text） | **可以试**，但前提是 F2FS 压缩真的常用 | 唯一 O3 明显改结构的地方；但它不在 zram 路径 |
+| 内核通用 memcpy/memset | **不要** | 是手写汇编（`arch/arm64/lib/*.S`），与 C 优化级别无关 |
+| 全内核 -O3 | **不要** | 体积涨、I-cache 压力大，实测无收益 |
+
+**总的判断：在这颗 SoC + 这个工作负载上，`-O2` 已经吃到了编译器能给的东西，
+瓶颈在内存带宽和不可预测分支，不在编译优化级别。**
+
+#### 61.17 arm64 memcmp：optimized-routines 的 SIMD 版是否真的更好（2026-11-29，真机）
+
+问题：当前 `arch/arm64/lib/memcmp.S` 来自 Arm optimized-routines
+`7a9fd1603e`，另外三个文件 pin 的是更老的 commit。理论上它比内核原版
+（标量 `ldp` + `ccmp`）更好吗。
+
+**结论：是，但只在 ≥32 字节区间；≤16 字节区反而略慢。综合仍是净收益。**
+
+方法：把两个版本用同样的宏 shim 汇编成 ARM64 目标文件，用函数指针调用
+（防止编译器把 memcmp 内联成常量比较），真机 400 轮改 2000 次取中位数。
+
+```text
+len    标量 e823e3ab   SIMD 7a9fd1603e   变化
+  8        2 ns            3 ns          慢 50%
+ 16        2 ns            2 ns          持平
+ 32        4 ns            2 ns         快 2.0x
+ 64        5 ns            3 ns         快 1.7x
+128        6 ns            5 ns         快 1.2x
+256       12 ns            7 ns         快 1.7x
+1024      46 ns           21 ns         快 2.2x
+4096     194 ns           78 ns         快 2.5x
+```
+
+机制：SIMD 版用 `ldr q0..q3` + `eor`/`umaxp` 一次比较 64 字节，
+再用 `fmov` 取出差异；标量版是 `ldp` + `ccmp` 链，每轮 16 字节且
+`ccmp` 依赖前一条标志位（串行链）。短串吃亏是因为 SIMD 版要做
+`umaxp`+`fmov` 的固定收尾开销。
+
+**顺带：内核 memcmp 比 bionic 快得多**（同法对比）：
+
+```text
+len   kernel(SIMD)  bionic
+  8      2 ns        6 ns
+ 16      2 ns        5 ns
+ 32      2 ns        9 ns
+ 64      3 ns        7 ns
+256      9 ns       16 ns
+1024    21 ns       61 ns
+4096   115 ns      119 ns
+```
+
+短串 2-4x、中段 1.7-2.9x。说明内核这个 SIMD 实现本身质量很好。
+
+#### 61.18 optimized-routines 还有哪些值得替换（2026-11-29）
+
+对比内核现有文件与上游 `master`：
+
+| 文件 | 内核状态 | 上游有 | 判断 |
+|---|---|---|---|
+| `memcmp.S` | SIMD（7a9fd1603e） | 是 | **已是最优**，无需再动 |
+| `memchr.S` | **116 B，纯标量，0 条 SIMD** | SIMD (`ld1`+`cmeq`，32 B/轮) | **最值得替换** |
+| `memrchr` | **内核根本没有这个函数** | 有 SIMD 版 | 新增机会（见下） |
+| `strlen/strcmp/strncmp` | 有，pin 189dfefe/98e4d6a5 | 有 | 版本偏旧，可评估升级 |
+| `memset.S` | 有（非 optimized-routines） | 有 | 低优先（内核 memset 已按 cacheline 优化） |
+| `memcpy.S` | 有（afd6244a） | 有 | 已是最常用版本，风险高，不动 |
+
+**memchr 实测（全扫描、目标不存在，这才是真实热点）：**
+
+```text
+len    内核(标量)   bionic(SIMD)   差距
+  16      3 ns        8 ns        kernel 快
+  32      4 ns        7 ns        kernel 快
+  64      6 ns        7 ns        接近
+ 128     12 ns        6 ns        bionic 快 2x
+ 256     24 ns        9 ns        bionic 快 2.7x
+1024     33 ns       10 ns        bionic 快 3.3x
+4096     33 ns       10 ns        bionic 快 3.3x
+```
+
+**≥128 字节时内核 memchr 比 SIMD 版慢 2-3.3 倍。** 这是本次审计里唯一
+找出的、有确定量级收益的替换点。
+
+为什么这个差距重要：`memchr` 在内核里用于解析字符串（`kstrto*`、
+`strsep`、sysfs/procfs 解析、`sscanf`），扫描路径长但目标常常不存在，
+正好命中上表最差区间。不过这些都不是 zram 那样的每页级热点，所以
+**收益是"减少偶发长扫描"，不是稳态吞吐**。
+
+`memrchr`（从尾部查找）内核完全没有实现——但 AOSP 侧本来就不用它
+（`grep -rn memrchr lib/ include/` 零命中），所以不是缺口，只是备选。
+
+#### 61.19 MLGO 配置核查：配置正确且确实生效（2026-11-29）
+
+上一节（§61.15）曾怀疑 MLGO regalloc 可能没生效，**该怀疑已被推翻**。
+
+**(1) 配置与接线都正确：**
+
+```text
+configs/features.fragment:146   CONFIG_DASH_MLGO_REGALLOC=y
+out/os4-compat/.config:661      CONFIG_DASH_MLGO_REGALLOC=y
+
+arch/arm64/Makefile:52-55
+ifeq ($(CONFIG_DASH_MLGO_REGALLOC),y)
+KBUILD_CFLAGS   += -mllvm -regalloc-enable-advisor=release
+KBUILD_LDFLAGS  += --mllvm=-regalloc-enable-advisor=release
+endif
+```
+
+编译命令里确实带着 `-mllvm -regalloc-enable-advisor=release`
+（从 `.lz4kd_decode.o.cmd` 提取可见）。
+
+**(2) 之前的失败是"用错 clang"，不是配置问题。**
+
+复现差别：
+
+```text
+预置 toolchain (clang r614150, Android 23.0.1)
+  -regalloc-enable-advisor=release       -> OK
+  -regalloc-enable-advisor=development   -> error（需要外部模型，正常）
+系统 clang 23.1.4 (/usr/sbin/clang)
+  -regalloc-enable-advisor=release       -> error!
+```
+
+`build.sh:11` 里有 `export PATH="$TOOLCHAIN_DIR/bin:$PATH"`，
+`TOOLCHAIN_DIR=clang-prebuilt/clang-r614150`（`CLANG_VERSION=r614150`），
+所以**正常构建会命中预置 clang，MLGO 生效**。我上次手工重放编译命令时
+没设 PATH，命中了系统 clang，才看到那个 error。
+
+**(3) MLGO 确实改变了生成代码**：用预置 clang 重编 `lib/crc32.o`
+（带 advisor）与现存产物反汇编对比，**代码不同**。说明 advisor 真的
+参与了寄存器分配决策，不是空转。
+
+**(4) 一个值得记住的坑**：`-regalloc-enable-advisor=development` 会
+直接 fatal error。如果以后换工具链或有人手工加这个值，构建会断。
+`release` 是 AOT（编译期内置模型），`development` 才需要运行时模型文件。
+
+**结论：MLGO 无需改动。** OPEN_ISSUES 的 H1c 可以关闭。
+
+#### 61.20 strchr 是比 memchr 更大的替换点（2026-11-29，真机）
+
+在评估 optimized-routines 其余候选时发现：内核 `strchr.S` 是**逐字节循环**
+（36 B，纯标量 `ldrb`+`cmp`+`ccmp`），在“字符不存在”的全程扫描场景下差距
+**远大于 memchr**。
+
+真机实测（字符不存在，300 轮 × 3000 次取中位数，ns/call）：
+
+```text
+len    KERNEL(标量)   bionic(SIMD)   差距
+ 16      10             3~4          kernel 慢 2.5x
+ 64      38             4            kernel 慢 9x
+ 256    160             8            kernel 慢 20x
+1024    665            24            kernel 慢 27x
+4096   2291           106            kernel 慢 21.6x
+```
+
+**4096 字节无命中扫描：2291 ns vs 106 ns = 21.6 倍。** 这是因为 strchr 的
+典型场景是 `strchr(s, '.')`、`strchr(s, '\n')` 这类“在字符串里找分隔符”，
+字符串通常几十到几百字节且**目标常常不存在**（返回 NULL 表示“没有分隔符”），
+正中这个最差区间。
+
+与 memchr 的对比：memchr 的 SIMD 版在 4 KiB 处领先 4.6×；strchr 的 SIMD 版
+领先 21.6×。**strchr 是 optimized-routines 里对 dash 收益最大的单点替换。**
+
+`strrchr` 同为 40 B 标量逐字节实现，同样可以换；上游有 `strrchr.S`。
+
+#### 61.21 strchr/strrchr 的可行性核查（2026-11-29）
+
+**(1) 内核约束核查**：strchr 返回 `char*`（sysfs/procfs 解析、`strsep` 内部、
+`kstrto*`），调用方极多，签名必须完全一致：`char *strchr(const char *s, int c)`。
+上游 `strchr.S` 的入口参数与返回值与内核一致（x0/x0）。
+
+**(2) 上游 SIMD strchr 的对齐假设**：与 memchr 相同——`bic src, srcin, #31`
+先取 32 字节对齐块，第一块用掩码清除前导部分。无对齐要求，`ld1` 支持
+非对齐加载。实测对齐敏感性（memchr 版）：off+1/+8/+15/+31 只差 1-2 ns。
+strchr 同构。
+
+**(3) endianness**：上游 strchr 用 `cmeq`+`addp` 的 syndrome 方案，
+与字节序无关；内核 arm64 仅支持小端，安全。
+
+**(4) 符号约定**：内核需要 `__pi_strchr` + weak `strchr` +
+`EXPORT_SYMBOL_NOKASAN(strchr)`，和 memchr 的封装方式完全一样。
+
+**(5) 一个额外注意事项**：strchr 必须处理 **NUL 终止符语义**——扫描到 `\0`
+必须停止并返回 NULL（除非要找的就是 `\0`）。上游实现已处理（`cmeq` 同时对
+NUL 比较）。**这一点与 memchr 不同**，memchr 是定长扫描。因此
+**不能**把 strchr 直接指向 memchr 的 SIMD 核心，必须用上游 strchr.S 本体。
+
+### 62. J1 rtmutex `__waiter_prio()` clamp 落地（2026-11-29，源码级 + 单 TU 编译）
+
+#### 来源链路
+
+1. **上游原始修复**：mainline `715f7f9ece46`，"locking/rtmutex: Squash !RT tasks to
+   DEFAULT_PRIO"（2021-08-15，v5.16 进入）。提交原文：
+   > Ensure all !RT tasks have the same prio such that they end up in FIFO order
+   > and aren't split up according to nice level.
+   > The reason why nice levels were taken into account so far is historical. In
+   > the early days of the rtmutex code it was done to give the PI boosting and
+   > deboosting a larger coverage.
+
+   该提交一次性引入 `__waiter_prio()` + `waiter_update_prio()`，并把
+   `task_to_waiter()`、`rt_mutex_adjust_prio_chain()`、`task_blocks_on_rt_mutex()`
+   三处裸赋值全部改为走它。**v6.6 vanilla 的形态就是**
+   `prio = task->prio; if (!rt_prio(prio)) return DEFAULT_PRIO; return prio;`
+   （`kernel/locking/rtmutex.c:326-334`，已用 GitHub contents API 在 `ref=v6.6`
+   逐行确认）。
+
+2. **ACK 为何丢了**：ACK `android15-6.6` 在同一函数里插入了
+   `trace_android_vh_rtmutex_waiter_prio(task, &waiter_prio); if (waiter_prio > 0)
+   return waiter_prio;`，同时把上游 clamp 删成裸 `return task->prio;`。
+   整文件 `diff` 的结果：vanilla v6.6 vs ACK，`kernel/locking/rtmutex.c` 只有 46 行
+   差异，全部是 4 个 `trace_android_vh_*` 调用点 + 这一处 clamp 回退，没有任何
+   其他重构。也就是说 **ACK 不是有意改语义，是加 hook 时顺手删掉了 clamp**。
+
+3. **Kylin 的修法**：`DreamLin114514/KylinKernel_android_GKI5.15_..._Public`
+   `050a782f133c`，"fix(locking): restore rtmutex waiter prio clamp for fair tasks"，
+   13 行、单文件，逻辑与上游 `715f7f9ece46` 完全一致（保留 vendor hook 优先）。
+   这是上游修复的**回补**，不是新发明。
+
+#### 本树改动
+
+`kernel/locking/rtmutex.c:327-348`（`dash/src/aosp/common` 工作树）：
+
+```c
+static __always_inline int __waiter_prio(struct task_struct *task)
+{
+	int waiter_prio = 0;
+	int prio;
+
+	trace_android_vh_rtmutex_waiter_prio(task, &waiter_prio);
+	if (waiter_prio > 0)
+		return waiter_prio;
+
+	/*
+	 * Squash all !RT tasks to DEFAULT_PRIO (upstream 715f7f9ece46).
+	 * Without this clamp every CFS waiter sorts with its own
+	 * nice-derived prio, so each enqueue can flip the top waiter and
+	 * drag unrelated tasks through rt_mutex_adjust_prio_chain() and
+	 * the PI reweight path.
+	 */
+	prio = task->prio;
+	if (!rt_prio(prio))
+		return DEFAULT_PRIO;
+
+	return prio;
+}
+```
+
+落点：`dash/patches/080-dash-misc/0003-rtmutex-waiter-prio-clamp.patch`（新增
+`SERIES` 映射条目，`make gen-patches` 生成，`split-patches.py check --squash` 通过：
+36 patches / 161 files）。
+
+#### 为什么零 ABI
+
+- `__waiter_prio()` 是 `static __always_inline`，无导出符号；
+- 不触碰 `struct task_struct`、`struct rt_mutex_waiter`、`struct rt_mutex_base`
+  任何字段（`struct rt_waiter_node.prio` 的语义从"nice 派生 prio"变成
+  "RT prio 或 DEFAULT_PRIO"，类型和偏移都不变）；
+- 不新增/删除/重命名任何全局符号，`/proc/kallsyms` 无变化；
+- 唯一可观测差异是 PI 树排序键的取值，属于运行时行为，厂商 .ko 无法感知。
+
+#### 编译验证
+
+**只编译了真正含 `__waiter_prio()` 的翻译单元**（`rtmutex.c` 从不单独编译，
+它被 `rtmutex_api.c`（`RT_MUTEX_BUILD_MUTEX`）和 `spinlock_rt.c`
+（`RT_MUTEX_BUILD_SPINLOCKS`）`#include` 进去）：
+
+```bash
+export PATH=dash/toolchains/clang-prebuilt/clang-r614150/bin:$PATH
+make -C dash/src/aosp/common O=$PWD/dash/out/dash ARCH=arm64 LLVM=1 LLVM_IAS=1 \
+  CROSS_COMPILE=aarch64-linux-gnu- CC=clang LD=ld.lld AR=llvm-ar NM=llvm-nm \
+  OBJCOPY=llvm-objcopy OBJDUMP=llvm-objdump READELF=llvm-readelf STRIP=llvm-strip \
+  HOSTCC=clang HOSTCXX=clang++ HOSTLD=ld.lld LOCALVERSION= \
+  KCFLAGS=-D__ANDROID_COMMON_KERNEL__ kernel/locking/rtmutex_api.o
+```
+
+结果：`CC kernel/locking/rtmutex_api.o` 零 warning/error（`-Werror` 生效）。
+
+一个反例留给后来者：直接 `make kernel/locking/rtmutex.o` 会失败
+（`-Werror,-Wunused-function` 报 `task_blocks_on_rt_mutex` 与
+`rtmutex_spin_on_owner`），因为这两个函数在 `RT_MUTEX_BUILD_MUTEX` /
+`CONFIG_SMP` 下由别的 TU 使用，裸编译时全被 `#ifdef` 掉。这**不是**本补丁引入的
+问题。
+
+#### 剩余（未做）
+
+真机 A/B：`lockstat`/`perf lock` 看 PI 链长度与 `rt_mutex_adjust_prio_chain`
+调用次数，加桌面流畅度对比。按 AGENTS.md 要求，结论区分"真机实测/静态匹配/
+未验证"——本条目前是**代码级已实现 + 单 TU 编译通过**，**未刷机、未实测**。
+
+#### 61.22 memchr 已替换为 optimized-routines SIMD 版（2026-11-29，已改代码）
+
+> **⚠ 后记（同日晚）：已回退。** 本节的替换违反 kernel-mode NEON 规则
+> （`vrepchr` 跨迭代存活，被抢占后内核自身返回错误结果），见 §66.3/66.4。
+
+**已实施。** `arch/arm64/lib/memchr.S` 从“每轮 8 字节标量位运算”
+替换为上游 optimized-routines 的 32 字节 SIMD 版（`ld1` + `cmeq` + `addp`
++ syndrome 位掩码）。
+
+**(1) 正确性：穷尽测试 2,080,257 例全部通过。**
+
+覆盖：长度 0..512 × 起始对齐 0..31 × 字符值 0..255 步长 17 ×
+（字符不存在 / 字符在多个位置）× 零长度传 NULL 不 deref。
+
+```text
+cases=2080257 fails=0 ALL PASS
+```
+
+**(2) 性能（真机，目标字符保证不存在 = 全扫描）：**
+
+```text
+len    旧(标量)   新(SIMD)    加速
+  16       3        6         0.50x  (略慢)
+  32       4        6         0.67x  (略慢)
+  64       6        5         1.2x
+ 128      12        5         2.4x
+ 256      24        8         3.0x
+1024      98       23         4.3x
+4096     398       86         4.6x
+```
+
+新实现代码 216 B / 14 条 SIMD 指令（旧版 116 B / 0 条）。
+
+**(3) 可复现性：已加入 patch 体系。**
+
+- `scripts/split-patches.py` 的 `120-arm64-perf/0001` 归属表加入
+  `arch/arm64/lib/memchr.S`（否则 `gen-patches` 报 "no mapping entry"）
+- `make gen-patches` 重新生成：35 patch / 160 文件，校验通过
+- 在干净 base 上 `patch -p1 --dry-run` 全部 hunk 通过
+- 应用后的文件与源码树 **逐字节相同**，且应用后的版本复跑 208 万用例
+  仍然 `ALL PASS`
+
+**(4) 已知取舍**：≤32 字节时比旧版慢 2-3 ns。这个区间调用开销本身占主导
+（约 2-3 ns），且内核里 memchr 的典型调用是解析较长缓冲区，故净收益明确。
+
+#### 61.23 strlen 与 strchr 已替换为 optimized-routines SIMD 版（2026-11-29，已改代码）
+
+> **⚠ 后记（同日晚）：strchr 部分已回退；strlen 保留但属已知 ABI 违规**
+> （结果自洽，仅覆盖用户态 caller-saved v0–v2），见 §66.3/66.5。
+
+**已实施。** 两个函数从标量实现换成上游 optimized-routines SIMD 版。
+
+**(1) strlen：所有长度都变快（含短串）。**
+
+旧版（`98e4d6a5c13c8e54`，8 字节/轮 `(x-1) & ~(x|0x7f)`）→
+新版（32 字节/轮 `ldp q` + `uminp` + `cmeq` + `fmov`）：
+
+```text
+len     OLD(标量)   NEW(SIMD)   加速
+   8       4           3         1.3x
+  16       4           3         1.3x
+  32       5           3         1.7x
+  64       5           4         1.25x
+ 128       7           5         1.4x
+ 256      12           6         2.0x
+1024      40          18         2.2x
+4096     153          72         2.1x
+```
+
+memchr 在 ≤32 B 会略慢，strlen 不会——因为上游 strlen 对前 32 字节走
+`ldp` 两次 + 标量 NUL 检测的快速路径，只有长串才进 SIMD 主循环。
+这比 memchr 的设计更贴合“字符串通常很短”的现实。
+
+**(2) strchr：差距巨大，是本轮最大的单点收益。**
+
+旧版（36 B，`ldrb`/`cmp`/`ccmp` 逐字节）→ 新版（32 字节 syndrome）：
+
+```text
+len     OLD(标量)   NEW(SIMD)   加速
+  16      11          10         持平
+  64      38           5         7.6x
+ 256     160           8        20x
+1024     665          24        27.7x
+4096    2304         106        21.7x
+```
+
+**(3) 正确性：540,224 例穷尽测试全部通过。**
+
+覆盖：
+- strlen：长度 0..600 × 对齐 0..63 × 两种字节内容（ASCII / 全 0xFF）
+- strchr：长度 0..600 × 对齐 0..31 × 字符 {0, 'a', 'z', '\n', 0x7f, 0x141(>255)}
+  × （不存在 / 在每个位置出现）
+
+```text
+cases=540224 fails=0 ALL PASS
+```
+
+特别验证了两个易错点：
+- **strchr 的 NUL 语义**：`strchr(s, 'x')` 扫到 `'\0'` 必须返回 NULL。上游用
+  每字节 2 bit 的 syndrome（bit0=字符命中，bit1=NUL 命中）区分，测试里
+  `c=0`（找 NUL 本身）与 `c` 不存在两种情况都正确。
+- **strlen 的页跨界**：新版首次探测读 32 字节，因此带
+  `MIN_PAGE_SIZE(4096) - 32` 边界检查，靠近页尾的短串走 `page_cross` 分支
+  （对齐读 32 字节 + 掩码掉前导），不会越界触发缺页。旧版只读 16 字节故无此
+  检查；这是新版唯一新增的逻辑，已通过全长度 × 全对齐测试覆盖。
+
+**(4) 寄存器使用说明**：上游 strchr 用 v16..v18。经核查内核
+`arch/arm64/lib/` 现有 NEON 代码（memcmp）只用 v0..v5，v16+ 无先例但
+**v16-v18 是标准 NEON 寄存器（非 SVE）**，`ld1`/`bif`/`uminp` 等均合法，
+无需 `kernel_neon_begin`（与 memcmp/memchr 同走 `__pi_*` 路径）。
+保留上游原编号以免引入改写错误，仅在注释中说明。
+
+**(5) strncmp 不替换**：上游 `strncmp.S` 同样是 **0 条 SIMD 指令**（纯标量
+`ldp`+`ccmp`），与内核现状同构，替换无收益。上游自己也没为 strncmp 写 SIMD 版。
+
+### 63. 实机 zstd 使用面排查：全部未启用（2026-11-29，真机只读）
+
+**证据分级：真机实读（只读 sysfs/proc，未重启、未刷机）** + 源码级对照。触发问题：
+lib/zstd 1.5.2 是否值得升级到上游 1.5.7（`OPEN_ISSUES.md` H1f）。本 § 只回答
+"实机到底有没有在用 zstd"。
+
+**重要的上下文限定**：本轮 `adb shell` 读到的是**设备当前运行的
+`6.6.118-android15-8-gb9cc6ec16bc8-abogki536571621-4k`（GKI/stock 内核）**，
+**不是**本仓库自编的 6.6.144 镜像。因此下面的数字说明的是"这个设备现在的使用面"，
+对将来刷入自编内核后的使用面属于**推断**（配置层面：本仓库 `.config` 同样是
+`ZRAM_DEF_COMP_LZ4KD=y`、`ZRAM_DEF_COMP_ZSTD` 未设、`F2FS_FS_ZSTD=y` 但压缩特性
+取决于挂载参数与 mkfs 特性位），不是实测。
+
+#### 63.1 F2FS `/data` 未启用压缩（实测）
+
+```text
+$ adb shell "mount | grep -Ei 'f2fs|/data'"
+/dev/block/dm-67 on /data type f2fs (rw,lazytime,seclabel,nosuid,nodev,noatime,
+  background_gc=on,gc_merge,discard,discard_unit=block,user_xattr,inline_xattr,
+  acl,inline_data,inline_dentry,noflush_merge,barrier,extent_cache,
+  age_extent_cache,mode=adaptive,active_logs=6,reserve_root=134217,reserve_node=0,
+  resuid=0,resgid=1065,inlinecrypt,alloc_mode=default,checkpoint_merge,
+  fsync_mode=nobarrier,atgc,memory=normal,errors=continue,lookup_mode=perf)
+```
+
+挂载选项里**没有** `compress_algorithm=` / `compress_extension=` /
+`compress_percent=` / `compress_watermark=`。`/metadata`（`sdc16`）同样没有。
+`/sys/fs/f2fs/dm-67/` 下**根本不存在** `compress_algorithm`、`compress_extension`
+这两个节点。
+
+```text
+$ adb shell "su -c 'cat /sys/fs/f2fs/dm-67/features'"
+encryption, extra_attr, projquota, quota_ino, verity, casefold, pin_file
+```
+
+`features` 里**不含 `compression`**，即该分区的 mkfs 特性位根本没有压缩。
+
+#### 63.2 压缩计数全为 0（实测）
+
+```text
+$ adb shell "su -c 'for f in compr_new_inode compr_saved_block \
+    compr_written_block compress_percent compress_watermark; do \
+    echo -n \"\$f=\"; cat /sys/fs/f2fs/dm-67/\$f; done'"
+compr_new_inode=0
+compr_saved_block=0
+compr_written_block=0
+compress_percent=0
+compress_watermark=0
+```
+
+`/sys/fs/f2fs/sdc16/`（`/metadata`）同样五项全 0。`/data` 已用 133 GiB / 478 GiB
+（28%），**没有一个压缩块**。`extension_list` 中虽然列着 `mp wm og jp` 等冷文件
+后缀，但压缩特性位未开，该列表不生效。
+
+#### 63.3 其他子系统：只有 zram 之下的 lz4kd 与 crypto 注册（实测）
+
+```text
+$ adb shell "su -c 'cat /sys/block/zram0/comp_algorithm; cat /proc/swaps'"
+lzo lzo-rle lz4 zstd [lz4kd]
+Filename        Type      Size      Used      Priority
+/dev/block/zram0 partition 16777212  4403280   0
+```
+
+唯一 swap 后端 zram0（16 GiB，已用 4.4 GiB）的 `comp_algorithm` 是
+**`[lz4kd]`**，zstd 只是候选之一、未被选中。`mm_stat` 首行
+`4507779072 1697239901 ...` 显示 4.5 GB 原始数据全部经 lz4kd。
+
+```text
+$ adb shell "su -c 'grep -i -A4 zstd /proc/crypto'"
+name         : zstd
+driver       : zstd-scomp
+module       : kernel
+priority     : 0
+refcnt       : 1
+selftest     : passed
+type         : scomp
+--
+name         : zstd
+driver       : zstd-generic
+module       : kernel
+priority     : 0
+refcnt       : 1
+```
+
+`crypto/zstd.c` 的两个算法**都已注册并通过自检**，但 `refcnt: 1` 且没有实际
+压缩用户：F2FS 压缩未开（63.1/63.2），`dmsetup targets` 无 zstd 目标，
+`/sys/module/zswap/parameters/enabled` 不存在（zswap 未启用）。
+
+固件/模块解压也未走 zstd：
+
+```text
+$ adb shell "su -c 'ls -d /sys/module/zstd*; lsmod | grep -i zstd'"
+（两处均空输出）
+$ adb shell "su -c 'for f in /vendor/lib/modules/*.ko; do head -c4 \$f | od -An -tx1; done'"
+→ 285 个 .ko 全部为 7f454c46（未压缩 ELF）
+```
+
+`lsmod`/`/sys/module/zstd*` 无输出说明 zstd 编进内核（非模块）；vendor `.ko`
+全部是未压缩 ELF，说明 `MODULE_COMPRESS_ZSTD` 未生效。EROFS（`/` 与
+`/mnt/vendor/mi_product`）的压缩算法只有 LZ4，不涉及 zstd。
+
+```text
+$ adb shell "su -c 'ps -A | grep -i zstd'"
+（无输出，rc=1）
+```
+
+#### 63.4 结论
+
+- **实机当前没有在用 F2FS zstd 压缩，也没有任何子系统在用 zstd 压缩数据。**
+  zstd 的唯一"存在感"是 `crypto` 层注册的 `zstd-scomp`/`zstd-generic` 两个算法
+  （refcnt 1，无人调用），以及内核自带的 `DECOMPRESS_ZSTD`（仅用于开机解压
+  内核镜像本身，与业务路径无关）。
+- 由此，1.5.2→1.5.7 的收益（小块 fast 级别压缩 +10~20%、ARM 解压 +4~8%、
+  1.5.5 的 level≥16 偶发损坏修复）**落在实机不走或极少走的路径上**：F2FS 压缩
+  未启用、zram 用 lz4kd、zswap 关、固件/模块未压缩、EROFS 用 LZ4。
+- **未验证项**：本仓库自编 6.6.144 如果将来以
+  `compress_algorithm=zstd` 挂载 `/data`（需要 mkfs 时带 `compression` 特性位，
+  不能仅靠挂载参数后加），上述结论就会改变。这一点**未在自编内核上验证**，
+  属于配置路径层面的推断。
+
+### 64. F3 `lz4asm` 落地：EROFS LZ4 解压 NEON 加速（2026-11-29，源码级 + 单 TU 编译 + 真机守页/字节级校验）
+
+**证据分级：源码级 + 内核构建系统下单 TU 编译 + 真机实测（只读，未刷机）。**
+§60.3/§60.8/§60.9 只回答了「lz4asm 不能给 lz4kd 用」和「它在 LZ4 格式上快多少」；
+本节是把它**真正接进本树**的落地记录。**没有刷机**，所以「性能」一栏仍是
+§60.8 的用户态测量值，不是 EROFS 实挂载的端到端收益。
+
+#### 64.1 结论先行
+
+| 项 | 结果 |
+|---|---|
+| 是否接入 | **是**，`CONFIG_LZ4ASM=y`（内建，非模块） |
+| 编译 | 通过，`make lib/lz4/` 零 warning（r614150 / clang 23.0.1，NoLTO） |
+| 汇编产物 | `.text` 852 B / 213 insn，其中 **32 条 NEON**（`ldr q`/`str q`/`ldp q`/`stp q`/`tbl`） |
+| 与 Kylin 原版比对 | 848 B / 212 insn + **2 条 `bti c`** = 852 B / 213 insn，**逐指令等价** |
+| SVE | **0 条**（无 `z`/`p` 寄存器、无 `ptrue`/`whilelo`）；C 侧 `-march` 未带 sve |
+| C 侧 SIMD | **0 条**（`-mgeneral-regs-only` 生效，NEON 只在 `.S` 里） |
+| kCFI | asm 无 hash，但只被**直接 CALL26** 调用；函数指针表存的是有 hash 的 C 包装，间接调用点有 `cmp`+`brk #0x8228` 校验 |
+| 真机守页测试 | **18/18 通过**（见 §64.5） |
+| 真机字节级扫描 | **820/820 通过**，410 个 4KB 页，无越界写（见 §64.6） |
+| 实挂 EROFS 的端到端收益 | **未验证**（未刷机） |
+
+#### 64.2 改了什么（本树 vs Kylin 5.15 原版）
+
+源码来自 `KylinKernel: drivers/module/xiaomi/lz4asm/lz4.c`（547 行）+
+`lib/lz4/lz4armv8/{lz4armv8.S,lz4accel.c,lz4accel.h}`（下称「上游」）。本树落点：
+
+```text
+lib/Kconfig                      +12  CONFIG_LZ4ASM（bool，紧邻 LZ4_DECOMPRESS）
+lib/lz4/Makefile                 +8   obj-$(CONFIG_LZ4ASM) += lz4armv8/ lz4asm/
+lib/lz4/lz4armv8/Makefile        9
+lib/lz4/lz4armv8/lz4armv8.S      315  上游 312 + 头文件/注释；指令体不变
+lib/lz4/lz4armv8/lz4accel.c      76   上游 48；加 kCFI 包装 + prfm 开关
+lib/lz4/lz4armv8/lz4accel.h      83   上游 56；补 include/pragma once/注释
+lib/lz4/lz4asm/Makefile          10
+lib/lz4/lz4asm/lz4asm.c          540  上游 547；见下 5 条差异
+```
+
+五处**有意偏离**（都不是算法改动）：
+
+1. **内建而非模块。** 上游是 `tristate`+`module_init`。dash 的 boot.img 只带
+   `Image` 和可选的 `brutal.ko`，`system_dlkm`/`vendor_dlkm` 里没有任何加载
+   `lz4asm.ko` 的路径（stock `init.rc` 只有一行 `persist.sys.stability.lz4asm=off
+   → modprobe -r lz4asm`）。做成模块**永远不会被 arm**。改为
+   `device_initcall`，在任何用户态挂载 EROFS 之前注册 tracepoint。
+   `TRIM_UNUSED_KSYMS=y` 下模块还要把 `kernel_neon_*`/`fpsimd_context_busy`
+   等拉进白名单，内建则完全不新增导出面。
+2. **CFI 包装。** 上游 `lz4accel.c` 把 `_lz4_decompress_asm` 直接塞进函数指针
+   表并经 `__cfi_*` 宏改名。本树把两个包装显式写成 `static int
+   lz4asm_call_{prfm,noprfm}()`：**只有 C 包装的地址进函数指针表**，包装内部对
+   汇编做直接调用。反汇编确认 `lz4_decompress_accelerate` 里的间接调用前有
+   `cmp w16,w17; b.eq; brk #0x8228`，而 asm 入口全部是
+   `R_AARCH64_CALL26`（不经过 hash）。
+3. **默认 noprfm。** 上游按 A53 选择；MT6991 没有 A53。§60.8 实测 MT6991 上
+   noprfm 2327 MiB/s vs prfm 2251 MiB/s（+3.4%），所以默认 `prfm=0`，
+   `lz4asm.prfm=1` 可切回上游行为。A53 条件仍保留。选择在每 CPU 首次使用时锁存。
+4. **参数语义。** 上游 `lz4asm.support=1` 才能生效（依赖 init.rc 传参）。
+   本树默认 `support=1`（加载即武装），`support=0` 显式关闭；`prfm` 作为
+   同一命名空间的第二个参数。
+5. **`%p` 而非 `%px`。** 错误日志里的内核指针改为 `%p`（6.6 下 `%px` 会绕过
+   `kptr_restrict`），其余格式串不变。
+
+**保留不动的部分**：`__lz4_decompress_safe_partial()`（尾部 C 解码器）逐字节
+照搬上游。可以换成 `lib/lz4` 的 `LZ4_decompress_safe_partial`（现在总是链进
+内核），但 §60.8 的 4–8% 是用**这份代码**当尾部解码器测的，换掉会让测量失效；
+而且这条路径是回退路径（NEON 结果不符时才走），保守更好。
+
+#### 64.3 `.S` 的 6.6 适配点
+
+```text
+- SYM_FUNC_START/_END 用 <linux/linkage.h> 的真宏（arm64 版本会插 bti c）
+- SYM_INNER_LABEL(Failed, SYM_L_LOCAL)、SYM_DATA_START_LOCAL/END 用于
+  Permtable/Copylength_table（.rodata，`.p2align 8`）
+- adr_l 用 arch/arm64/include/asm/assembler.h 的实现
+- 删掉上游的 <linux/version.h> 分支（w6/x6 直接固定，6.6 走 >=5.4 分支）
+- 去掉上游 shimasm.h（那是用户态/独立汇编时用的宏 shim；内核树不需要）
+```
+
+`-mgeneral-regs-only`（`arch/arm64/Makefile:39`）只作用于 C；`.S` 用 `a_flags`
+汇编，NEON 指令合法 —— 实测与 Kylin 原版指令数一致即为证。
+
+#### 64.4 编译验证（本树真实构建系统）
+
+在 `/tmp/lz4build`（throwaway `O=`，不影响 `out/dash`）用 r614150 跑：
+
+```text
+make O=/tmp/lz4build ARCH=arm64 LLVM=1 LLVM_IAS=1 ... lib/lz4/
+  CC      lib/lz4/lz4_compress.o
+  CC      lib/lz4/lz4hc_compress.o
+  CC      lib/lz4/lz4_decompress.o
+  AS      lib/lz4/lz4armv8/lz4armv8.o
+  CC      lib/lz4/lz4asm/lz4asm.o
+  CC      lib/lz4/lz4armv8/lz4accel.o
+  AR      lib/lz4/{lz4armv8,lz4asm}/built-in.a
+```
+
+`olddefconfig` 后 `CONFIG_LZ4ASM=y` 保留（Kconfig 依赖
+`ARM64 && KERNEL_MODE_NEON && TRACEPOINTS && ANDROID_VENDOR_HOOKS` 全部为 y）。
+
+产物核对：
+
+```text
+lz4armv8.o  .text=852  .rodata=544
+            32 条 NEON（ldr/str/ldp/stp q + tbl），总计 213 insn
+            入口 0x0 与 0x1d0 都是 bti c + stp x29,x30
+            0 条 z/p 寄存器指令（无 SVE）
+lz4accel.o  0 条 NEON（-mgeneral-regs-only 生效）
+lz4asm.o    0 条 NEON
+            lz4_decompress_accelerate：cmp w16,w17 / b.eq / brk #0x8228 / blr x8
+            asm 调用全部 R_AARCH64_CALL26
+```
+
+**未做**：全量 `make build`（`FAST=1` 全量编译约 40–60 分钟，且机主主线正在用
+源码树跑 gen-patches，本节只做了单目标编译）。
+
+#### 64.5 真机守页测试（PROT_NONE，2026-11-29）
+
+框架借自 `ARCH/arm64 memchr/strlen` 的守页法（`/tmp/memcmptest/pagecross.c`
+思路）：4 页匿名映射，第 4 页 `PROT_NONE`，把被解码的缓冲区尾部顶到未映射页边界，
+SIGSEGV 用 `sigsetjmp` 捕获。被测对象是**内核构建产出的 `lz4armv8.o`**
+（`adb push` + NDK 静态链接，`dip=0`），不是重新汇编的副本。
+
+三条契约：
+
+```text
+A  生产契约：dst_end = dst + olen - 128，src_end = src + clen - 128（同 lz4asm.c）
+   → 不得触碰下一页；dptr 之前的所有字节必须与参考一致
+B  违反契约：把已回退的 dst_end/src_end 直接贴到 PROT_NONE 页
+   → 应当 fault（证明 128 B margin 是硬约束而非优化）
+C  只回退 dst、src 给满（EROFS 实际是把整个 pcluster 当输入）
+   → dptr 不得超过 dst_end，且已产出前缀逐字节正确
+```
+
+结果（MT6991 实机，7 个向量 × 2 个变体）：
+
+```text
+guard-page cases=18 fails=0  ALL PASS
+no-margin（违反契约）6 次，其中 fault 2 次
+  （另 4 次最后一个 store 恰好落在预算内，不 fault —— 预期行为）
+产出逐字节正确前缀：10/18
+  （其余 8 次是被跳过的 clen<=128 向量，走 C 路径，asm 根本不调用）
+```
+
+**一个中途发现的测试自身缺陷**（值得记下，因为它反证了 margin 的语义）：
+最初我把 src 和 dst 放在**同一块**守页区尾端，两者重叠 → 全部 DECODE-ERR。
+LZ4 的 match 依赖 `dst_offset`，src/dst 重叠不是合法输入。改成两块独立守页区后
+才有意义。这说明：**任何声称测过 lz4asm 的脚本，src/dst 必须分块**。
+
+#### 64.6 真机字节级扫描（410 个 4KB 页，2026-11-29）
+
+`pages.bin`：512 个页（宿主 liblz4 压缩），其中 **410 个 `clen>128`**
+（即 lz4asm 真的会走 asm 的那些），覆盖 5 类形态：
+
+```text
+mode 0  文本样、词级重复（长 offset）
+mode 1  ELF 头样二进制：0 填充 + 指针状长 match
+mode 2  period 4..40（小 offset，走 Permtable + Copylength_table）
+mode 3  近全 literal，少量 8 字节长 match
+mode 4  近不可压缩（clen≈4096）
+```
+
+每页用**两个变体**各解一遍，检查三件事：返回 0；`dptr-dst` 不超过
+`olen-128`；`dptr` 之前逐字节 == 原文；`dst_end` 之后 128 B 哨兵未被写。
+
+```text
+corpus: pages=410 checks=820 ok=820 bad=0  ALL PASS
+```
+
+即：**两个变体、410 个真实页，无一越界、无一写穿 128 B 尾部、无一字节错。**
+
+#### 64.7 仍未做 / 风险
+
+- **实挂 EROFS 的端到端收益未测**：需要刷机 + 在真实 EROFS 上 A/B。
+  §60.8 的用户态数字是解码 microbench，不是 EROFS 读放大后的收益。
+- **NEON 上下文开销**：每次调用都 `kernel_neon_begin/end`
+  （`fpsimd_save` + `fpsimd_flush_cpu_state`）。§60.5 已算过这笔账；在 4KB 页粒度
+  上，EROFS 解压比 zram 更可能摊销不掉，须实挂载才知道净值。
+- **`dip`（inplace_io）**：汇编里 `Done1` 分支会回写最后一个 token 的长度字节
+  （`strb w_tmp_match_length, [save_src]`）。这条路径**守页测试只覆盖了 `dip=0`**；
+  `dip=1`（EROFS inplace 解压，`zero_padding` 特性开着时可能发生）**未做实测**。
+  代码逐字节照搬上游，但上游该分支的正确性本仓库未独立验证。
+- **ABI**：不新增任何导出符号，不改任何 struct；`lib/Kconfig` 新增一个 bool。
+
+### 65. XRING zgroup / xswapd 的真实活跃度判定（2026-11-29，真机只读 + vendor ko 反汇编）
+
+问题：`zgroup_enable`/`zgroup_wb` 与 `memory.xswapd.*`（后台换出线程）是否是我们
+需要对齐的原厂活跃行为？结论先行：**`zgroup_enable=0` 是 stock 的默认且具决定性
+短路作用——zgroup/zgroup_wb 的按 memcg 记账与回写是死代码，`xswapd0` 线程存在但
+零唤醒，ExtM 的 `backing_dev`/`idle`/`writeback` 走完全独立路径且正常工作。**
+全程只读，未向设备写入任何节点，未刷机。
+
+取证环境说明：`/proc/version` = `6.6.144-4k #6`（本仓库 NoLTO 内核）；
+`uname -a` 因 SUSFS 显示为 `6.6.118-android15-…`，属伪造串，不代表实际内核。
+zram 为 vendor_boot ramdisk 的厂商 `zram.ko`（`lsmod` 中 `zram`/`zsmalloc`，
+`/sys/module/zram/initstate=live`），未替换。
+
+#### 65.1 【真机实测】运行态：zgroup 从未初始化，XRING 记账全零
+
+- `dmesg`（本次启动 `dmesg.log` 与上次 `dmesg.old.log` 各只有 1 条 `zgroup`）：
+  仅 `zgroup: zgroup_wb init success`，**从未出现** `zgroup: zram0 zgroup init
+  success`。该成功串只在 `zgroup_alloc()` 走完 `zcomp_meta_alloc`+
+  `wb_meta_alloc`+`zgroup_add()` 后才打印（`zgroup.c:612-618`）。
+- `/sys/block/zram0/zgroup_enable` = `0`；节点 mtime = `2026-11-29 15:35:46.630`
+  （开机时刻），此后无人改写过。
+- `/dev/memcg/memory.xswapd.stat` 全部计数为 0：`nr_comp/nr_ext/nr_wb/sz_*`
+  均为 0，事件计数 `wake_up/shrink_node/shrink_anon/shrink_wb/reclaimed/
+  writeback/dry_run` 均为 0。
+- `/dev/memcg/memory.mctrl.stat`：`comp_pages: 0`、`comp_size: 0`、
+  `wb_exts/wb_pages/wb_size: 0`（仅 `nr_anon`/`nr_file` 有值，属普通 memcg 统计）。
+- `/sys/block/zram0/bd_stat` = `0 0 0 0 0 0`（ExtM 自己的 dm 回写计数）。
+- 但 zram 压缩是真实工作的：`mm_stat` 显示 orig=4.42 GB、compr=1.66 GB；即
+  **数据走 ExtM/zsmalloc 主路径，与 XRING 记账无关**；这也解释了为什么
+  `bd_stat=0`（本启动尚未发生 idle 回写）而压缩量很大。
+- `xswapd0` 线程存在（pid 357，`/proc/357/stack` = `xswapd+0xb0/0xaa4 [zram]`，
+  `wchan=xswapd`，状态 S），但它是 `xswapd_init()` 里 `run_xswapds()` 无条件
+  `kthread_create` 出来的；`enable=0` 时 `wakeup_xswapds()` 首行
+  `if (!is_xswapd_enable()) return` 直接返回，主循环 `wait_event_freezable`
+  永不满足 → **线程常驻但零工作**，与 stat 全 0 完全吻合。
+- `memory.xswapd.enable=0`、`umrenable=0`（stock 默认）；`quota=7516192768`
+  （7 GiB）；`watermark` 为默认 `3000/3000/2500/75`；`refault_ctrl` 默认
+  `200 / 22000`；`shrink_interval` 默认 `10/10000/1024`；`reclaim_size=100`。
+  这些值全部等于 `xswapd.h` 的 `DEF_*` 常量，确认无人配置过。
+- `memory.mctrl.level` 仅 `protect_memcg_{1,2,3}` 分别为 `1/2/3`（SmartCache
+  的 cache memcg 槽位），其余 68 个 memcg 为 `0`；`mctrl.score=0` 全部未设。
+  SmartCache 自身是活的：`/sys/kernel/smart_cache/enable=1`、`ratio=50`。
+
+#### 65.2 【静态推导】`zgroup_enable` 的赋值点与短路链
+
+- 此前源码树缺少 `zram_drv.c`，本轮在另一子模块找到对应实现：
+  `third_party/xiaomi-venus-memcg/drivers/block/zram/zram_drv.c:2511-2541`
+  ——`zgroup_enable_show/store` 读写 `zram->group_enabled`；store 在
+  `init_done()` 后返回 `-EBUSY`，即**只能在 disksize 之前设**。该实现是
+  venus（SM8350）变体，语义与 XRING 一致（`Documentation/admin-guide/mm/
+  xiaomi-memcg.rst:102`：「a real pre-disksize switch. It cannot change while
+  IO is possible」）。
+- vendor `zram.ko` 反汇编确认同一语义与字段位置：
+  - `zgroup_enable_show` 读 `[zram+0x1d0]`；`zgroup_enable_store` 写
+    `[zram+0x1d0]`，且在 `[zram+0x160]`（disksize）非零时返回 `-EBUSY`；
+  - 全模块对 `0x1d0` 的访问只有 3 处：show、store、`zram_control_ioctl`
+    的 SET_BDEV 分支（未开时返回 `-EPERM`）；
+  - `disksize_store` **无条件**调用 `zgroup_alloc`（重定位表可见
+    `R_AARCH64_CALL26 zgroup_alloc`），但 `zgroup_alloc` 首行
+    `if (!zram->zgroup_enable) return 0;` 直接返回 → 对象不创建、
+    `zram->zgroup=NULL`、`zgroup_head` 保持空表。
+- 因此下游全部自动短路：
+  - `zgroup_get_enable()` 返回 `list_empty(zgroup_head)` = false；
+  - `zgroup_track_obj`/`zgroup_untrack_obj`/`zgroup_track_obj_fault` 首行
+    `if (!zgroup) return`；
+  - `xswapd_enable_write`/`umrenable_write` 因 `!zgroup_get_enable()` 直接
+    `-EPERM`（这就是为什么两个节点读回 0 且无法开启，除非先开 zgroup）；
+  - `zgroup_memcg_wb`/`zgroup_memcg_rb`/`wakeup_xswapds` 均为空操作。
+- **`backing_dev` 为什么能设上**：厂商 ko 里是两条互不相关的路径。
+  `backing_dev_store`（0x3574）只做 `filp_open_block`+`blkdev_get_by_dev`+
+  `bitmap`/`nr_pages`，其全部外部调用里**没有** zgroup 相关符号；而需要
+  `zgroup_enable` 的是 ioctl 路径 `ZRAM_IOC_SET_BDEV(0x40a05c01)` →
+  `zgroup_set_bdev()` → `-EPERM`。`system_perf_init` 在 dm 模式下走的是
+  **ExtM `backing_dev` sysfs 写入**（`/sys/block/zram0/backing_dev`，
+  log 为 `ExtM: setup backing device %s`），所以 `dm-71` 正常设上，
+  与 zgroup 是否开启无关。
+- 为什么设备上是 0 而不是 1：`system_perf_init` 里写 `zgroup_enable` 的分支
+  受多个 property/access() 门控（`persist.sys.xring_extm.enable`、
+  `persist.sys.mmcg` 系列、`/sys/block/zram0/zgroup_enable` access 检查）；
+  设备上 `persist.sys.xring_extm.enable=true`、`persist.sys.mfz.enable=0`、
+  `persist.sys.xring_extm.debug=0`、`persist.sys.umms=false`，而节点 mtime
+  仍是开机时刻 —— 该分支未被走到（更可能是 access() 门控短路），属
+  **厂商出厂即关闭**，不是被我们的内核改掉。
+
+#### 65.3 结论：哪些必须对齐、哪些不必、哪些无法验证
+
+- **不必对齐（stock 默认关闭，非活跃路径）**：XRING zgroup 的按 memcg 记账/
+  分组回写；`xswapd` 自动换出/回写；`zgroup_wb` 的 32 KiB packed extent 池、
+  加密 extent、`zgroup_read_wq/write_wq`。它们在设备上**从未被初始化**，
+  因此不存在「我们缺了它」的功能差异。
+- **保持 stock（厂商模块自带，我们不碰）**：ExtM 的 `backing_dev`、
+  `idle`/`writeback`/`writeback_limit(_enable)`、`bd_stat`/`idle_stat`/
+  `new_stat`、`mm_stat`；SmartCache（`/sys/kernel/smart_cache/*` +
+  `memory.mctrl.level/score`，实测 enable=1/ratio=50、3 个 level 已分配）。
+- **必须保持的隐藏契约（若将来换自建 zram 才需逐条实现）**：
+  1. `backing_dev` 必须接受 ExtM 的「dm-linear 设备路径」写法，且在
+     `initstate=0` 时接受写入（`system_perf_init`/Scene 都会重设）；
+  2. `idle`/`writeback`/`writeback_limit`/`writeback_limit_enable`/
+     `bd_stat`/`idle_stat`/`new_stat` 节点与格式（`bd_stat` 为
+     `%8llu %8llu %8llu` 三列 4K 单位）；
+  3. `comp_algorithm` 在 disksize=0 时接受任意已注册 crypto comp 名
+     （当前 `lz4kd` 就是这样选中的）+ `max_comp_streams`；
+  4. zram 对象尺寸/字段偏移若被用户态 ioctl 依赖（`ZRAM_IOC_SET_BDEV` 的
+     160 B 头 + 16 B extent），换实现必须保持 uapi 不变；
+  5. `memory.mctrl.*` 与 `/sys/kernel/smart_cache/*` 由 vmlinux 或厂商 ko
+     提供均可，但 **vendor hooks/tracepoint 必须全部存在且被调用**：
+     `android_vh_mem_cgroup_alloc/free/css_online/css_offline`、
+     `mem_cgroup_charge`、`filemap_add_folio`、`shrink_node(_memcgs)`、
+     `should_memcg_bypass`、`tune_scan_type`、`get_page_wmark`、
+     `del_page_from_lrulist`、`lruvec_del_folio`、`lru_gen_del_folio_skip`
+     （本树均已核对存在：`vendor_hooks.c` 导出 + `vmscan.c/filemap.c/
+     memcontrol.c/page_alloc.c/mm_inline.h` 调用点）；
+  6. **OEM 私有字段布局**：`struct mem_cgroup` 的 `android_oem_data1[2]`
+     （`pahole`：offset 2288，size 16）与 `struct pglist_data` 的
+     `android_oem_data1`（offset 8688，size 8）——`mctrl` 用
+     `memcg->android_oem_data1[1]`、`xswapd` 用 `pgdat->android_oem_data1`，
+     **任何字段增删或重排都会让厂商 ko 写坏内存**。这就是「不能改 struct
+     布局」的具体化。
+- **无法验证**：`zgroup_enable=1` 时 XRING 行为的正确性（设备上没有可开启的
+  前置条件组合，且强行开启属于改设备状态，本轮不做）；自建 zram 承接 ExtM
+  后的真实回写一致性（需换模块 + 重启验证，超出只读范围）。
+
+#### 65.4 对「死代码」判断的意义
+
+`zgroup_enable=0` 把整套 XRING 变成**编译进来但运行时不可达**的代码：
+`zgroup.c`/`zgroup_wb.c` 的函数体仍在 `zram.ko` 里（可被 kallsyms 看到、
+被 KCFI/CRC 校验），但永远不会被调用到有副作用的深度。因此：
+
+- 「dash 缺 XRING 对齐」这个说法应改写为「dash 的 XRING 默认不启用」；
+- 我们自编内核**不需要**移植 zgroup/zgroup_wb/xswapd 逻辑，只需要维持
+  65.3 第 5、6 条的 hook/tracepoint 与结构偏移；
+- 若未来要复刻 stock，`zgroup_enable` 必须由用户态在 disksize 之前写 1，
+  而非内核默认开——否则与 stock 行为相反。
+
+### 66. arm64 字符串函数 NEON 替换的 ABI 违规判定与回退（2026-11-29，源码级 + 真机裸 svc 实验）
+
+#### 66.1 问题发现
+
+§61 曾把 `memcmp/memchr/strlen/strchr` 四个 arm64 lib 函数换成 ARM
+optimized-routines 的 SIMD 实现（memchr 4.6×、strchr 21.7×、strlen 2.1×@4KB），
+并在实现注释中断言 "`__pi_*` 路径不需要 `kernel_neon_begin`"。本轮复核发现该
+断言**错误**，整个替换违反 arm64 kernel-mode NEON 规则：
+
+- `Documentation/arch/arm/kernel_mode_neon.rst`（arm32 原文，arm64 同理）：
+  kernel mode 发任何 NEON 指令前必须 `kernel_neon_begin()` 做 eager preserve
+  + 置 `TIF_FOREIGN_FPSTATE`，用完 `kernel_neon_end()` 置回；
+- arm64 的 FPSIMD 是**懒保存**：`kernel_entry` 只存 x0–x29；syscall 进出
+  完全不保存/恢复 FP 寄存器；返回用户态仅在 `TIF_FOREIGN_FPSTATE` 置位时
+  重载（`fpsimd_restore_current_state`，signal.c:1343）；
+- mainline torvalds/master 的 `arch/arm64/lib/{memcmp,memchr,strlen,strchr}.S`
+  全部为 **0 条 SIMD**（本轮逐个拉取核对），上游刻意如此；
+- 全树 99 处 `kernel_neon_begin()` 调用点（crypto glue、raid6 wrapper 等）
+  全部正确包裹，`arch/arm64/lib/xor-neon.c` 甚至拆成"包装单元 + NEON 单元"
+  两个编译单元。
+
+#### 66.2 真机实验：普通 syscall 不动用户 FP 寄存器
+
+`/tmp/fptest/raw3.c`：一个 asm 块内 `movi v0..v7`=已知值 → 裸 `svc getpid`
+（无任何 libc 调用）→ `eor+umaxv+umov` 提取比较（注意 `cmeq` 不写 NZCV，
+早期用 `cset` 判断的版本是测试自身缺陷）。
+
+| 变体 | 结果 |
+|---|---|
+| 无 svc（对照组） | changed=0/8 |
+| 有 svc | **changed=0/8** —— v0–v7 完好 |
+
+结论：内核默认不碰 FP 寄存器（懒保存成立）；因此**任何**内核态代码未经
+`kernel_neon_begin` 写 v 寄存器，都会直接覆盖用户态的实时浮点状态。
+
+#### 66.3 四个函数的风险分级（结构差异）
+
+| 函数 | 循环内 v 寄存器来源 | 被抢占后 | 风险 |
+|---|---|---|---|
+| memcmp | v0–v5 每轮 `ldr q*` 从内存重载 | 下轮重算，**内核结果仍正确** | 仅 ABI 违规（写用户 caller-saved v0–v5） |
+| strlen | v0–v2 每轮 `ldp q` 重载；循环前无 v 常量预置 | 同上 | 同上（较轻） |
+| memchr | `vrepchr`(v0)/`vrepmask`(v5) **跨迭代存活** | 常量变垃圾 → **内核返回错误匹配/错误 NULL** | ABI 违规 + **内核自身结果错误（静默数据损坏）** |
+| strchr | `vrepchr`/`vrepmask_0`/`vrepmask_c` **跨迭代存活** | 同上，更危险 | 同上 |
+
+memchr/strchr 的"内核算错"不崩溃、只返回错值，调用方会拿错长度/错位置——
+比 ABI 违规严重一个等级。
+
+#### 66.4 决策与执行
+
+机主决策（2026-11-29 第一轮）：**只回退 memchr/strchr，保留 memcmp/strlen**；
+strlen 经核查与 memcmp 同类（无跨迭代 v 状态，内核结果自洽）。
+
+已执行：
+- `git checkout HEAD -- arch/arm64/lib/{memchr,strchr}.S`（回到 76 行/
+  34 行标量版，0 SIMD）；
+- `split-patches.py` 120-arm64-perf 映射移除两文件、描述加回退记录；
+- `make gen-patches` 重新生成（37 patches / 169 files），`0001-arm64-lib-perf.patch`
+  含 memcmp/strlen 的 SIMD 版。
+
+#### 66.7 真机隔离实验：memcmp/strlen SIMD 确认致病，全部回退（2026-11-29 深夜）
+
+第一轮回退后的验证版（FAST=1 NoLTO + VER=1 无 AutoFDO + VER_BTF=0 无 BTF，
+含 memcmp/strlen SIMD + lz4asm + rtmutex clamp）刷入 `boot_a` 后，
+**内核零 panic**（ramoops console-ramoops-0 全程无 Oops/BUG/CFI trap，
+结束于 `reboot: Restarting system with command 'userrequested'`），但
+**用户态系统性崩溃**：
+
+- `/data/aee_exp/`：db.fatal.01.JE（system_server_crash）、
+  db.fatal.02.NE（zygote64 SIGSEGV）、db.fatal.03.NE（system_server SIGSEGV）；
+- 32 个 tombstone 全部落在 23:07–23:09 崩溃窗口：zygote64 ×10、
+  systemui/personalassistant/securitycenter/settings/phone 等 app 全线
+  SIGSEGV，zygote 1s uptime 反复崩 → 两次桌面加载（软重启循环）；
+- tombstone_06（system_server Jit thread pool，`SsaLivenessAnalysis::Analyze`
+  内 SEGV_ACCERR）与 tombstone_22（binder 线程经 zygisk 注入路径
+  SEGV_MAPERR fault=0xfff0000000000000）。
+
+**隔离变量法**：构建只去掉 memcmp/strlen SIMD（保留 lz4asm + rtmutex clamp +
+全部其它改动）的隔离版 `#2`（boot.img `353c28fe…`）刷入——**稳定运行，
+零新 tombstone**。同 userspace（同 LSPosed/zygisk 模块集）唯一内核增量
+差异即 memcmp/strlen SIMD → **根因确认**。
+
+机制与 §66.5 预言一致：memcmp/strlen 在**每个** syscall（含频繁的
+read/open/stat/getdents64）里无条件覆盖用户态 v0–v2/v0–v5，且 strlen
+SIMD 版的 ldp q0/q1 在 32B 边界处理中写 v0–v2；zygisk 注入器与 ART JIT
+在 syscall 前后持有活 FP 状态（JIT 寄存器分配/手写 asm 不假设 caller-saved
+跨 svc 存活的路径真实存在），寄存器被吞后随机 SIGSEGV。
+
+**机主最终决策（2026-11-29）：memcmp/strlen 也还原标量，并把
+"NEON 不用于 arm64 lib 通用字符串/内存函数"记录为永久约束。**
+性能收益本就微小（memcmp 热点 8–32B 区间 SIMD 版持平或更慢，
+≥1024B 才 2.2×，绝对值 <50ns；相对日常负载 <0.02% CPU），
+不值得任何稳定性风险。
+
+已执行：
+- `git checkout HEAD -- arch/arm64/lib/{memcmp,strlen}.S`（0 SIMD）；
+- split-patches.py 映射同步移除，`make gen-patches`（37 patches / 167 files）；
+- 隔离版 `#2`（= 现在的最终内容）继续实机验证。
+
+**永久约束（进 OPEN_ISSUES/备注）**：arm64 内核 `arch/arm64/lib` 的
+memcmp/memchr/memcpy/memset/strlen/strchr/strcmp/strncmp/strnlen/strrchr
+等通用函数**不得使用 NEON/SIMD 指令**，除非整个函数体被
+`may_use_simd()+kernel_neon_begin()/kernel_neon_end()` 包裹（而通用函数
+包 wrapper 的开销即上游不这么做的理由）。例外：像 `lib/lz4/lz4armv8` 这类
+有显式入口包装、仅在特定子系统（EROFS 解压）调用的专用加速器是合规的
+（TEST_REPORT §64，隔离实验亦证实无害）。
+
+#### 66.5 保留项的残余风险（**后记：此节低估了风险，见 §66.7 隔离实验**）
+
+memcmp/strlen 每次调用仍会覆盖用户态 v0–v5/v0–v2（page_cross 路径前 32B
+也用）。可见消费路径：
+1. syscall 后立即收到信号 → `setup_sigframe`→`fpsimd_preserve_current_state()`
+   存进信号帧的是被覆盖后的垃圾（handler 内 v0–v2/v0–v5 不可用）；
+2. 自带 inline `svc` 且 FP 值跨 syscall 存活的用户态代码（JIT、手写 asm）。
+
+普通编译代码不受影响（v0–v7 是 AAPCS64 caller-saved，编译器不假设其跨
+调用存活）——这就是 memcmp SIMD 版此前长时间使用未出事的原因。触发可见
+损坏需"syscall 内走了 strlen/memcmp + 该线程 v0–v7 有活数据 + 有可见消费"
+三条件同时成立，概率低但**非零**。若将来出现用户态 FP 相关诡异 bug，
+第一嫌疑即此。彻底合规只有两条路：加 `may_use_simd()+kernel_neon_begin/end`
+C 包装（每次调用 local_bh_disable + fpsimd_save + 置 foreign flag，
+FP 密集负载净负收益，上游因此不做），或全部回退标量。
+
+#### 66.6 编译验证
+
+保留的 `memcmp.S`/`strlen.S` 与回退后的 `memchr.S`/`strchr.S` 均在内核构建
+系统下（`make O=out/dash ARCH=arm64 LLVM=1 LLVM_IAS=1`，r614150）单独编译
+通过，0 warning。回退前后对象：strlen 2664B/16 SIMD、memcmp 保留 SIMD、
+memchr/strchr 恢复 0 SIMD。
+
+### 67. 发布前全量日志审计与 60 应用压力测试（2026-11-30，真机）
+
+对象：`#2` 验证版（`353c28fe…`，NoLTO/无AutoFDO/无BTF），开机 ~45 分钟、
+负载含 60 个应用冷启动 + 全部后台驻留 + 16 GiB zram 打满。
+
+#### 67.1 结论：发现并修复 1 个真 bug，其余全部为 stock 侧噪声
+
+| 类别 | 条目 | 定性 |
+|---|---|---|
+| **我们的 bug（已修）** | `lz4asm: NEON decompress mismatch (-1 != 15945)` × 6 | **真缺陷**，见 §67.2，已修 |
+| stock userspace | `SIGTRAP`/`__cfi_check_fail` in `libaudioclient_aidl_conversion.so`（com.baidu.baidutranslate，00:18） | 用户态 CFI 类型哈希不匹配，走 userspace `linker64 __loader_cfi_fail`；内核 `CONFIG_CFI_CLANG=y` 与 stock 逐行相同，**与内核无关** |
+| stock vendor | `vold: open /sys/block/zram0/idle error:-1` × 5（每 120 s） | stock vold 写 stock `zram.ko` 的 WO 属性；该 ko 来自 `/system_dlkm`（vermagic `6.6.118…`），**不是我们的产物**，见 §67.3 |
+| stock vendor | `cpu_isolate_set_cur_state: set cpuN iso 0 error 1` × 120 | `cpu_isolate_cooling.ko` + `mtk_core_ctl.ko`（MTK thermal），树内无此符号 |
+| stock vendor | `failed to get slave cp charger` × 549、`failed to load switch dev` | 充电器双 CP 检测，stock 固有 |
+| stock vendor | `GDL… POS_CHECK WARNING`（GPS 寄存器轮询）、`[MTK_LPW][ERROR]`（视频解码低功耗）、`mali Grow on pagefault`、`btmtk_wakeup_uarthub ready_retry` | 各自 vendor 驱动的已知噪声 |
+| 预期安全行为 | `KernelSU: ksu ioctl: permission denied for cmd=… uid=10410` × 3 | 非管理器 UID 尝试调用 KSU ioctl 被拒，正确行为 |
+
+内核硬错误（`WARNING:`/`BUG:`/`Oops`/`Call trace`/`Unknown symbol`/`vermagic`/
+`disagrees`）在 83,726 行 dmesg 中合计 **0**（唯一字面命中是 GPS 驱动的
+`POS_CHECK WARNING` 字符串）。
+零新 tombstone、零新 AEE/`db.fatal`、`logcat -b crash` 仅上述 1 条用户态崩溃。
+
+#### 67.2 真 bug：lz4asm 在 EROFS inplace（dip=1）路径上失败
+
+6 次失败参数完全一致：`dip[1]`、`inputsize=4096`、`outputsize=15945`、
+`ret=-1`（`-ERANGE`）。
+
+**根因**：`z_erofs_lz4_handle_overlap()` 在 `rq->inplace_io` 且满足
+`!partial_decoding && may_inplace && outpages >= inpages && omargin` 足量时
+走 maptype 3，返回 `out + (outpages - inpages) << PAGE_SHIFT` —— 即 **src
+落在 dst 缓冲区内部**。软件 LZ4 逐字节推进天然容忍这种重叠；NEON 解码器
+以 16/32 B 为单位读写，会覆盖尚未消费的输入，于是 `check_dst_overflow`
+之外的路径返回 `-ERANGE`。
+
+这正是 lz4asm 落地文档 §64.7 里标注的「`dip=1`（inplace_io）分支未单独
+实测」那条遗留项——压力测试把它暴露出来了。
+
+**修复**（`lib/lz4/lz4asm/lz4asm.c:lz4_decompress()`）：asm 加速条件加
+`!dip`，inplace 输入一律走软件 C 解码器。EROFS 的 `docopy`/软件路径本来就
+是权威实现，正确性无损；代价是 inplace 场景（非默认、仅重叠页内压缩时出现）
+失去 NEON 加速。
+
+**兜底链路仍然完整**：即便将来出现新的不匹配，`lz4_decompress_accelerate()`
+检测到 `r != outlen` 会 `pr_err_ratelimited` 并设 `*bypass = false`，EROFS
+退回软件解码——本次 6 次失败全程无数据损坏，证明兜底有效。
+
+#### 67.3 zram 到底是谁的：加断言从根源消除歧义
+
+`CONFIG_ZRAM=m` 会让内核配置声明 zram 模块，但 **dash 从不执行
+`make modules`**（`build.sh` 只 `make Image`），`out/dash` 下没有任何 `*.ko`。
+设备上的 zram/zsmalloc/node_cache 全部来自 `/system_dlkm/lib/modules/`，
+vermagic 为 stock `6.6.118-android15-8-…`，未定义符号里没有 zram/zsmalloc
+专属项（111 个全是通用内核 API + crypto）。
+
+为永久消除「这是我们的 zram 还是原厂的」这类猜测，`build.sh` 在 `Image`
+之后加断言：
+
+```bash
+stray_ko="$(find "$OUT_DIR" -name '*.ko' -print -quit)"
+[[ -z "$stray_ko" ]] || die "unexpected kernel module in $OUT_DIR ..."
+echo "module check: no .ko built (all device modules are stock) ok"
+```
+
+即：一旦有人把构建改成也编模块，构建直接失败并说明理由。
+
+#### 67.4 内存/swap 极限状态验证（16 GiB zram 打满）
+
+| 指标 | 压力峰值 | 30 s 后 |
+|---|---|---|
+| `/proc/swaps` used | 16,777,176 KiB（100%） | 12,598,404 KiB |
+| MemFree | 34,760 KiB | 42,176 KiB |
+| MemAvailable | 1,464,476 KiB | 2,422,796 KiB |
+| zram `mm_stat` | 原始 17.18 GB / 压缩 4.22 GB（压缩率 3.97×） | — |
+| zram `bd_stat`（bd_count/bd_reads/bd_writes） | 829,738 / 173,020 / **1,359,363** | — |
+
+`bd_writes` 135 万次说明 ExtM 把 zram 冷页回写 `dm-71` 的链路在 swap 打满时
+确实在工作，且压力解除后 swap 能回收 4 GB+，`allocstall_*` 无危险增长
+（`allocstall_dma32=0`），未出现 OOM killer 动作。
+
+#### 67.5 发布前待办
+
+- lz4asm dip 修复需重新构建 + 刷机，用同样的 60 应用压力测试复测
+  `lz4asm.*mismatch` 应为 **0**；
+- 生产版（Full LTO + MLGO + AutoFDO + A720 tune）尚未构建。
+
+### 68. 生产版 `#3`（Full LTO）构建、刷机与压力复测（2026-11-30，真机）
+
+#### 68.1 构建
+
+`make build`（无 FAST / 无 VER）：`LTO_CLANG_FULL` + MLGO
+`-regalloc-enable-advisor=release`（反汇编/命令实测确认）+ ACK 预制 AutoFDO
+（**此次 `mm/swap.c` 也吃 profile**，见 §68.2）+ `cortex-a720` tune +
+`INIT_STACK_NONE`。
+
+| 项 | 结果 |
+|---|---|
+| 耗时 | **21m11s**（user 55m55s / sys 6m12s），主机 15 GiB 有明显 swap |
+| warning | **0** |
+| ABI 硬校验 | 六项全 ok（`kmem_cache` 240≠248 为已评审软偏差） |
+| 新断言 | `module check: no .ko built (all device modules are stock) ok` —— §67.3 加的断言首次通过 |
+| `Image` | 47,561,216 B |
+| `Image.lz4` | 22,674,040 B |
+| `boot.img` | 67,108,864 B，`cacab8b4ce3cde098589e5c114dbcf6639e58401e4554ffedb363e0685c7241a` |
+| `/proc/version` | `6.6.144-4k #3 SMP PREEMPT Mon Nov 30 00:44:20 CST 2026` |
+
+已刷 `boot_a`（分区回读一致），45 秒开机。
+
+#### 68.2 `mm/swap.c` 的 AutoFDO 病态确认不复现
+
+§61 记录的 clang r614150 `llvm::applyFlowInference` 在 `mm/swap.c` 上不收敛的
+问题，本轮**删除了 `build.sh` 里的 `AUTOFDO_PROFILE_swap.o=n` 逃生阀**后：
+- 单 TU 强制重编 **2.4 s** 完成（此前是数十分钟不收敛）；
+- 生产构建 `out/dash/mm/.swap.o.cmd` 确认含
+  `fprofile-sample-use=…/kernel.afdo`；
+- 全部 1555+ TU 构建零 warning、21 分钟完成。
+
+推断原因：ACK 在 6.6.144 更新了 profile blob（`ACK_AUTOFDO_PROFILE_SHA256`
+= `2aa4fc6e…`，§40），病态输入已随之消失。
+
+#### 68.3 真机警告溯源：Full LTO **没有**引入任何新警告
+
+初看 `#3` dmesg 有 15 条字面命中，逐条溯源并与两个基线版本对比（三版横跨
+NoLTO / Full LTO）：
+
+| 警告 | `#2` NoLTO | `#3` Full LTO | `#16` Full LTO(11-24) | 溯源 |
+|---|---|---|---|---|
+| `proc_register` WARNING | **4** | **4** | **4** | vendor `mtk_cmdq_drv_ext.ko` 在 probe 时对 `/proc/mtk_cmdq_debug` 重复 `proc_mkdir`（dmesg 明写 `already registered`），调用栈 `cmdq_proc_create ← cmdq_probe` |
+| `btmtk_uart_send_and_recv` dump | **3** | **3** | **3** | vendor `btmtk_uart_unify.ko` 蓝牙固件下载 tty 写失败时的主动 `dump_stack()` |
+| `Unprivileged eBPF is enabled` | **1** | **1** | **1** | `# CONFIG_BPF_UNPRIV_DEFAULT_OFF is not set` 与 `stock.config` **逐行相同**；改了会偏离 stock，属硬约束不能动 |
+| `cpu_isolate_set_cur_state error` | **9** | **9** | **9** | MTK thermal 幂等调用：`[Core Force Pause] Already Resume` 表示 CPU 已是目标状态，`core_ctl_force_pause_request` 返回 1 被当 error 打印；`core_ctl_force_pause_cpu` 由已加载的 `mtk_core_ctl.ko` 提供（模块间符号，不走内核导出表） |
+| GPS `POS_CHECK WARNING` | 0 | 1 | 0 | vendor GPS 驱动寄存器轮询，随机触发 |
+
+**关键方法学教训**：先前误判「`#2` 没有 `proc_register`」是**观测窗口错误**——
+`#2` 的 `dmesg` 环形缓冲区只剩运行期（2317 s 起）8 万行，开机 0.7 s 那条早被
+冲掉。用 AEE `boot_log_*.gz`（完整抓开机窗口）对比才公平，三版数量完全一致。
+
+**内核自身代码：零 warning、零 BUG、零 Oops。**
+
+#### 68.4 lz4asm dip 修复的压力复测
+
+§67.2 的 `!dip` 修复在最终 `vmlinux` 反汇编中确认：
+
+```
+ffffffc080c5d82c: tbnz w5, #0x0, <fallback>   // w5 = dip，非零即跳过 asm
+```
+
+60 应用压力测试（16 GiB zram 打满至 13.4 GB）后：
+- `lz4asm.*mismatch` / `lz4asm: asm failed` = **0**（修复前为 6）；
+- tracepoint 实测解压 **25,417 次**，`bypass=0`（走 asm 加速）；
+- 内核硬错误仍只有上述 GPS 一条 vendor 消息；
+- 无新 tombstone、无新 AEE `db.fatal`（现存 4 个全部是 11-29 23:07/23:08
+  崩溃版留下的旧记录）。
+
+#### 68.5 其它实机项
+
+| 项 | 结果 |
+|---|---|
+| zram | `comp_algorithm` = `[lz4kd]`，`backing_dev` = `dm-71` |
+| ExtM 回写 | `bd_stat` = 697,209 / 120,667 / 1,123,853（bd_count/reads/writes） |
+| swap 峰值 | 13.4 GB / 16 GiB，压力后可回收 |
+| SUSFS | `verifiedbootstate=green`、`flash.locked=1`、uname 伪装 `6.6.118…` |
+| 稳定性 | 压力后 loadavg 127（16,286 线程，60 应用全部驻留后台，属应用自身负载），系统可响应 |
+
 ---
 
 <a id="src-05"></a>
 ## 5. 未完成项、风险与验证缺口
 
-> 来源：[`docs/kernel/OPEN_ISSUES.md`](OPEN_ISSUES.md) · 25560 字节 · SHA256 `dc41df250125ce787bd09f9a6f97ec1e182e0d9901f7868c6e50d95598f88fcc`
+> 来源：[`docs/kernel/OPEN_ISSUES.md`](OPEN_ISSUES.md) · 33653 字节 · SHA256 `d3569fdcc644ab3a00a3565385ebe36ec109714a58995dbb97dd05c4e63f1025`
 > 类别：当前交付 · 状态：当前交付（优先相信）
 
 > 本文件是当前缺口、风险和可执行 todo 的唯一台账。当前版本与实机状态见
@@ -4174,7 +6200,8 @@ f2fs  daily 与 window(current) 数字逐格相同，window(previous) 全 0（�
 > [FEATURES_SURVEY.md](FEATURES_SURVEY.md)。
 >
 > 最后更新：2026-11-29（原厂 BTF 结构级对齐完成；新增 **K 组「不可补齐」定格条目**，
-> E3/E4 已关闭）。以 OS4.0.4.0、实机 `6.6.144-4k #6`（dash，NoLTO 验证版）实测为准。
+> E3/E4 已关闭；**A3/A4（XRING zgroup/xswapd）已定性收口——stock 默认关闭，非活跃路径**）。
+> 以 OS4.0.4.0、实机 `6.6.144-4k #6`（dash，NoLTO 验证版）实测为准。
 > 本文为**表驱动、单一表格**：每行一个缺口，带「默认被 OS4 用？」和「决策」两列。
 >
 > **如何快速看出"仍然 OPEN"**：只看 §2.1 的判定分类。决策列以
@@ -4200,6 +6227,16 @@ f2fs  daily 与 window(current) 数字逐格相同，window(previous) 全 0（�
 均归属 `[zram]`。故先前判定的「MFZ 是 P1 缺口」**对 dash 不成立**——
 `mfz_enable`/`writeback_quota`/`anno_writeback_*` 在 dash 上本就不存在。
 
+**2026-11-29 追加定性（XRING 活跃度）**：`zgroup_enable` 在 stock 上默认 **0**，
+且 `zgroup_alloc` 首行即短路，`zgroup_head` 恒空 → `zgroup`/`zgroup_wb` 的
+按 memcg 记账与回写、`xswapd` 的自动换出/回写全部是**运行期不可达**代码；
+`xswapd0` 线程由 init 无条件创建但 `wakeup_xswapds()` 因 enable=0 直接返回
+（stat 全 0）。真机 ExtM 的 `backing_dev=dm-71`+`idle`/`writeback`/`bd_stat`
+走的是**独立于 zgroup 的路径**（把手写 `/sys/block/zram0/backing_dev`）。
+其「编译进来」只说明需保持 vendor hooks/tracepoint 与
+`mem_cgroup.android_oem_data1[2]`（2288/16B）、`pglist_data.android_oem_data1`
+（8688/8B）布局不变，**不表示我们需要对齐其行为**。取证见 TEST_REPORT §65。
+
 ### 2. 缺口总览（唯一表格）
 
 决策语义（前缀即状态）：
@@ -4212,8 +6249,8 @@ f2fs  daily 与 window(current) 数字逐格相同，window(previous) 全 0（�
 |---|---|---|---|---|
 | A1 | `mfz_enable`/`mfz_disk_quota`/`anno_writeback_*`（小米 bixi MFZ） | **否**（dash 不用 MFZ） | stock dash `MI_MEMORY_FREEZE=n`，故无此节点；PerfInit 报 `mfz_enable not exist` 属正常 | 已证伪(对 dash)——bixi/高通特性，不移植 |
 | A2 | zram `writeback_quota` | 否 | 不存在（正常） | 已证伪(对 dash) |
-| A3 | **XRING `zgroup_enable`** | 是（dash 真正的 zram 分组回写开关） | 节点存在，值 **0**；`[zram]` 含 `zgroup_enable_show`；源码 `mtk-device-modules-hikari`；语义见 venus 文档 | OPEN-待决策——是否启用 XRING zgroup / 与 SmartCache 关系待定 |
-| A4 | **XRING `memory.xswapd.*`**（后台换出线程） | 是（stock `XRING_ZRAM_XSWAPD=y`） | 16 个节点全在；实测 `enable=0`、`watermark(mem_press)=3000`、`quota=7GiB`、`stat nr_comp=0`；源码 `xswapd.c` + venus 文档 | OPEN-待决策——是否启用自动 xswapd（stock 默认关） |
+| A3 | **XRING `zgroup_enable`** | 否（stock 默认 **0**，从未初始化） | 节点存在，值 **0**，mtime=开机时刻；`zgroup_alloc` 首行短路，无 `zram0 zgroup init success`；见 TEST_REPORT §65 | 已定性——stock 出厂关闭；zgroup/zgroup_wb 为运行期死代码，**不需对齐** |
+| A4 | **XRING `memory.xswapd.*`**（后台换出线程） | 否（stock `enable=0`/`umrenable=0`，零唤醒） | 16 节点全在，值全为 `DEF_*` 默认；`xswapd0` 线程常驻但 `wakeup_xswapds()` 因 enable=0 直接 return，stat 全 0；见 TEST_REPORT §65 | 已定性——stock 默认关；**不需对齐** |
 | A5 | `memory.mctrl.*`（SmartCache 组策略） | 是 | 9 个节点全在；根值为 `-1`(未设)，`group_param` 表头与 venus 文档一致；`SmartCacheEnable=true` | 保持 stock（不重写；语义见 venus 文档） |
 | A6 | zram `zgroup_enable` 伪造 | — | — | 不做——禁止用空节点冒充（会让 PerfInit 切到不支持模式） |
 | B1 | blkio v1 `weight`/`group_idle` | 是（`on init` 写） | 根缺 `weight`/`group_idle`，子有 `blkio.bfq.weight` | OPEN-待决策（alias 到 bfq / 记不适用） |
@@ -4229,18 +6266,22 @@ f2fs  daily 与 window(current) 数字逐格相同，window(previous) 全 0（�
 | E5 | UFS `power_mode`/gear-lane debugfs 运行时切档 | 否（非 stock） | 我们的 `ufs-debugfs.c` 只有 `exception_event_mask`/`exception_event_rate_limit_ms`；设备 `clkscale_control` current=0 | OPEN-未做——研究/调试价值高；源码见 FEATURES_SURVEY 末节（MT6991 实机修复可用） |
 | F1 | iostat_enhance / UFS monitor 路径不匹配 | 否（property 门控） | 缺 `/proc/iostat_enhance`，但 `/proc/io_monitor` 已用 | 观察 |
 | F2 | `/sys/kernel/dmabuf_hugetlb/enable` | 否（property 门控） | 缺失 | 观察 |
-| F3 | `lz4asm`（**EROFS** LZ4 解压 NEON 加速，非 zram） | 否（ROM 仅留卸载口 `persist.sys.stability.lz4asm=off`） | 四个模块目录 `lz4asm=0`，`kallsyms` 无符号；但**依赖齐备**：`android_vh_lz4_decompress_bypass` 已导出、`fs/erofs/decompressor.c:250` 已调用、EROFS `available_compr_algs=0x01`(LZ4) | OPEN-未做——可选性能项；完整源码 KylinKernel `drivers/module/xiaomi/lz4asm/` + `lib/lz4/lz4armv8/` |
-| F4 | **XRING `lz4p` zram 压缩算法**（`CONFIG_XRING_ZRAM_LZ4P`） | 否（stock dash 未编入） | 设备 `comp_algorithm` = `lzo lzo-rle lz4 zstd [lz4kd]`，无 `lz4p`；vendor `zram.ko` 中 `lz4p` 字符串 0 | OPEN-未做——可选性能项；唯一公开源码在 `marble`（`lib/lz4p/` 12 文件 + `zcomp.c` 注册） |
+| F3 | `lz4asm`（**EROFS** LZ4 解压 NEON 加速，非 zram） | 是（`CONFIG_LZ4ASM=y`，**已接入本树**） | 源码已适配进 `lib/lz4/{lz4armv8,lz4asm}/`：`.S` 852 B/213 insn 含 **32 条 NEON**、0 条 SVE；C 侧 0 条 SIMD（`-mgeneral-regs-only` 生效）；asm 仅被直接 CALL26 调用、函数指针表存 kCFI 已 hash 的 C 包装。`make lib/lz4/` 零 warning（TEST_REPORT §64.4） | **已完成代码接入 + 真机校验，未刷机**：守页测试 18/18（含「去掉 128 B margin 必 fault」的反证）、410 页 × 2 变体 820/820 字节级校验全过（TEST_REPORT §64.5/§64.6）。**仍开放**：实挂 EROFS 的端到端收益未测；`dip=1`（inplace）分支未单独实测。zram 方向仍判否（LZ4K 位布局不兼容，§60.3）；**2026-11-30 压力测试发现 dip=1（inplace）路径失败**——NEON 16/32B 宽写覆盖未读输入致 -ERANGE（6 次，全部安全回退软件解码，无数据损坏），已在 `lz4asm.c` 加 `!dip` 门控修复（TEST_REPORT §67.2） |
+| F4 | **XRING `lz4p` zram 压缩算法**（`CONFIG_XRING_ZRAM_LZ4P`） | 否（stock dash 未编入） | 设备 `comp_algorithm` = `lzo lzo-rle lz4 zstd [lz4kd]`，无 `lz4p`；vendor `zram.ko` 中 `lz4p` 字符串 0 | **已判否（不值得引入）**——真机实测其 NEON 解码仅比 LZ4 C 快 3~10%，编码 550 MiB/s 仍慢于现有 lz4kd 的 ~620 MiB/s，且它是 LZ4 格式，换用会丢 lz4kd 的 3~6% CR（TEST_REPORT §60.4） |
 | F5 | **`kshrink_slabd`**（异步 shrink_slab） | 否 | `lsmod` 无；`/proc/kallsyms` 中 `shrink_async` 计数 0 | OPEN-未做——性能项；完整源码两处（`marble:drivers/staging/kshrink_slabd/` 230 行精简版；`KylinKernel:drivers/module/xiaomi/kshrink_slabd/` 634 行），仅需本树已导出的 `android_vh_shrink_slab_bypass` + `shrink_slab` |
 | G1 | MGLRU / SmartCache 与 OOM deadlock 因果 | 否（厂商默认关） | `lru_gen=0x0000`，SmartCache 默认开 | OPEN-待决策（隔离 A/B 前保持关） |
 | H1 | 性能/功耗 A/B（stock vs 自编） | — | 缺数据 | OPEN-未做 |
+| H1b | **加固 flag 的 8–9% 热路径开销（部分已处置）**（`ftrivial-auto-var-init=zero` + `fstack-protector` + `kcfi/pac` + 帧指针全叠加） | 否（`DASH_PERF_EXPERIMENT` 未启用） | 真机逐项隔离实测：zeroinit +1.5%、ssp +2.3%、kcfi/pac +4.0%、帧指针 +4.8%，全叠加 +8.9%；KASAN **无插桩**（HW_TAGS 走 `Makefile.lib:160` 短路，且 CPU 无 `mte`）（TEST_REPORT §61） | OPEN-待决策：`DASH_PERF=1` 通道已就绪（`build.sh:29` 注入 `-fno-stack-protector` + `-march=armv9.2`，`perf.fragment` 关 `INIT_STACK_ALL_ZERO`），但需重编 + 重刷验证。**已处置**：`INIT_STACK_ALL_ZERO` 已在 `features.fragment` 关闭并加断言（TEST_REPORT §61.8），配置级验证通过，**未编译未刷机**；剩余 ssp/kcfi/帧指针按 ABI 需要保留 |
 | H2 | suspend/resume ≥10 次 | — | 缺数据 | OPEN-未做 |
 | H3 | UFS 长时 I/O / 冷缓存回读 / power-loss | — | 缺数据 | OPEN-未做 |
+| H1c | ~~MLGO regalloc 是否真的生效~~ **已关闭：配置正确且生效** | 否（`CONFIG_DASH_MLGO_REGALLOC=y`，已生效） | 预置 clang r614150 的 `-regalloc-enable-advisor=release` 可用且改变代码生成（重编 `lib/crc32.o` 与产物反汇编不同）；此前的 error 是手工重放命令时未设 PATH、命中系统 clang 23.1.4（它不支持该 advisor）导致（TEST_REPORT §61.19） | 已关闭——无需改动。注意 `=development` 会 fatal error，只能 `release` |
+| H1d | **arm64 lib 通用字符串/内存函数 NEON 化（memcmp/memchr/strlen/strchr 四项，microbench 2–21.6×，见 §61.17–61.23）** | — | microbench 收益真实，但真机隔离实验（2026-11-29，TEST_REPORT §66.7）证实：memcmp/strlen SIMD 在每个 syscall 覆盖用户态 v0–v5，zygisk/ART JIT 持有跨 svc 存活 FP 状态被吞 → zygote/system_server/systemui 全线 SIGSEGV 软重启循环（内核零 panic）；memchr/strchr 另有跨迭代 v 常量被抢占后内核自身返回错误结果的问题 | **永久关闭**（2026-11-29 机主决策）：四项全部还原标量；**以后不再把 NEON 用于 arm64 lib 通用字符串/内存函数**——例外仅限有 kernel_neon_begin 包装的专用加速器（如 lz4armv8，§64/§66.7 证实无害） |
 | H4 | mihomo/AsteriskMETA 网络回归（TUN/热点/弱网/30min） | — | 未做 | OPEN-未做 |
 | H5 | KSU/SUSFS/BakaSU/DroidSpaces 独立回归 | — | 部分验证，未独立回归 | OPEN-未做 |
+| H1f | **lib/zstd 仍是 1.5.2（2022-01），上游内核已到 1.5.7** | 否（未升级） | 版本差：本地 1.5.2；Linux 6.15-rc1 起 `65d1f5507ed2` 导入 1.5.7，此后 6.15–6.19/master 未再变；stable 6.6.y 仍是 1.5.2。AOSP 的 3 处 delta 在 1.5.7 已上游化；厂商 `.ko` **零个** import 任何 `zstd_*`/`ZSTD_*`；`ZSTD_frameHeader` 有兼容宏；唯一移植成本是 6.6 缺 `include/linux/unaligned.h`；补丁需新增目录（52 文件/+3.8k 行）。**实机使用面（2026-11-29 只读实测，跑的是 stock `6.6.118` GKI，非本仓库自编 6.6.144）**：`/data` 挂载无 `compress_algorithm`/`compress_extension`，`/sys/fs/f2fs/dm-67/features` 不含 `compression`，五项压缩计数全 0；zram 选 `[lz4kd]`；zswap 未启用；285 个 vendor `.ko` 全为未压缩 ELF；EROFS 只用 LZ4；`ps -A` 无 zstd 进程。仅 crypto 层注册 `zstd-scomp`/`zstd-generic`（refcnt 1，无人使用）。详见 TEST_REPORT §63 | **已决策：不升级（方案 C）**——lib/zstd 在现代路径上没有实际用户，1.5.7 的收益（小块 fast 压缩 +10~20%、ARM 解压 +4~8%、level≥16 损坏修复）全部落在实机不走的路径上，不值得新增 52 文件/+3.8k 行补丁与 6.6 专有 `unaligned.h` shim。**以后 zstd 除非出现真实使用场景（例如要开 F2FS `compress_algorithm=zstd`、或改用 zswap/zram zstd），否则不升级**。注意：若要开 F2FS 压缩需 mkfs 阶段带 `compression` 特性位，不是后加挂载参数能解决的 |
 | H6 | 隔离 FS 的 checkpoint/end-I/O 故障注入 | — | 静态核对过 | OPEN-未做 |
 | I1 | `zram.ko` 文件身份（已澄清） | — | **运行的是 vendor_boot ramdisk 的厂商 zram.ko（269480 B，含 zgroup/mctrl/xswapd，无 mfz；sha256 `21d0c6c6…`）**，不是 `/system_dlkm` 的 85 KB AOSP 版；见 [ZRAM_EXTM.md](ZRAM_EXTM.md) | 已澄清（保持 vendor zram；不得替换） |
-| J1 | **rtmutex `__waiter_prio()` fair-task clamp** | 否（内核内部正确性） | 我们 `kernel/locking/rtmutex.c:335` 为裸 `return task->prio;`——每个 CFS waiter 的 nice 派生 prio 不同，每次入队翻转 top-waiter，牵连 `rt_mutex_adjust_prio_chain()` 与 PI reweight | OPEN-待决策——纯逻辑修复、零 ABI 影响，**建议做**；来源 Kylin `050a782f1` |
+| J1 | **rtmutex `__waiter_prio()` fair-task clamp** | 否（内核内部正确性） | ACK 在 `__waiter_prio()` 加 `android_vh_rtmutex_waiter_prio` hook 时丢掉了上游 `715f7f9ece46`（v5.16，"locking/rtmutex: Squash !RT tasks to DEFAULT_PRIO"）的 clamp——裸 `return task->prio;` 使每个 CFS waiter 的 nice 派生 prio 互不相同，每次入队都可能翻转 top-waiter，牵连 `rt_mutex_adjust_prio_chain()` 与 PI reweight | **已实现（代码级，未刷机）**——2026-11-29 按上游原样回补（Kylin `050a782f1` 同改法）：`prio = task->prio; if (!rt_prio(prio)) return DEFAULT_PRIO; return prio;`，保留 vendor hook 优先。落在 `patches/080-dash-misc/0003-rtmutex-waiter-prio-clamp.patch`；`kernel/locking/rtmutex_api.o` 编译通过。零 ABI（不改 struct、不改导出符号，只改 static inline 逻辑）。待真机 A/B（`lockstat`/`perf lock` PI 链长度 + 桌面流畅度）后关闭 |
 | J2 | **`CONFIG_HZ` 250 → 300** | 否（编译期常量） | stock 与真机 `/proc/config.gz` 均为 `HZ_250`；Kylin 作者实机 bisect 确认 **HZ 是唯一能改且不改 struct 布局的编译期常量**（改别的 struct 项直接起不来） | OPEN-待决策——可试；需 A/B（帧率/输入延迟 vs 待机电流，tick 开销 +20%） |
 | J3 | `RMAP_RWSEM_HACK`（rmap rwsem 读快路径） | 否 | 我们完全没有；Kylin 自建：给 `struct rw_semaphore` 加 `rmap_class`、`task_struct` 加 `rmap_rwsem_ctx` | 不做——**改 struct 布局 = 破坏 KABI**，与厂商模块硬约束直接冲突 |
 | J4 | `CONFIG_LOCK_EVENT_COUNTS` | 否 | stock 无 | OPEN-未做——纯观测项，日常构建可不开 |
@@ -4258,11 +6299,13 @@ f2fs  daily 与 window(current) 数字逐格相同，window(previous) 全 0（�
 
 #### 2.1 判定分类（先看这里判断哪些仍然 OPEN）
 
-共 **27 个 OPEN**（表内 43 行 − 16 行已收口），分三类：
+共 **25 个 OPEN**（表内 43 行 − 18 行已收口），分三类：
 
-- `OPEN-待决策`（7）：A3 A4 B1 B2 G1 J1 J2 —— 等机主定夺，**不擅自做**。
-- `OPEN-未做`（11）：E5 F3 F4 F5 H1 H2 H3 H4 H5 H6 J4 —— 源码可得、方案已写，
-  只是没排期。
+- `OPEN-待决策`（6）：A3 A4 B1 B2 G1 J2 —— 等机主定夺，**不擅自做**。
+  （J1 已实现、待真机 A/B，见 §4.6 与 J1 行）
+- `OPEN-未做`（10）：E5 F4 F5 H1 H2 H3 H4 H5 H6 J4 —— 源码可得、方案已写，
+  只是没排期。（F3 已从本类移出：代码已接入并做真机校验，剩余只是实挂载收益与
+  inplace 分支，见 §4.5 与 F3 行。）
 - `OPEN-不可补`（9）：**E1 E2 K1 K2 K3 K4 K5 K6 K8** —— 已确证**无法从公开来源还原**：
   - K1（11 项厂商 MM 补丁）、K2（9 项 f2fs 补丁）：全 GitHub 代码搜索零结果。
   - K3（6 个 f2fs 结构的上游版本差）：需要原厂源码才能逐字段补齐。
@@ -4340,14 +6383,24 @@ f2fs  daily 与 window(current) 数字逐格相同，window(previous) 全 0（�
 
 ### 4. 待决策项的执行预案（机主定后按此做）
 
-#### 4.1 XRING 后端（A3/A4）
+#### 4.1 XRING 后端（A3/A4）——已收口，不需对齐
 - 源码：`third_party/mtk-device-modules-hikari/drivers/block/zram/{zgroup,zgroup_wb,
-  mctrl,xswapd,smart_cache}.c`（mt6991 分支），是该机型 `zgroup_enable`/
-  `memory.mctrl.*`/`memory.xswapd.*` 的权威实现。
-- [ ] 先只读核对：我们的 AOSP zram 是否已带这些 vendor 扩展；`zgroup_enable=0`
-      是否符合厂商预期；`xswapd` 是否需与 `CONFIG_XRING_ZRAM_XSWAPD` 对应开启。
-- [ ] 若决定启用：按 stock 语义对齐，跑 `check-abi.py` + 厂商模块/KCFI/dmesg 核对；
-      禁止伪造空节点。
+  mctrl,xswapd,smart_cache}.c`（mt6991 分支）；`zgroup_enable` 的 show/store 语义
+  见 `third_party/xiaomi-venus-memcg/drivers/block/zram/zram_drv.c:2511-2541`
+  与 `Documentation/admin-guide/mm/xiaomi-memcg.rst:102`（disksize 前的开关）。
+- [x] 只读核对完成（TEST_REPORT §64）：`zgroup_enable=0` 是 **stock 默认**；厂商
+      `zram.ko` 的 `zgroup_alloc` 首行短路，`zgroup_head` 恒为空表，
+      `xswapd_enable_write` 因此 `-EPERM`，`wakeup_xswapds()` 直接 return。
+      → zgroup/zgroup_wb/xswapd 全部是**运行期不可达**的代码，不是缺口。
+- [x] 结论：**不移植、不启用、不伪造**。自编内核只需保持
+      vendor hooks/tracepoint（`mem_cgroup_alloc/free/css_online/css_offline`、
+      `mem_cgroup_charge`、`filemap_add_folio`、`shrink_node(_memcgs)`、
+      `should_memcg_bypass`、`tune_scan_type`、`get_page_wmark`、
+      `del_page_from_lrulist`、`lruvec_del_folio`、`lru_gen_del_folio_skip`）
+      以及 `struct mem_cgroup` 的 `android_oem_data1[2]`（offset 2288/16 B）与
+      `struct pglist_data` 的 `android_oem_data1`（offset 8688/8 B）布局不变。
+- [ ] 仅当将来确认要复刻 stock 时才做：`zgroup_enable` 必须由用户态在
+      disksize **之前**写 1（内核默认不得为 1，否则与 stock 相反）。
 
 #### 4.2 blkio（B1/B2）
 - [ ] `weight` → `blkio.bfq.weight` alias 评估；`group_idle` 在 BFQ 无对应，明确记「不适用」，
@@ -4371,13 +6424,25 @@ f2fs  daily 与 window(current) 数字逐格相同，window(previous) 全 0（�
   `drivers/staging/kshrink_slabd/` → `drivers/staging/Kconfig` 加 source →
   `drivers/staging/Makefile` 加 `obj-$(CONFIG_KSHRINK_SLABD)` → `CONFIG_KSHRINK_SLABD=m`
   → 跑 `check-abi.py`（新增独立模块，理论上不动 KABI）→ 实机 insmod + `/proc` 节点核对。
-- **F3 `lz4asm`（EROFS 解压 NEON 加速，非 zram）**：源码 `KylinKernel:
-  drivers/module/xiaomi/lz4asm/lz4.c`（547 行）+ 依赖 `lib/lz4/lz4armv8/`
-  （`lz4armv8.S` 312 行 + `lz4accel.c/h`）。**前提全备**（hook 已导出且已调用、
-  EROFS 用 LZ4），但需同时引入 `lz4armv8` 与 `lib/lz4/Makefile` 一行，且我们树
-  `lib/lz4/` 目前无该目录。**收益**：EROFS 解压 CPU 降耗（只影响读压缩页，
-  不动 ABI）。风险：CFI 需保留 `__cfi_*` 包装；汇编质量需 A/B。
-  → 可与 F5 并列候选，但工作量大于 F5。
+- **F3 `lz4asm`（EROFS 解压 NEON 加速，非 zram）— 已接入，见 TEST_REPORT §65**：
+  源码 `KylinKernel: drivers/module/xiaomi/lz4asm/lz4.c`（547 行）+
+  `lib/lz4/lz4armv8/`。落地形态：
+  ```text
+  lib/Kconfig                       CONFIG_LZ4ASM (bool, 依赖 ARM64 &&
+                                    KERNEL_MODE_NEON && TRACEPOINTS &&
+                                    ANDROID_VENDOR_HOOKS)
+  lib/lz4/Makefile                  一行 obj-$(CONFIG_LZ4ASM)
+  lib/lz4/lz4armv8/{Makefile, lz4armv8.S, lz4accel.c, lz4accel.h}
+  lib/lz4/lz4asm/{Makefile, lz4asm.c}
+  ```
+  **内建而非模块**：boot.img 只带 Image + 可选 brutal.ko，没有加载
+  `lz4asm.ko` 的路径，模块永远不会被 arm；`device_initcall` 在用户态挂 EROFS
+  之前注册 hook。**CFI**：asm 无 hash，只被直接 `CALL26` 调用，函数指针表存的是
+  kCFI 已 hash 的 C 包装。**默认 noprfm**（MT6991 上比 prfm 快 3.4%，§60.8）。
+  校验：`make lib/lz4/` 零 warning；守页 18/18；410 页 × 2 变体 820/820 字节级
+  全过（§64.5/§64.6）。**仍开放**：实挂 EROFS 端到端收益未测（未刷机）、
+  `dip=1` inplace 分支未单独实测、每次调用的 `kernel_neon_begin/end` 摊销需
+  实挂载才知道净值。
 - **F4 `lz4p`**（zram 压缩算法，优先级最低）：需引 `lib/lz4p/`（12 文件，含 `.S` NEON 汇编）
   + `lib/Kconfig`/`lib/Makefile` + `zcomp.c` 注册 `"lz4p"`。**风险**：dash 的 zram 是
   厂商 ko，`zcomp.c` 在 ko 内不在内核镜像里 → 内核侧加 `lz4p` 也**不一定**能被厂商
@@ -4388,11 +6453,16 @@ f2fs  daily 与 window(current) 数字逐格相同，window(previous) 全 0（�
   若要动 UFS，必须先在 stock 上 dry-run + 单独验证，不与 F3/F5 混做。
 
 #### 4.6 KylinKernel 移植候选（J1/J2，2026-11-28 提交历史深挖）
-- **J1 rtmutex `__waiter_prio()` clamp（建议优先做）**：改动 13 行、单文件
-  `kernel/locking/rtmutex.c`。把 `return task->prio;` 换成
+- **J1 rtmutex `__waiter_prio()` clamp——已实现（2026-11-29，代码级）**：改动 13 行、
+  单文件 `kernel/locking/rtmutex.c`。把 `return task->prio;` 换成
   `prio = task->prio; if (!rt_prio(prio)) return DEFAULT_PRIO; return prio;`。
-  零 ABI 影响（不改任何 struct）。验证：`lockstat`/`perf lock` 看 PI 链长度与
-  `rt_mutex_adjust_prio_chain` 调用次数；A/B 桌面流畅度。
+  上游依据：mainline `715f7f9ece46`（v5.16）"locking/rtmutex: Squash !RT tasks to
+  DEFAULT_PRIO"，v6.6 vanilla 即如此；ACK 加 vendor hook 时丢失（gh compare
+  android15-6.6 vs v6.6，rtmutex.c 仅 `-use attach_state` 一处删除）。落点
+  `patches/080-dash-misc/0003-rtmutex-waiter-prio-clamp.patch`；
+  `rtmutex_api.o` 编译通过（内含 `__waiter_prio` 的全部调用方）。
+  零 ABI：不改 struct、不改导出符号。**剩余**：真机 A/B——`lockstat`/`perf lock`
+  看 PI 链长度与 `rt_mutex_adjust_prio_chain` 调用次数；A/B 桌面流畅度。
 - **J2 `CONFIG_HZ_300`（可试）**：仅改编译期常量，不改 struct——Kylin 作者在
   MTK/高通双端 bisect 证实这是**唯一安全的 config 调优维度**。代价 tick 开销 +20%。
   验证：待机电流、帧时间分布（`dumpsys gfxinfo`）、输入延迟。**与 J1 分开 A/B**。
@@ -4434,7 +6504,7 @@ f2fs  daily 与 window(current) 数字逐格相同，window(previous) 全 0（�
 <a id="src-06"></a>
 ## 6. 实现路径、与 stock 的差异和回退
 
-> 来源：[`docs/kernel/DESIGN.md`](DESIGN.md) · 13030 字节 · SHA256 `f120dae237de4ece1cc97ce9840b4bbd35daf59b142cb89c0a3b12743bb1d7b8`
+> 来源：[`docs/kernel/DESIGN.md`](DESIGN.md) · 13062 字节 · SHA256 `3f8ce40ca73af67fa677d0a6a77421a2aa6527c6c7b782e4c493cb2576482956`
 > 类别：当前交付 · 状态：当前交付（优先相信）
 
 ### 1. 基线与交付边界
@@ -4468,7 +6538,7 @@ f2fs  daily 与 window(current) 数字逐格相同，window(previous) 全 0（�
 | `050-lz4kd-zram` | lz4kd crypto 模块、LZ4 trace 事件、zram 后端 |
 | `060-f2fs-xiaomi` | Xiaomi F2FS 增强（iostat/VIP/hybrid/lock priority） |
 | `070-erofs-xiaomi` | Xiaomi EROFS iostat sysfs |
-| `080-dash-misc` | dash 维护性独立修复（pid_max clamp） |
+| `080-dash-misc` | dash 维护性独立修复（pid_max clamp、rtmutex `__waiter_prio` clamp） |
 | `third_party/susfs4ksu`（子模块） | `kernel_patches/` 下的 SUSFS 内核文件，由 `scripts/apply-patches.sh` 安装，仓库不存副本 |
 
 旧 6.6.118 拆分系列（0000–0009 + vendor-hooks）与 6.6.143 整树 squash

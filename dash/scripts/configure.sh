@@ -139,6 +139,17 @@ else
 		-d CONFIG_LTO_NONE
 fi
 
+# VER_BTF=0（验证构建用）：关掉 BTF 与压缩调试信息。pahole 的 BTF 生成是
+# 全量构建里单线程的固定开销，验证版不需要；vendor .ko 兼容走 genksyms
+# CRC（源码级），与 BTF 无关。生产构建不带此变量，BTF 保持开启。
+if [[ "${VER_BTF:-1}" == "0" ]]; then
+	"$AOSP_DIR/scripts/config" --file "$CONFIG" \
+		-d CONFIG_DEBUG_INFO_BTF \
+		-d CONFIG_DEBUG_INFO_BTF_MODULES \
+		-d CONFIG_DEBUG_INFO_COMPRESSED_ZSTD \
+		-e CONFIG_DEBUG_INFO_REDUCED
+fi
+
 "${MAKE[@]}" olddefconfig
 
 required=(
@@ -168,6 +179,16 @@ required=(
 	CONFIG_SECURITY_LANDLOCK CONFIG_HUGETLBFS CONFIG_VXLAN CONFIG_VHOST_NET
 	CONFIG_ZRAM_DEF_COMP_LZ4KD
 	CONFIG_BBG CONFIG_AUTOFDO_CLANG CONFIG_DASH_MLGO_REGALLOC CONFIG_DASH_ARM64_TUNE_A720
+	# Stack auto-init off (2026-11-29): stock.config defaults to
+	# INIT_STACK_ALL_ZERO, which costs 1.5% on hot paths / up to 12% worst
+	# case (TEST_REPORT §61.3) and exports no symbol.  Asserted here so the
+	# fragment cannot be silently dropped by olddefconfig.
+	CONFIG_INIT_STACK_NONE
+	# EROFS LZ4 NEON bypass (F3 / lz4asm, TEST_REPORT §64).  Olddefconfig
+	# silently drops it if any of ARM64 / KERNEL_MODE_NEON / TRACEPOINTS /
+	# ANDROID_VENDOR_HOOKS is off, which would disable the accelerator
+	# without a word, so assert it.
+	CONFIG_LZ4ASM
 )
 if [[ "$DASH_PERF" != "1" ]]; then
 	:

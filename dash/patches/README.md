@@ -15,7 +15,8 @@
 050-lz4kd-zram/         lz4kd crypto 模块、LZ4 trace 事件、zram 后端
 060-f2fs-xiaomi/        Xiaomi F2FS 增强（iostat/VIP/hybrid/lock priority）
 070-erofs-xiaomi/       Xiaomi EROFS iostat sysfs
-080-dash-misc/          dash 维护性修复（pid_max clamp、OpenSSL 4 host-tool）
+080-dash-misc/          dash 维护性修复（pid_max clamp、OpenSSL 4 host-tool、
+                        rtmutex waiter prio clamp——上游 715f7f9ece46 回补）
 090-droidspaces/        DroidSpaces 容器支持：SYSVIPC 字段移入 ANDROID_KABI
                         填充槽（官方 below-6.12 kABI 补丁的 6.6.143 适配；
                         本树槽 1-2 已被 AOSP 使用，sysvsem→6、sysvshm→7+8）
@@ -78,11 +79,16 @@ series 与映射表一致、每个补丁触碰的文件与映射表一致、与 
 排除清单里。
 
 验证（2026-11-24）：在 `android15-6.6` tip `a5c942b8c`（Merge 6.6.144-r01）
-干净树上完整应用 34 个补丁 + SUSFS 安装后 override，零 warning/error。
+干净树上完整应用补丁 + SUSFS 安装后 override，零 warning/error。
 （2026-11-24：`180-stable-backports/0004-writeback-fixes.patch` 改名
 `.disabled` 后不再计入；它会让 `bdi_writeback` 904→960、
 `backing_dev_info` 1336→1392，与 `scripts/check-abi.py` 的原厂 ABI 硬门禁
 冲突。）`split-patches.py check` 确认补丁映射与 source-tree squash 一致。
+当前应用数以上面 `series` 与实际文件为准（2026-11-30 为 **37 个**：
+`075-scsi-fastdiscard`、`080-dash-misc/0003-rtmutex-waiter-prio-clamp`、
+`120-arm64-perf/0005-lz4asm-erofs-neon` 加入后；`180-stable-backports/
+0004-writeback-fixes.patch.disabled` 不计入。`susfs-overrides/` 由
+`apply-patches.sh` 单独安装，不属于 series 计数）。
 
 ## 维护约定
 

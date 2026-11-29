@@ -25,6 +25,18 @@ CONFIG_BLOCK_HYBRID_UFS=y
 CONFIG_GKI_DYNAMIC_TASK_STRUCT_SIZE=y
 CONFIG_GKI_TASK_STRUCT_VENDOR_SIZE_MAX=1024
 CONFIG_CRYPTO_LZ4KD=y
+# stack auto-init off (2026-11-29).  stock.config ships
+# INIT_STACK_ALL_ZERO=y, which adds -ftrivial-auto-var-init=zero to every
+# translation unit: every stack local/array gets zeroed on entry, including
+# inside hot loops.  Measured on dash (TEST_REPORT §61.3): +1.5% on a
+# nested-call hot path, up to +11-13% worst case (deep call chain + 512 B
+# stack buffer).  It introduces no exported symbol and no struct/ABI change
+# (Makefile:900 only adds the cflag), so vendor .ko compatibility is
+# unaffected.  NOTE: must stay "=y" if the machine is ever put in an
+# untrusted/forensic context; this project's device is unlocked and
+# personally owned.
+# CONFIG_INIT_STACK_ALL_ZERO is not set
+CONFIG_INIT_STACK_NONE=y
 # LTO 是构建模式而非功能开关：configure.sh 按 FAST=1 → NoLTO、
 # 最终生产构建 → Full LTO 选择，不在本 fragment 固定。
 
@@ -168,3 +180,15 @@ CONFIG_HUGETLBFS=y
 CONFIG_VXLAN=y
 # DroidVM：vhost-net 加速（KVM / MTK_GZVM / TUN 已具备）
 CONFIG_VHOST_NET=y
+
+# ── EROFS LZ4 解压 NEON 加速（F3 / lz4asm，2026-11-29）──
+# 源码 lib/lz4/lz4armv8/（lz4armv8.S + lz4accel.c/h）+ lib/lz4/lz4asm/lz4asm.c。
+# 挂在已导出的 android_vh_lz4_decompress_bypass 上，解前 (outlen-128) 字节，
+# 尾部 128 B（LZ4_FAST_MARGIN）交回 C；结果不符则 bypass=false 交还 EROFS。
+# 内建（非模块）：boot.img 无加载 lz4asm.ko 的路径。只影响 EROFS 读压缩页，
+# 不新增导出符号、不改 struct/ABI；**不碰 zram/lz4kd**（LZ4K 位布局不同，
+# 见 OPEN_ISSUES F3 / TEST_REPORT §60.3）。
+# 运行时开关：/sys/module/lz4asm/parameters/{support,prfm}（默认 support=1,
+# prfm=0 = MT6991 上更快的 noprfm 变体，见 TEST_REPORT §60.8）。
+# 校验记录：TEST_REPORT §64（守页 18/18、410 页 820/820 字节级全过，未刷机）。
+CONFIG_LZ4ASM=y

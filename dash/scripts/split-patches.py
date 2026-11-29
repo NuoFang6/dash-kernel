@@ -156,7 +156,7 @@ SERIES = [
             "drivers/scsi/sd.c",
         ]),
     ]),
-    ("080-dash-misc", "dash 维护性独立修复（PID 上限钳制；OpenSSL 4 extract-cert 兼容；nVHE AutoFDO 关闭）", [
+    ("080-dash-misc", "dash 维护性独立修复（PID 上限钳制；OpenSSL 4 extract-cert 兼容；nVHE AutoFDO 关闭；rtmutex waiter prio 回补）", [
         ("0001-pid-max-limit-clamp.patch", [
             "certs/extract-cert.c",
             "include/linux/threads.h",
@@ -164,6 +164,11 @@ SERIES = [
         ]),
         ("0002-autofdo-nvhe-opt-out.patch", [
             "arch/arm64/kvm/hyp/nvhe/Makefile.nvhe",
+        ]),
+        # ACK 在 __waiter_prio() 加 vendor hook 时丢掉了上游 715f7f9ece46 的
+        # !RT -> DEFAULT_PRIO clamp；这里按上游原样回补（Kylin 050a782f1 同改法）。
+        ("0003-rtmutex-waiter-prio-clamp.patch", [
+            "kernel/locking/rtmutex.c",
         ]),
     ]),
     ("090-droidspaces", "DroidSpaces 容器支持：SYSVIPC 字段移入 ANDROID_KABI 填充槽（task_struct 偏移不变）", [
@@ -205,12 +210,21 @@ SERIES = [
             "net/unix/af_unix.c",
         ]),
     ]),
-    ("120-arm64-perf", "arm64/库性能：copy_template prfm、ARM optimized-routines memcmp、clear_page 16B 对齐、int_sqrt、this_cpu_write/and 修复、idmap KCFI typeid、DASH_ARM64_TUNE、实验性 perf 开关", [
+    ("120-arm64-perf", "arm64/库性能：copy_template prfm、clear_page 16B 对齐、int_sqrt、this_cpu_write/and 修复、idmap KCFI typeid、DASH_ARM64_TUNE、实验性 perf 开关。optimized-routines 的 memcmp/memchr/strlen/strchr SIMD 版曾全部引入后**全部回退**（2026-11-29 真机隔离实验证实 strlen/memcmp SIMD 破坏用户态 FP 寄存器导致 zygote/zygisk/system_server SIGSEGV 软重启循环；TEST_REPORT §66）——以后不要再把 NEON 用于 arm64 lib 的通用字符串/内存函数", [
         ("0001-arm64-lib-perf.patch", [
             "arch/arm64/lib/clear_page.S",
             "arch/arm64/lib/copy_template.S",
-            "arch/arm64/lib/memcmp.S",
             "lib/math/int_sqrt.c",
+        ]),
+        ("0005-lz4asm-erofs-neon.patch", [
+            "lib/Kconfig",
+            "lib/lz4/Makefile",
+            "lib/lz4/lz4armv8/Makefile",
+            "lib/lz4/lz4armv8/lz4armv8.S",
+            "lib/lz4/lz4armv8/lz4accel.c",
+            "lib/lz4/lz4armv8/lz4accel.h",
+            "lib/lz4/lz4asm/Makefile",
+            "lib/lz4/lz4asm/lz4asm.c",
         ]),
         ("0002-arm64-percpu-fixes.patch", [
             "arch/arm64/include/asm/mmu_context.h",

@@ -1,0 +1,30 @@
+diff --git a/kernel/locking/rtmutex.c b/kernel/locking/rtmutex.c
+index ccbd885cd..08138891b 100644
+--- a/kernel/locking/rtmutex.c
++++ b/kernel/locking/rtmutex.c
+@@ -327,12 +327,24 @@ static __always_inline bool unlock_rt_mutex_safe(struct rt_mutex_base *lock,
+ static __always_inline int __waiter_prio(struct task_struct *task)
+ {
+ 	int waiter_prio = 0;
++	int prio;
+ 
+ 	trace_android_vh_rtmutex_waiter_prio(task, &waiter_prio);
+ 	if (waiter_prio > 0)
+ 		return waiter_prio;
+ 
+-	return task->prio;
++	/*
++	 * Squash all !RT tasks to DEFAULT_PRIO (upstream 715f7f9ece46).
++	 * Without this clamp every CFS waiter sorts with its own
++	 * nice-derived prio, so each enqueue can flip the top waiter and
++	 * drag unrelated tasks through rt_mutex_adjust_prio_chain() and
++	 * the PI reweight path.
++	 */
++	prio = task->prio;
++	if (!rt_prio(prio))
++		return DEFAULT_PRIO;
++
++	return prio;
+ }
+ 
+ /*

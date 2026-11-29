@@ -56,19 +56,31 @@ MAKE=(
 	KCFLAGS="$kcflags"
 )
 
-# clang r614150 does not finish AutoFDO profile loading for mm/swap.c in NoLTO
-# perf builds: llvm::applyFlowInference (MIRProfileLoader) burns 100% CPU for
-# tens of minutes, make waits on that one TU, and the log stops on an unrelated
-# parallel AR line.  Use kbuild's per-file AutoFDO opt-out for this single
-# file; the rest of the kernel keeps the profile.  target-stem for mm/swap.o
-# is "swap" (scripts/Makefile.lib strips $(obj)/ and the .o suffix).
-if grep -q '^CONFIG_DASH_PERF_EXPERIMENT=y$' "$OUT_DIR/.config" &&
-   grep -q '^CONFIG_LTO_NONE=y$' "$OUT_DIR/.config"; then
-	MAKE+=(AUTOFDO_PROFILE_swap.o=n)
+# VER=1 验证构建的减负开关（仅用于本地快速验证，禁止用于生产发布）：
+# 去掉 AutoFDO profile，省去每个 TU 的采样 profile 加载与 MIR 推理。
+# 生产构建（不带 VER）不受影响。BTF/调试信息的减负走 configure 的
+# VER_BTF=0（它们是 Kconfig，属配置层）。
+ver="${VER:-0}"
+if [[ "$ver" != "0" ]]; then
+	if [[ "${DEVICE:-dash}" == "dash" && "${PUBLISH_ARTIFACTS:-}" == "1" ]]; then
+		die "VER=$ver 构建不允许发布 artifacts（仅限本地验证）"
+	fi
+	MAKE+=(CLANG_AUTOFDO_PROFILE=)
 fi
 
 mkdir -p "$OUT_DIR"
 "${MAKE[@]}" -j"$JOBS" Image 2>&1 | tee "$OUT_DIR/build.log"
+
+# dash builds an Image only — never `make modules`.  Every .ko on the device
+# comes from the stock vendor trees (/vendor, /system_dlkm).  Assert that so
+# "is this zram/erofs/f2fs ours or stock?" never has to be guessed again:
+# a stray .ko in the out tree means someone changed the build and the answer
+# is no longer unambiguous.
+stray_ko="$(find "$OUT_DIR" -name '*.ko' -print -quit 2>/dev/null || true)"
+if [[ -n "$stray_ko" ]]; then
+	die "unexpected kernel module in $OUT_DIR ($stray_ko): dash builds Image only, all .ko are stock"
+fi
+echo "module check: no .ko built (all device modules are stock) ok"
 
 lz4 -l -12 -f "$OUT_DIR/arch/arm64/boot/Image" "$OUT_DIR/arch/arm64/boot/Image.lz4"
 

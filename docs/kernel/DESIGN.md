@@ -31,7 +31,7 @@
 | `050-lz4kd-zram` | lz4kd crypto 模块、LZ4 trace 事件、zram 后端 |
 | `060-f2fs-xiaomi` | Xiaomi F2FS 增强（iostat/VIP/hybrid/lock priority） |
 | `070-erofs-xiaomi` | Xiaomi EROFS iostat sysfs |
-| `080-dash-misc` | dash 维护性独立修复（pid_max clamp） |
+| `080-dash-misc` | dash 维护性独立修复（pid_max clamp、rtmutex `__waiter_prio` clamp） |
 | `third_party/susfs4ksu`（子模块） | `kernel_patches/` 下的 SUSFS 内核文件，由 `scripts/apply-patches.sh` 安装，仓库不存副本 |
 
 旧 6.6.118 拆分系列（0000–0009 + vendor-hooks）与 6.6.143 整树 squash
