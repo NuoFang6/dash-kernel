@@ -28,30 +28,47 @@ out/                          构建目录和 artifacts
 ```bash
 cd dash
 make deps       # Arch/CachyOS 依赖检查
-make toolchain  # 获取固定 clang r614150
-make source     # 跟随 android15-6.6 分支（AOSP_UPDATE=1 拉到分支最新）
+make toolchain  # 获取固定 clang（见 versions.env 的 CLANG_VERSION）
+make source     # 跟随 android15-6.6-lts 分支（AOSP_UPDATE=1 拉到分支最新）
 make patches    # 重置源码、接入 BakaSU、按 series 打补丁
 make config     # stock.config + 功能开关
 make build      # 最终生产构建：LTO Full（仅明确要产出生产级内核时运行）
-make config FAST=1 build  # 默认开发/验证：NoLTO；产物未经 finalize，不可刷机
+make config FAST=1 build  # 唯一验证开关：NoLTO + 无 AutoFDO + 无 BTF，最快编译；不可刷机
 make brutal     # 外部 tcp-brutal v2.0.1 模块（需要先 build）
 make boot       # 从 stock boot_b 继承生成 boot.img
 bash scripts/finalize.sh  # KCFI + 638 模块 + boot 校验，写 SHA256SUMS
 make notes                 # 合并仓库开发笔记为 docs/kernel/DEV_NOTES.md（给 LLM 的避坑包）
 ```
 
-> **6.6.144 补丁序列（2026-11-24 起跟随 `android15-6.6` 分支）**：`patches/`
+> **6.6.163 补丁序列（2026-11-30 起跟随 `android15-6.6-lts` 分支）**：`patches/`
 > 下是按功能特性分目录的补丁系列（bakasu-susfs / vendor-ko-compat /
 > vendor-hooks-os4 / memfd-shim / lz4kd-zram / f2fs / erofs / dash-misc /
 > sched-eevdf / bbrv3 / arm64-perf / power-mm / ntsync / adios / bbg /
 > stable-backports），`series` 是唯一应用顺序；文件级拆分（每文件只属于一个
-> 补丁），归属表在 `dash/scripts/split-patches.py`。已在分支 tip
-> `a5c942b8c`（6.6.144-r01）干净树验证补丁全量重放，零 warning/error；
-> 本轮冲突只有 f2fs `super.c` 的挂载选项（上游新增 `resizable_tail_secno`，
-> 与 dash 的 `hybrid` 并存）。2026-11-24 起 `180-stable-backports/
-> 0004-writeback-fixes.patch` 改名为 `.disabled` 且不参与应用（它会把
-> `bdi_writeback` 904→960、`backing_dev_info` 1336→1392，破坏原厂 ABI），
-> 当前实际应用 37 个补丁。
+> 补丁），归属表在 `dash/scripts/split-patches.py`。已在 `android15-6.6-lts`
+> tip `75935bb82`（6.6.163）干净树验证补丁全量重放，零 warning/error；
+> 当前实际应用 **32 个补丁**。
+>
+> **6.6.144 → 6.6.163 升级时补丁系列的调整（2026-11-30）**：
+> - 修上下文失配 8 处：SUSFS `fs/namespace.c`（上游 `clone_mnt` 掩码新增
+>   `MNT_UMOUNT`）与 `fs/stat.c`（上游新增 `STATX_ATTR_VERITY`）、memfd shim
+>   `mm/shmem.c`（`shmem_file_operations` 后的上下文变成
+>   `CONFIG_TMPFS_POSIX_ACL`）、lz4 trace `fs/erofs/decompressor.c`
+>   （`LZ4_DISTANCE_MAX` 块换成 `LZ4_DECOMPRESS_INPLACE_MARGIN`）、
+>   scsi fastdiscard `drivers/scsi/sd.c`（上游新增 `blk_status_t ret;`）、
+>   bbrv3 `net/ipv4/Kconfig`（尾上下文 `TCP_MD5SIG` → `TCP_SIGPOOL`）。
+> - 删过时 hunk：f2fs `file.c` 的 move_file_range 重叠检查（上游已把检查移到
+>   `len` 计算之后）、sched `core.c` 的 `sched_fork` timer_slack（上游已加）、
+>   bbrv3 `tcp_output.c` 的 `tcp_send_synack`（上游已加）、arm64 `percpu.h`
+>   的 `(val)` 括号修复（上游已合入，整段移除）。
+> - 整补丁退役为 `.patch.disabled`：`140-power-mm/0004-cpufreq-opp-init-fixes`
+>   （4 个 hunk 全部被上游吸收），以及 `180-stable-backports/` 的
+>   `0001-net-udp-tunnel-seg-uaf`、`0002-net-ipv6-parse-hardening`、
+>   `0003-damon-fixes`、`0005-ext4-writeback-xarray`（连同既有的
+>   `0004-writeback-fixes`，该目录现已全部退役）。
+> - `180-stable-backports/0004-writeback-fixes` 仍因破坏原厂 ABI 保持禁用
+>   （`bdi_writeback` 904→960、`backing_dev_info` 1336→1392）。
+>
 > `make patches` 会重置源码再重放，执行前确认没有补丁之外的未固化改动；
 > 改 `src/aosp/common` 后用 `make gen-patches` 再生成，不要手改补丁文件。
 
@@ -60,10 +77,11 @@ make notes                 # 合并仓库开发笔记为 docs/kernel/DEV_NOTES.m
 变体晋升为交付产物时显式设 `PUBLISH_ARTIFACTS=1`。
 
 > **构建策略（2026-11-21 起）**：日常编译、补丁重放、CRC/KMI 与静态门禁
-> 一律使用 `FAST=1`（NoLTO）。默认的 LTO Full 构建**不得自行运行**：只有机主
-> 针对本次构建明确说“授权跑 Full LTO”才可执行，“产出生产级内核/最终产物”
-> 不等于授权。Full LTO 在 15 GiB 主机上单次链接耗时很长且大量 swap，不作为
-> 常规验证门禁；NoLTO 不改变源码级 genksyms CRC。
+> 一律使用 `FAST=1`。FAST 是**唯一的验证开关**，含义固定为“最快编译、不看性能”：
+> NoLTO + 不带 AutoFDO profile + 关 BTF/压缩调试信息。默认的 LTO Full 构建
+> **不得自行运行**：只有机主针对本次构建明确说“授权跑 Full LTO”才可执行，
+> “产出生产级内核/最终产物”不等于授权。Full LTO 在 15 GiB 主机上单次链接
+> 耗时很长且大量 swap，不作为常规验证门禁；NoLTO 不改变源码级 genksyms CRC。
 
 ### 原厂 task_struct ABI 门禁（2026-11-24 起）
 

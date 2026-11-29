@@ -17,13 +17,13 @@
 
 | 路径 | 上游 | 分支 | 当前 pin | 用途 |
 |---|---|---|---|---|
-| [BakaSU](../../BakaSU) | https://github.com/Baka-SU/BakaSU.git | main | `d5e9e025b8b4` | BakaSU/KSU 内核源码（`BakaSU/kernel`），当前内建 + SUSFS |
-| [third_party/sukisu-patch](../../third_party/sukisu-patch) | https://github.com/SukiSU-Ultra/SukiSU_patch.git | main | `eec45788c9a1` | SukiSU 补丁集合；`other/zram` 下有 lz4k/lz4k_oplus/lz4kd 参考 |
-| [third_party/susfs4ksu](../../third_party/susfs4ksu) | https://gitlab.com/simonpunk/susfs4ksu.git | gki-android15-6.6 | `0606e19afae9` | SUSFS kernel patches；内核侧 SUSFS hook 调用点在 `dash/patches/010-bakasu-susfs/`，susfs.c/h 由本子模块安装 |
-| [third_party/dash-droidspaces](../../third_party/dash-droidspaces) | https://github.com/lakitu12/kernel_dash_droidspaces.git | main | `6039943a9c15` | dash 的 DroidSpaces/SukiSU 参考项目；`patches/os4-vendor-hooks` 在这里；实验性，README 已报告 call site bootloop |
+| [BakaSU](../../BakaSU) | https://github.com/Baka-SU/BakaSU.git | main | `6a9851e06ef5` | BakaSU/KSU 内核源码（`BakaSU/kernel`），当前内建 + SUSFS |
+| [third_party/sukisu-patch](../../third_party/sukisu-patch) | https://github.com/SukiSU-Nova/SukiSU_patch.git | main | `4ee085a39e3c` | SukiSU 补丁集合；`other/zram` 下有 lz4k/lz4k_oplus/lz4kd 参考。**2026-11-30 上游组织从 `SukiSU-Ultra` 更名为 `SukiSU-Nova`**（GitHub 有重定向，`.gitmodules` 已改直链） |
+| [third_party/susfs4ksu](../../third_party/susfs4ksu) | https://gitlab.com/simonpunk/susfs4ksu.git | gki-android15-6.6 | `27dd26e169d1` | SUSFS kernel patches；内核侧 SUSFS hook 调用点在 `dash/patches/010-bakasu-susfs/`，susfs.c/h 由本子模块安装 |
+| [third_party/dash-droidspaces](../../third_party/dash-droidspaces) | https://github.com/lakitu12/kernel_dash_droidspaces.git | main | `f37e68b7179f` | dash 的 DroidSpaces/SukiSU 参考项目；`patches/os4-vendor-hooks` 在这里；实验性，README 已报告 call site bootloop |
 | [third_party/hyperos-lz4kd](../../third_party/hyperos-lz4kd) | https://github.com/2108282/hyperos-lz4kd.git | main | `e58761a19874` | 小米 14 的 LZ4KD/自动切换参考；非 delta zram 实现 |
 | [third_party/tcp-brutal](../../third_party/tcp-brutal) | https://github.com/HyNetworks/tcp-brutal.git | master | `d2397ff8bca0` | TCP Brutal v2.0.1 外部内核模块；`make brutal` 构建，GPL-3.0，按需 insmod |
-| [third_party/nomount](../../third_party/nomount) | https://github.com/maxsteeel/nomount.git | v2.3.1 | `dcd77d03e991` | NoMount VFS 路径重定向子系统；apply 时符号链接进 `fs/nomount`，`CONFIG_NOMOUNT=y` 内建（编译级验证，未实机验证） |
+| [third_party/nomount](../../third_party/nomount) | https://github.com/maxsteeel/nomount.git | v2.3.1 | `6849f00a342b` | NoMount VFS 路径重定向子系统；apply 时符号链接进 `fs/nomount`，`CONFIG_NOMOUNT=y` 内建（编译级验证，未实机验证） |
 | [third_party/cc-dash-build](../../third_party/cc-dash-build) | https://github.com/Content-Creation-Club/android_kernel_xiaomi_dash_build.git | dash-w-oss | `627ef9ba0d31` | CC dash 的 repo manifest / Kleaf 构建脚本 |
 | [third_party/cc-dash-device-modules](../../third_party/cc-dash-device-modules) | https://github.com/Content-Creation-Club/android_kernel_xiaomi_dash_device_modules.git | dash-w-oss | `94914f6bc83f` | dash DTS、`kernel/configs/dash*.config`、重实现的触摸/热管理/millet/mi_memory/UFS 模块源码 |
 | [third_party/cc-dash-mtk-modules](../../third_party/cc-dash-mtk-modules) | https://github.com/Content-Creation-Club/android_kernel_xiaomi_dash_mtk_modules.git | dash-w-oss | `d3e32dcf9f67` | MediaTek camera/connectivity/GPU/等模块源码 |

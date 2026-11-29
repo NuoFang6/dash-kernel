@@ -3,7 +3,7 @@
 	url = https://github.com/Baka-SU/BakaSU.git
 [submodule "third_party/sukisu-patch"]
 	path = third_party/sukisu-patch
-	url = https://github.com/SukiSU-Ultra/SukiSU_patch.git
+	url = https://github.com/SukiSU-Nova/SukiSU_patch.git
 	branch = main
 [submodule "third_party/dash-droidspaces"]
 	path = third_party/dash-droidspaces

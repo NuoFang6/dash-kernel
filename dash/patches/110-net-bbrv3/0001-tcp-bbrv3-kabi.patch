@@ -359,7 +359,7 @@ index 2dfb12230..605104365 100644
 +	default "bbr3" if DEFAULT_BBR3
  	default "cubic"
  
- config TCP_MD5SIG
+ config TCP_SIGPOOL
 diff --git a/net/ipv4/Makefile b/net/ipv4/Makefile
 index b18ba8ef9..fd8a4cf3a 100644
 --- a/net/ipv4/Makefile
@@ -3055,23 +3055,6 @@ index fc7cdd5e0..67c385e70 100644
  	if (__tcp_retransmit_skb(sk, skb, 1))
  		goto rearm_timer;
  
-@@ -3617,6 +3655,7 @@ EXPORT_SYMBOL_GPL(tcp_send_active_reset);
-  */
- int tcp_send_synack(struct sock *sk)
- {
-+	struct tcp_sock *tp = tcp_sk(sk);
- 	struct sk_buff *skb;
- 
- 	skb = tcp_rtx_queue_head(sk);
-@@ -3634,6 +3673,8 @@ int tcp_send_synack(struct sock *sk)
- 			if (!nskb)
- 				return -ENOMEM;
- 			INIT_LIST_HEAD(&nskb->tcp_tsorted_anchor);
-+			if (skb == tp->retransmit_skb_hint)
-+				tp->retransmit_skb_hint = nskb;
- 			tcp_highest_sack_replace(sk, skb, nskb);
- 			tcp_rtx_queue_unlink_and_free(skb, sk);
- 			__skb_header_release(nskb);
 diff --git a/net/ipv4/tcp_rate.c b/net/ipv4/tcp_rate.c
 index a8f6d9d06..3ad92f7b3 100644
 --- a/net/ipv4/tcp_rate.c

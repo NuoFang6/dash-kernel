@@ -56,14 +56,13 @@ MAKE=(
 	KCFLAGS="$kcflags"
 )
 
-# VER=1 验证构建的减负开关（仅用于本地快速验证，禁止用于生产发布）：
-# 去掉 AutoFDO profile，省去每个 TU 的采样 profile 加载与 MIR 推理。
-# 生产构建（不带 VER）不受影响。BTF/调试信息的减负走 configure 的
-# VER_BTF=0（它们是 Kconfig，属配置层）。
-ver="${VER:-0}"
-if [[ "$ver" != "0" ]]; then
+# FAST=1 is the single validation switch (set by `make config FAST=1 build`).
+# On top of the configure-side NoLTO/BTF changes it also drops the AutoFDO
+# profile, saving the per-TU sample-profile load and MIR inference.  A FAST
+# build must never publish artifacts; the production path is FAST unset.
+if [[ "${FAST:-0}" == "1" ]]; then
 	if [[ "${DEVICE:-dash}" == "dash" && "${PUBLISH_ARTIFACTS:-}" == "1" ]]; then
-		die "VER=$ver 构建不允许发布 artifacts（仅限本地验证）"
+		die "FAST=1 构建不允许发布 artifacts（仅限本地验证）"
 	fi
 	MAKE+=(CLANG_AUTOFDO_PROFILE=)
 fi

@@ -5220,3 +5220,81 @@ ffffffc080c5d82c: tbnz w5, #0x0, <fallback>   // w5 = dip，非零即跳过 asm
 | swap 峰值 | 13.4 GB / 16 GiB，压力后可回收 |
 | SUSFS | `verifiedbootstate=green`、`flash.locked=1`、uname 伪装 `6.6.118…` |
 | 稳定性 | 压力后 loadavg 127（16,286 线程，60 应用全部驻留后台，属应用自身负载），系统可响应 |
+
+## 69. 全组件升级到 6.6.163 + clang r639965（2026-11-30，构建级）
+
+### 69.1 升级内容
+
+| 组件 | 旧 | 新 | 说明 |
+|---|---|---|---|
+| AOSP 基线 | `android15-6.6` tip `a5c942b8c`（6.6.144） | `android15-6.6-lts` tip `75935bb82`（**6.6.163**） | 开发分支停在 6.6.144，改跟 lts；`KMI_GENERATION=8` 未变，ABI 世代不变 |
+| clang | r614150（23.0.1） | **r639965（24.0.1）** | `main-kernel` 最新快照；LLD 同步 24.0.1 |
+| BakaSU | `de80463b` | `6a9851e0` | `kernel: add ksu_advance_original_types compat layer` |
+| susfs4ksu | `f98f0822` | `27dd26e1` | `KernelSU: Sync with upstream` |
+| sukisu-patch | `eec45788` | `4ee085a3` | 新增 `3.10/0001-SUSFS-port-v2.4.0-to-Linux-3.10.patch`；`AnyKernel3` 子树哈希不变 |
+| dash-droidspaces | `6039943a` | `f37e68b7` | 参考项目，不参与编译 |
+| AutoFDO profile | — | 不变 | 6.6.163 lts tip 的 `android/gki/aarch64/afdo/kernel.afdo` 与 6.6.144 字节一致（SHA256 `2aa4fc6e…`），pin 无需改动 |
+| nomount / tcp-brutal / hyperos-lz4kd / 小米研究类 | — | 已在分支头 | `6849f00a` / `d2397ff8` / `e58761a1` / 其余四个经 `gh api` 核对均等于远端头 |
+
+组织更名：`third_party/sukisu-patch` 上游从 `SukiSU-Ultra` 更名为 **`SukiSU-Nova`**（GitHub 保留重定向）。`.gitmodules` 已改直链 `https://github.com/SukiSU-Nova/SukiSU_patch.git`。
+
+`third_party/cc-dash-*` 四个参考子模块的上游仓库已从 GitHub 删除（`gh api` 返回 404，org 本身仍存在）。它们不参与编译，保留原 pin 未动。
+
+### 69.2 补丁系列适配（6.6.144 → 6.6.163）
+
+重放 32 个补丁全部成功。为适配上游变更做了三类处理：
+
+**A. 上下文失配（6 处，仅改上下文行）**
+
+| 补丁 | 文件 | 上游变更 |
+|---|---|---|
+| `010-bakasu-susfs/0002` | `fs/namespace.c` | `clone_mnt` 的 mnt_flags 掩码新增 `MNT_UMOUNT` |
+| `010-bakasu-susfs/0002` | `fs/stat.c` | statx 属性块新增 `STATX_ATTR_VERITY` |
+| `040-memfd-ashmem-shim/0001` | `mm/shmem.c` | `shmem_file_operations` 后的上下文变成 `CONFIG_TMPFS_POSIX_ACL` |
+| `050-lz4kd-zram/0002` | `fs/erofs/decompressor.c` | `LZ4_DISTANCE_MAX` 块换成 `LZ4_DECOMPRESS_INPLACE_MARGIN` |
+| `075-scsi-fastdiscard/0001` | `drivers/scsi/sd.c` | `sd_setup_unmap_cmnd` 新增 `blk_status_t ret;` |
+| `110-net-bbrv3/0001` | `net/ipv4/Kconfig` | 尾上下文 `TCP_MD5SIG` → `TCP_SIGPOOL` |
+
+**B. 删除过时 hunk（上游已实现同样改动）**
+
+- `060-f2fs-xiaomi/0001`：`f2fs_move_file_range` 的重叠检查，上游已把检查移到 `len` 计算之后（语义与补丁一致）。
+- `100-sched-eevdf/0002`：`sched_fork` 的 `p->timer_slack_ns = p->default_timer_slack_ns;` 上游已加。
+- `110-net-bbrv3/0001`：`tcp_send_synack` 的 `tp` 声明与 `retransmit_skb_hint` 修复上游已加。
+- `120-arm64-perf/0002`：`arch/arm64/include/asm/percpu.h` 的 `(val)` / `~(uN)(val)` 括号修复整段被上游合入，percpu.h 段整体移除（该补丁现只剩 mmu_context.h + mm/Makefile + idmap_cfi.c）。
+
+**C. 整补丁退役为 `.patch.disabled`**
+
+| 补丁 | 原因 |
+|---|---|
+| `140-power-mm/0004-cpufreq-opp-init-fixes` | 4 个 hunk 全部被上游吸收（`zalloc_cpumask_var(&policy->cpus)`、`init_rwsem` 提前、`(unsigned long)be32toh()` 强转） |
+| `180-stable-backports/0001-net-udp-tunnel-seg-uaf` | `uh = udp_hdr(skb)` 移到 `pskb_may_pull` 之后的 CVE 修复已在上游 |
+| `180-stable-backports/0002-net-ipv6-parse-hardening` | `skb_maybe_pull_tail` 长度参数、`ipv6_find_hdr` 的 `-EBADMSG`、seg6 `NLA_POLICY_EXACT_LEN` 三处均在上游 |
+| `180-stable-backports/0003-damon-fixes` | `damon_set_regions` 校验、`count_age` 参数、`damon_va_young` 去 `folio_sz` 全在上游 |
+| `180-stable-backports/0005-ext4-writeback-xarray` | folio 写回判定已在上游 |
+
+`180-stable-backports/` 目录现已全部退役（连同既有的 `0004-writeback-fixes`，后者因破坏原厂 ABI 长期禁用）。
+
+### 69.3 FAST 开关合并
+
+此前验证构建需要 `FAST=1`（NoLTO）+ `VER=1`（去 AutoFDO）+ `VER_BTF=0`（去 BTF）三个变量。现合并为单一 `FAST=1`：
+
+- `scripts/configure.sh`：FAST 时 `CONFIG_LTO_NONE=y` + 关 `DEBUG_INFO_BTF`/`DEBUG_INFO_BTF_MODULES`/`DEBUG_INFO_COMPRESSED_ZSTD` + 开 `DEBUG_INFO_REDUCED`。
+- `scripts/build.sh`：FAST 时清空 `CLANG_AUTOFDO_PROFILE`，并禁止 `PUBLISH_ARTIFACTS=1`。
+- `Makefile`：去掉 `VER` / `VER_BTF` 透传。
+
+语义固定为「最快编译、不看性能」，与生产构建（FAST 未设，Full LTO + AutoFDO + BTF）互斥。
+
+### 69.4 验证构建结果（真机未验证）
+
+全量干净构建（先 `rm -rf out/dash` 避免旧工具链路径残留）：
+
+- 零 warning，`EXIT=0`；
+- 版本串：`6.6.163-4k (dash@mikernel) ... clang version 24.0.1 ... LLD 24.0.1`；
+- `.config`：`CONFIG_LTO_NONE=y`、`CONFIG_DEBUG_INFO_REDUCED=y`、无 `DEBUG_INFO_BTF`；`.cmd` 中无 `-fprofile-sample-use`（AutoFDO 已按预期关闭）；
+- ABI 硬门禁六项全过：`task_struct` 4800、`android_vendor_data1` 3008、`android_oem_data1` 3520、`cgroup` 1920、`bdi_writeback` 904、`backing_dev_info` 1336；`kmem_cache` 240（软偏差，既有结论）；
+- `module check: no .ko built` 通过；
+- `Image` 32,451,072 B → `Image.lz4` 15,445,216 B（压缩率 47.60%）。
+
+**这一步只证明编译、配置与 ABI 形状正确，不构成实机结论。** 生产 Full LTO 构建与真机验证由 GitHub CI 完成。
+
+首次构建曾失败：`out/dash` 里残留旧工具链路径（`clang-r614150/.../stddef.h` 已随旧版本删除）。删掉 `out/dash` 重建即可，非源码问题。

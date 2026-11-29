@@ -2,8 +2,8 @@
 
 <!-- 由 dash/scripts/collect-notes.py 自动生成；不要手改本文件。 -->
 
-> 生成时间（源文件最新 mtime）：2026-11-30 01:19:41 +0800
-> 覆盖 22 个源，583367 字节；脚本版本 1。
+> 生成时间（源文件最新 mtime）：2026-11-30 02:55:16 +0800
+> 覆盖 22 个源，591717 字节；脚本版本 1。
 > 重新生成：`make notes` 或 `python3 scripts/collect-notes.py`；
 > 校验是否过期：`python3 scripts/collect-notes.py --check`。
 > 源文件才是权威；本文件只做汇总，遇到冲突按下面的顺序判断。
@@ -74,13 +74,14 @@ AOSP_REPO=https://android.googlesource.com/kernel/common
 # USTC is the fallback when TUNA is unavailable.
 AOSP_MIRROR_URL="${AOSP_MIRROR_URL-https://mirrors.tuna.tsinghua.edu.cn/git/AOSP/kernel/common.git}"
 AOSP_MIRROR_URL_FALLBACK="${AOSP_MIRROR_URL_FALLBACK-https://mirrors.ustc.edu.cn/aosp/kernel/common}"
-# 2026-11-24: the project now follows the moving android15-6.6 development
-# branch instead of the frozen android15-6.6-2026-10_r4 release tag.
-# AOSP_COMMIT is the branch tip captured by the last sync (reproducible pin);
-# refresh it with: AOSP_UPDATE=1 make source
+# 2026-11-30: moved to the android15-6.6-lts branch (6.6.163) after the
+# moving android15-6.6 development branch stalled at 6.6.144.  The lts branch
+# carries the same KMI_GENERATION=8 / KMI android15-8 and the ACK AutoFDO
+# profile.  AOSP_COMMIT is the branch tip captured by the last sync
+# (reproducible pin); refresh it with: AOSP_UPDATE=1 make source
 # (AOSP_PIN=1 forces the pinned commit even when AOSP_UPDATE=1).
-AOSP_BRANCH=android15-6.6
-AOSP_COMMIT=a5c942b8c5be461264ec25e7893e53fda4144a3a
+AOSP_BRANCH=android15-6.6-lts
+AOSP_COMMIT=75935bb82f02aecb14e6ff43ac03116b7a6a4242
 
 CLANG_PREBUILT_REPO=https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86
 # Same repo on the USTC AOSP mirror; used first when the toolchain has to be
@@ -88,21 +89,21 @@ CLANG_PREBUILT_REPO=https://android.googlesource.com/platform/prebuilts/clang/ho
 CLANG_PREBUILT_MIRROR_URL="${CLANG_PREBUILT_MIRROR_URL-https://mirrors.tuna.tsinghua.edu.cn/git/AOSP/platform/prebuilts/clang/host/linux-x86.git}"
 CLANG_PREBUILT_MIRROR_URL_FALLBACK="${CLANG_PREBUILT_MIRROR_URL_FALLBACK-https://mirrors.ustc.edu.cn/aosp/platform/prebuilts/clang/host/linux-x86}"
 CLANG_PREBUILT_BRANCH=main-kernel
-CLANG_VERSION=r614150
-# Updated with the 6.6.144 profile carried by the android15-6.6 branch tip.
+CLANG_VERSION=r639965
+# Unchanged on android15-6.6-lts (2026-11-30 verified): the 6.6.144-era
+# profile blob is byte-identical at the 6.6.163 lts tip.
 ACK_AUTOFDO_PROFILE_SHA256=2aa4fc6ef2ff1b886e646ed29fb53a524b77b9ed74ff862bed880a1832ff7d3f
 
 # Submodules follow their upstream main/master heads at the last sync.
 BAKASU_DIR=../BakaSU
 BAKASU_BRANCH=main
-BAKASU_COMMIT=de80463b1a177d149ca90d4c621ac22f791c22d5
+BAKASU_COMMIT=6a9851e06ef5173af3f9b4c22231817bec5bb828
 
 SUSFS_DIR=../third_party/susfs4ksu
 SUSFS_REPO=https://gitlab.com/simonpunk/susfs4ksu.git
 SUSFS_BRANCH=gki-android15-6.6
-# GitLab is unreachable from the mainland host and has no working mirror; keep
-# the last verified upstream pin until it can be refreshed.
-SUSFS_COMMIT=f98f08223bbf469cc0a1542166383d253557fc32
+# Refreshed 2026-11-30 via direct gitlab.com fetch (ls-remote worked from this host).
+SUSFS_COMMIT=27dd26e169d1ccec7b4d48bb2d157aaa90bb18a5
 
 NOMOUNT_DIR=../third_party/nomount
 NOMOUNT_REPO=https://github.com/maxsteeel/nomount.git
@@ -196,10 +197,10 @@ cacab8b4ce3cde098589e5c114dbcf6639e58401e4554ffedb363e0685c7241a  /home/nuofang/
 
 | # | 类别 | 标题 | 源文件 | 大小 | SHA256 | 状态/警告 |
 |---|---|---|---|---:|---|---|
-| 01 | 当前交付 | 当前状态：版本、产物哈希与实机结论 | [`docs/STATUS.md`](../STATUS.md) | 21188 | `31714bf09cfd5d1f` | 当前交付（优先相信） |
-| 02 | 当前交付 | dash 构建与交付入口 | [`docs/kernel/README.md`](README.md) | 19664 | `ef7ba9b2cb5f1848` | 当前交付（优先相信） |
+| 01 | 当前交付 | 当前状态：版本、产物哈希与实机结论 | [`docs/STATUS.md`](../STATUS.md) | 21922 | `f813d9aa76ff8baf` | 当前交付（优先相信） |
+| 02 | 当前交付 | dash 构建与交付入口 | [`docs/kernel/README.md`](README.md) | 21031 | `36da72d49f8e13e1` | 当前交付（优先相信） |
 | 03 | 当前交付 | boot / AVB 封装踩坑与硬规则 | [`docs/kernel/BOOT_PACKAGING.md`](BOOT_PACKAGING.md) | 9267 | `6dd251690dda2401` | 当前交付（优先相信） |
-| 04 | 当前交付 | 测试报告：静态检查、真机证据与 AVB 复盘 | [`docs/kernel/TEST_REPORT.md`](TEST_REPORT.md) | 291912 | `f7e9ec20d1b49070` | 当前交付（优先相信） |
+| 04 | 当前交付 | 测试报告：静态检查、真机证据与 AVB 复盘 | [`docs/kernel/TEST_REPORT.md`](TEST_REPORT.md) | 297587 | `f325674a0d3c32d0` | 当前交付（优先相信） |
 | 05 | 当前交付 | 未完成项、风险与验证缺口 | [`docs/kernel/OPEN_ISSUES.md`](OPEN_ISSUES.md) | 33653 | `d3569fdcc644ab3a` | 当前交付（优先相信） |
 | 06 | 当前交付 | 实现路径、与 stock 的差异和回退 | [`docs/kernel/DESIGN.md`](DESIGN.md) | 13062 | `3f8ce40ca73af67f` | 当前交付（优先相信） |
 | 07 | 当前交付 | 实机 vs stock 特性核对 | [`docs/kernel/STOCK_PARITY_AUDIT.md`](STOCK_PARITY_AUDIT.md) | 10216 | `ac49cd8995bf8a3d` | 当前交付（优先相信） |
@@ -207,14 +208,14 @@ cacab8b4ce3cde098589e5c114dbcf6639e58401e4554ffedb363e0685c7241a  /home/nuofang/
 | 09 | 当前交付 | UFS/hybrid/fastdiscard 缺口证据与安全边界 | [`docs/kernel/UFS_HYBRID_EVIDENCE.md`](UFS_HYBRID_EVIDENCE.md) | 5569 | `40b17b16dee1d3a2` | 当前交付（优先相信） |
 | 10 | 当前交付 | node_cache 源码评估与 stock 6.6.118 二进制差异 | [`docs/kernel/NODE_CACHE_SOURCE.md`](NODE_CACHE_SOURCE.md) | 17045 | `2afc71c0117a4772` | 用户提供的源码是 6.12 API 重实现，不是 stock 6.6.118 原始源码；当前仍运行 stock 模块，不要原样编译/加载。 |
 | 11 | 当前交付 | mihomo Alpha / TCP Brutal / MPTCP 实机结论 | [`docs/kernel/MIHOMO_ANDROID.md`](MIHOMO_ANDROID.md) | 20482 | `66cf8b49cf3b40a8` | MPTCP 实测启动失败未启用；tcp-brutal 是外部 GPL-3.0 模块；Android auto-redirect 仅本机 IPv4。 |
-| 12 | 仓库上下文 | 仓库导航、子模块 pin 与资源索引 | [`docs/project/NAVIGATION.md`](../project/NAVIGATION.md) | 19309 | `dccd4a5fc45b741e` | 这是仓库地图，不是实时状态；若与 TEST_REPORT 冲突，以 TEST_REPORT 为准。 |
+| 12 | 仓库上下文 | 仓库导航、子模块 pin 与资源索引 | [`docs/project/NAVIGATION.md`](../project/NAVIGATION.md) | 19434 | `7e1a69d00523f7fc` | 这是仓库地图，不是实时状态；若与 TEST_REPORT 冲突，以 TEST_REPORT 为准。 |
 | 13 | 仓库上下文 | 缺口调研台账：公开源码/近似来源/结论 | [`docs/project/GAP_RESEARCH.md`](../project/GAP_RESEARCH.md) | 11213 | `a95c3f64dba715f0` | 这是检索台账，不是构建状态；2026-10-30 状态追加在文末，部分链接只记录未下载。 |
 | 14 | 仓库上下文 | node_cache / os_cpu_qi 的 stock 行为调查 | [`docs/project/DEVICE_MODULES.md`](../project/DEVICE_MODULES.md) | 6425 | `be88517535c69138` | 数值是 stock 运行态历史值；当前自编内核的实测值见 TEST_REPORT §8。 |
 | 15 | 需求 | 交接任务书与验收标准（历史输入） | [`docs/handoff/TASK_BRIEF.md`](../handoff/TASK_BRIEF.md) | 12697 | `6cc641eb2f82e514` | 任务书写于 2026-10-29 交接时（文中“当前 6.6.144/只生成 Image”是旧状态）；本仓库已完成 6.6.118 并实机启动。保留原文追溯，不作为当前执行指令。 |
-| 16 | 上游参考 | dash-droidspaces 项目说明（上游参考） | [`third_party/dash-droidspaces/README.md`](../../third_party/dash-droidspaces/README.md) | 3567 | `b458cb4cfde6737c` | 上游基线 commit 与本机 stock 不完全相同；其 DroidSpaces 配置不是本交接目标。 |
-| 17 | 上游参考 | OS4 vendor hooks / CRC / CI 单变量开关（上游参考） | [`third_party/dash-droidspaces/patches/README.md`](../../third_party/dash-droidspaces/patches/README.md) | 8397 | `0a8516136bfbec0a` | 上游 README 的 full-call-site bootloop 与本仓库实测不同；详见 docs/kernel/TEST_REPORT.md §10。 |
-| 18 | 上游参考 | vendor_boot v15 逐字节变更记录（上游参考） | [`third_party/dash-droidspaces/docs/vendor-boot-v15-changeset.md`](../../third_party/dash-droidspaces/docs/vendor-boot-v15-changeset.md) | 6613 | `9f4db4eb626b2f7d` | 上游参考（版本可能漂移） |
-| 19 | 上游参考 | gz/Trusty 被擦除与 nvhe 启动变更（上游参考） | [`third_party/dash-droidspaces/docs/gz-erased-changeset.md`](../../third_party/dash-droidspaces/docs/gz-erased-changeset.md) | 7269 | `fa4a4878660c70f2` | 本仓库使用 stock cmdline（kvm-arm.mode=protected），未合入 trusty-rescue/nvhe。 |
+| 16 | 上游参考 | dash-droidspaces 项目说明（上游参考） | [`third_party/dash-droidspaces/README.md`](../../third_party/dash-droidspaces/README.md) | 7089 | `8c505afdca430192` | 上游基线 commit 与本机 stock 不完全相同；其 DroidSpaces 配置不是本交接目标。 |
+| 17 | 上游参考 | 树内 delta：kABI padding / OS4 vendor hooks / pid 钳制（上游参考） | [`third_party/dash-droidspaces/docs/in-tree-deltas.md`](../../third_party/dash-droidspaces/docs/in-tree-deltas.md) | 6041 | `b82ac066c2275946` | 上游 2026-10-30 起把补丁改成直接入库（原 patches/README.md 已删除，本条目替代它）；上游 full-call-site bootloop 与本仓库实测不同；详见 docs/kernel/TEST_REPORT.md §10。 |
+| 18 | 上游参考 | vendor_boot v15 逐字节变更记录（上游参考） | [`third_party/dash-droidspaces/docs/vendor-boot-v15-changeset.md`](../../third_party/dash-droidspaces/docs/vendor-boot-v15-changeset.md) | 6261 | `53f41b1906fc4c56` | 上游参考（版本可能漂移） |
+| 19 | 上游参考 | gz/Trusty 被擦除与 nvhe 启动变更（上游参考） | [`third_party/dash-droidspaces/docs/gz-erased-changeset.md`](../../third_party/dash-droidspaces/docs/gz-erased-changeset.md) | 6904 | `e7ac672a8380b90b` | 本仓库使用 stock cmdline（kvm-arm.mode=protected），未合入 trusty-rescue/nvhe。 |
 | 20 | 通用参考 | GKI / LZ4KD 通用避坑指南（外部通用指南） | [`third_party/hyperos-lz4kd/Android_GKI_通用内核定制与LZ4KD实战避坑全指南.md`](../../third_party/hyperos-lz4kd/Android_GKI_通用内核定制与LZ4KD实战避坑全指南.md) | 19197 | `24a08fae5abc330b` | 通用指南的 AVB/解锁结论不适用于本机 hidden-unlock；boot 封装以 docs/kernel/BOOT_PACKAGING.md 为准。 |
 | 21 | 上游参考 | hyperos-lz4kd 项目说明（上游参考） | [`third_party/hyperos-lz4kd/README.md`](../../third_party/hyperos-lz4kd/README.md) | 18119 | `02074aa9cd5a5d3f` | 该 README 在“七、开机”处截断，内容与完整避坑指南重复；保留仅用于记录上游现状。 源文件代码围栏未闭合，已在合并稿中补齐。 |
 | 22 | 上游参考 | SUSFS 上游集成说明（上游参考） | [`third_party/susfs4ksu/README.md`](../../third_party/susfs4ksu/README.md) | 7058 | `e5b8c8a2cdeefb99` | 上游参考（版本可能漂移） |
@@ -226,13 +227,13 @@ cacab8b4ce3cde098589e5c114dbcf6639e58401e4554ffedb363e0685c7241a  /home/nuofang/
 <a id="src-01"></a>
 ## 1. 当前状态：版本、产物哈希与实机结论
 
-> 来源：[`docs/STATUS.md`](../STATUS.md) · 21188 字节 · SHA256 `31714bf09cfd5d1f3b10f991248fbe2a6836f132f5364534b48ae4c455006f2c`
+> 来源：[`docs/STATUS.md`](../STATUS.md) · 21922 字节 · SHA256 `f813d9aa76ff8baf7c03111a71af1889d8a6395004482b801c14c87885c638bd`
 > 类别：当前交付 · 状态：当前交付（优先相信）
 
 > 本文件是“当前构建/运行状态”的**唯一事实源**。其他 README、导航和功能文档
 > 只链接到这里，不再复制版本号、哈希、模块数和验证结论。
 >
-> 最后核对：2026-11-29。刷新方法见文末。
+> 最后核对：2026-11-30。刷新方法见文末。
 
 ### 1. 版本与产物
 
@@ -242,9 +243,10 @@ cacab8b4ce3cde098589e5c114dbcf6639e58401e4554ffedb363e0685c7241a  /home/nuofang/
 | 设备 stock | `6.6.118-android15-8-gb9cc6ec16bc8-abogki536571621-4k` |
 | 当前内核 | `6.6.144-4k #3`（**2026-11-30 生产版**，`LTO_CLANG_FULL` + MLGO regalloc advisor + ACK AutoFDO（含此前被 opt-out 的 `mm/swap.c`）+ `cortex-a720` tune；`Image` 47,561,216 B / `Image.lz4` 22,674,040 B / `boot.img` `cacab8b4…`；零 warning、ABI 六项硬校验通过、`module check: no .ko built` 断言通过；含 lz4asm（dip 修复后）+ rtmutex clamp；四个字符串函数已还原标量；**已刷入 `boot_a` 并开机稳定**）。真实版本以 `/proc/version` 为准 |
 | arm64 lib 性能（2026-11-29） | optimized-routines NEON 版 memcmp/memchr/strlen/strchr **全部回退**：真机隔离实验证实 strlen/memcmp SIMD 破坏用户态 FP 寄存器 → zygote/zygisk/system_server SIGSEGV 软重启循环（§66.7）；**永久约束：NEON 不再用于 arm64 lib 通用字符串/内存函数**；EROFS LZ4 解压接入 `lz4armv8` NEON 解码器（有 kernel_neon_begin 包装，合规；真机守页 18/18 + 820/820 字节级，§64） |
-| AOSP 基线 | `android15-6.6` 开发分支，tip `a5c942b8c5be461264ec25e7893e53fda4144a3a`（2026-11-23，Merge `android15-6.6.144_r01`，6.6.144）；2026-11-24 起不再固定发布 tag |
-| 工具链 | clang r614150（23.0.1）/ LLD 23.0.1，2026-11-24 刷新到 `main-kernel` 最新同版本快照（build 16836431，tree `9258d46`）；生产发布版使用 `LTO_CLANG_FULL` + MLGO regalloc advisor + ACK 预制 AutoFDO profile `kernel.afdo`；当前实机为 NoLTO 验证版，未做 A/B |
+| AOSP 基线 | `android15-6.6-lts` 分支，tip `75935bb82f02aecb14e6ff43ac03116b7a6a4242`（2026-11-25，**6.6.163**）；2026-11-30 从停在 6.6.144 的 `android15-6.6` 开发分支切到 lts 分支，KMI 仍为 `android15-8`（`KMI_GENERATION=8`），ACK AutoFDO profile blob 与 6.6.144 字节一致 |
+| 工具链 | clang **r639965**（24.0.1）/ LLD 24.0.1，2026-11-30 从 r614150（23.0.1）升级到 `main-kernel` 最新快照；生产发布版使用 `LTO_CLANG_FULL` + MLGO regalloc advisor + ACK 预制 AutoFDO profile `kernel.afdo`；当前实机为 NoLTO 验证版，未做 A/B |
 | 本地生产构建（2026-11-24） | 基线 `a5c942b8c` + 34 补丁（含 `DASH-EXTM-COMPAT`）+ 原厂 ABI 对齐配置；`LTO_CLANG_FULL` + MLGO + AutoFDO + A720 tune；`Image` 47,626,752 B（`fdf3b294…`）/ `Image.lz4` 22,724,910 B（`206d66a3…`）/ `boot.img` 67,108,864 B（`7e36a974…`）；零 warning；ABI 六项硬校验通过（`kmem_cache` 240 为软偏差）、KCFI 13/13、638 模块 `unresolved_hard=0/unresolved_weak=0`；**已刷入 `boot_a`，正常开机，ExtM backing device 恢复 `/dev/block/dm-71`** |
+| 6.6.163 升级验证构建（2026-11-30，FAST） | 基线 `android15-6.6-lts` tip `75935bb82`（6.6.163）+ 32 补丁 + clang r639965；`FAST=1` 全量构建零 warning，`/proc` 版本串为 `6.6.163-4k (dash@mikernel)` + `clang 24.0.1` + `LLD 24.0.1`；`LTO_NONE`（FAST）、无 BTF、无 AutoFDO；ABI 六项硬门禁全过（`task_struct` 4800 / vendor data 3008 / OEM data 3520 / `cgroup` 1920 / `bdi_writeback` 904 / `backing_dev_info` 1336，`kmem_cache` 240 软偏差）、`module check: no .ko built` 通过；`Image` 32,451,072 B / `Image.lz4` 15,445,216 B。**未刷机、未实机验证**；生产 Full LTO 构建走 CI |
 | 运行时能力（2026-11-24） | Landlock（ABI v3）、HUGETLBFS、VXLAN、VHOST_NET、EVONIX_IO_PRIO `=y`；**ABI 硬约束：`CONFIG_RSEQ`/`SCHED_MM_CID`、`CONFIG_CGROUP_DEVICE`、`CONFIG_CGROUP_HUGETLB` 必须保持关闭**（前者改 `task_struct` 4800→4864、vendor data 3008→3064、OEM data 3520→3576；后两者改 `cgroup` 1920→1984 且使 `freezer`/`net_prio` 的 `cgroup_subsys_id` 后移，厂商预编译模块按 stock 常量内联访问会错位）。**按机主要求未引入 nftables，`NF_TABLES`/`BRIDGE_NETFILTER` 保持关闭**；默认 ADIOS / BBR3 / fq / zram lz4kd；`UBSAN`/`UBSAN_TRAP`/`INIT_ON_ALLOC_DEFAULT_ON`/`KFENCE`/`SLAB_FREELIST_HARDENED`/`SLUB_DEBUG` 按机主要求关闭；`CFS_BANDWIDTH`/`CGROUP_PIDS`/`MPTCP` 保持关闭；Scene/YC 依赖项保持开启。ABI 由 `scripts/check-abi.py` 在每次构建后硬校验；`DASH-EXTM-COMPAT` 补丁维持厂商 ExtM 的 dm 回写（移除条件见 OPEN_ISSUES §3/§6） |
 | 发布 | **Release `dash-6.6.144-prod2`**（2026-11-30，tag `dash-6.6.144-prod2` @ `e1d6c0f`）：`Image` 47,561,216 B（`9cdddd9e…`）/ `Image.lz4` 22,674,040 B（`19634ffa…`）/ `dash-boot.img` 67,108,864 B（`cacab8b4…`）+ `dash_art_tune-AnyKernel3-v1.5.zip`（22,639,459 B）+ `dash_art_tune-v1.5.zip`（7,285 B）+ `SHA256SUMS`；发布页含刷入说明、本版新增（lz4asm/rtmutex clamp）与**重要回退**（NEON 字符串函数全部还原，附实验证据）。上一版 `dash-6.6.144-prod`（11-24，`5f2af7b`）与 `dash-6.6.143-prod` 保留用于回滚 |
 | 运行槽位 | `boot_a`（`_a`，2026-11-28） |
@@ -451,7 +453,7 @@ System.map 本地副本已缺失（清单保留目标哈希）。当前 NoLTO �
 <a id="src-02"></a>
 ## 2. dash 构建与交付入口
 
-> 来源：[`docs/kernel/README.md`](README.md) · 19664 字节 · SHA256 `ef7ba9b2cb5f1848e5fd1d7cb77b8cf4a65b09b8d57cae5420e64a61f3b33e5f`
+> 来源：[`docs/kernel/README.md`](README.md) · 21031 字节 · SHA256 `36da72d49f8e13e1d3b54e64992f8cca8ea3f2cbbe51d466577a14d15de8ff99`
 > 类别：当前交付 · 状态：当前交付（优先相信）
 
 REDMI Turbo 5 Max（`dash` / 2602BRT18C / MT6991）的 GKI2.0 内核工作区。
@@ -482,30 +484,47 @@ out/                          构建目录和 artifacts
 ```bash
 cd dash
 make deps       # Arch/CachyOS 依赖检查
-make toolchain  # 获取固定 clang r614150
-make source     # 跟随 android15-6.6 分支（AOSP_UPDATE=1 拉到分支最新）
+make toolchain  # 获取固定 clang（见 versions.env 的 CLANG_VERSION）
+make source     # 跟随 android15-6.6-lts 分支（AOSP_UPDATE=1 拉到分支最新）
 make patches    # 重置源码、接入 BakaSU、按 series 打补丁
 make config     # stock.config + 功能开关
 make build      # 最终生产构建：LTO Full（仅明确要产出生产级内核时运行）
-make config FAST=1 build  # 默认开发/验证：NoLTO；产物未经 finalize，不可刷机
+make config FAST=1 build  # 唯一验证开关：NoLTO + 无 AutoFDO + 无 BTF，最快编译；不可刷机
 make brutal     # 外部 tcp-brutal v2.0.1 模块（需要先 build）
 make boot       # 从 stock boot_b 继承生成 boot.img
 bash scripts/finalize.sh  # KCFI + 638 模块 + boot 校验，写 SHA256SUMS
 make notes                 # 合并仓库开发笔记为 docs/kernel/DEV_NOTES.md（给 LLM 的避坑包）
 ```
 
-> **6.6.144 补丁序列（2026-11-24 起跟随 `android15-6.6` 分支）**：`patches/`
+> **6.6.163 补丁序列（2026-11-30 起跟随 `android15-6.6-lts` 分支）**：`patches/`
 > 下是按功能特性分目录的补丁系列（bakasu-susfs / vendor-ko-compat /
 > vendor-hooks-os4 / memfd-shim / lz4kd-zram / f2fs / erofs / dash-misc /
 > sched-eevdf / bbrv3 / arm64-perf / power-mm / ntsync / adios / bbg /
 > stable-backports），`series` 是唯一应用顺序；文件级拆分（每文件只属于一个
-> 补丁），归属表在 `dash/scripts/split-patches.py`。已在分支 tip
-> `a5c942b8c`（6.6.144-r01）干净树验证补丁全量重放，零 warning/error；
-> 本轮冲突只有 f2fs `super.c` 的挂载选项（上游新增 `resizable_tail_secno`，
-> 与 dash 的 `hybrid` 并存）。2026-11-24 起 `180-stable-backports/
-> 0004-writeback-fixes.patch` 改名为 `.disabled` 且不参与应用（它会把
-> `bdi_writeback` 904→960、`backing_dev_info` 1336→1392，破坏原厂 ABI），
-> 当前实际应用 37 个补丁。
+> 补丁），归属表在 `dash/scripts/split-patches.py`。已在 `android15-6.6-lts`
+> tip `75935bb82`（6.6.163）干净树验证补丁全量重放，零 warning/error；
+> 当前实际应用 **32 个补丁**。
+>
+> **6.6.144 → 6.6.163 升级时补丁系列的调整（2026-11-30）**：
+> - 修上下文失配 8 处：SUSFS `fs/namespace.c`（上游 `clone_mnt` 掩码新增
+>   `MNT_UMOUNT`）与 `fs/stat.c`（上游新增 `STATX_ATTR_VERITY`）、memfd shim
+>   `mm/shmem.c`（`shmem_file_operations` 后的上下文变成
+>   `CONFIG_TMPFS_POSIX_ACL`）、lz4 trace `fs/erofs/decompressor.c`
+>   （`LZ4_DISTANCE_MAX` 块换成 `LZ4_DECOMPRESS_INPLACE_MARGIN`）、
+>   scsi fastdiscard `drivers/scsi/sd.c`（上游新增 `blk_status_t ret;`）、
+>   bbrv3 `net/ipv4/Kconfig`（尾上下文 `TCP_MD5SIG` → `TCP_SIGPOOL`）。
+> - 删过时 hunk：f2fs `file.c` 的 move_file_range 重叠检查（上游已把检查移到
+>   `len` 计算之后）、sched `core.c` 的 `sched_fork` timer_slack（上游已加）、
+>   bbrv3 `tcp_output.c` 的 `tcp_send_synack`（上游已加）、arm64 `percpu.h`
+>   的 `(val)` 括号修复（上游已合入，整段移除）。
+> - 整补丁退役为 `.patch.disabled`：`140-power-mm/0004-cpufreq-opp-init-fixes`
+>   （4 个 hunk 全部被上游吸收），以及 `180-stable-backports/` 的
+>   `0001-net-udp-tunnel-seg-uaf`、`0002-net-ipv6-parse-hardening`、
+>   `0003-damon-fixes`、`0005-ext4-writeback-xarray`（连同既有的
+>   `0004-writeback-fixes`，该目录现已全部退役）。
+> - `180-stable-backports/0004-writeback-fixes` 仍因破坏原厂 ABI 保持禁用
+>   （`bdi_writeback` 904→960、`backing_dev_info` 1336→1392）。
+>
 > `make patches` 会重置源码再重放，执行前确认没有补丁之外的未固化改动；
 > 改 `src/aosp/common` 后用 `make gen-patches` 再生成，不要手改补丁文件。
 
@@ -514,10 +533,11 @@ make notes                 # 合并仓库开发笔记为 docs/kernel/DEV_NOTES.m
 变体晋升为交付产物时显式设 `PUBLISH_ARTIFACTS=1`。
 
 > **构建策略（2026-11-21 起）**：日常编译、补丁重放、CRC/KMI 与静态门禁
-> 一律使用 `FAST=1`（NoLTO）。默认的 LTO Full 构建**不得自行运行**：只有机主
-> 针对本次构建明确说“授权跑 Full LTO”才可执行，“产出生产级内核/最终产物”
-> 不等于授权。Full LTO 在 15 GiB 主机上单次链接耗时很长且大量 swap，不作为
-> 常规验证门禁；NoLTO 不改变源码级 genksyms CRC。
+> 一律使用 `FAST=1`。FAST 是**唯一的验证开关**，含义固定为“最快编译、不看性能”：
+> NoLTO + 不带 AutoFDO profile + 关 BTF/压缩调试信息。默认的 LTO Full 构建
+> **不得自行运行**：只有机主针对本次构建明确说“授权跑 Full LTO”才可执行，
+> “产出生产级内核/最终产物”不等于授权。Full LTO 在 15 GiB 主机上单次链接
+> 耗时很长且大量 swap，不作为常规验证门禁；NoLTO 不改变源码级 genksyms CRC。
 
 #### 原厂 task_struct ABI 门禁（2026-11-24 起）
 
@@ -962,7 +982,7 @@ vbmeta 与生产 boot 相同（sha256 `67fc0027…`）；footer
 <a id="src-04"></a>
 ## 4. 测试报告：静态检查、真机证据与 AVB 复盘
 
-> 来源：[`docs/kernel/TEST_REPORT.md`](TEST_REPORT.md) · 291912 字节 · SHA256 `f7e9ec20d1b490701b04acda464f8c6ce6523881647bc5ad7d807beebc31f098`
+> 来源：[`docs/kernel/TEST_REPORT.md`](TEST_REPORT.md) · 297587 字节 · SHA256 `f325674a0d3c32d0ccf9352ba8e9307aa4eb50dea3c69e81f9f2053f5cc2f09c`
 > 类别：当前交付 · 状态：当前交付（优先相信）
 
 > 本文件是**证据日志**：按日期追加实测、构建和失败复盘，不维护“当前状态”。
@@ -6186,6 +6206,84 @@ ffffffc080c5d82c: tbnz w5, #0x0, <fallback>   // w5 = dip，非零即跳过 asm
 | SUSFS | `verifiedbootstate=green`、`flash.locked=1`、uname 伪装 `6.6.118…` |
 | 稳定性 | 压力后 loadavg 127（16,286 线程，60 应用全部驻留后台，属应用自身负载），系统可响应 |
 
+### 69. 全组件升级到 6.6.163 + clang r639965（2026-11-30，构建级）
+
+#### 69.1 升级内容
+
+| 组件 | 旧 | 新 | 说明 |
+|---|---|---|---|
+| AOSP 基线 | `android15-6.6` tip `a5c942b8c`（6.6.144） | `android15-6.6-lts` tip `75935bb82`（**6.6.163**） | 开发分支停在 6.6.144，改跟 lts；`KMI_GENERATION=8` 未变，ABI 世代不变 |
+| clang | r614150（23.0.1） | **r639965（24.0.1）** | `main-kernel` 最新快照；LLD 同步 24.0.1 |
+| BakaSU | `de80463b` | `6a9851e0` | `kernel: add ksu_advance_original_types compat layer` |
+| susfs4ksu | `f98f0822` | `27dd26e1` | `KernelSU: Sync with upstream` |
+| sukisu-patch | `eec45788` | `4ee085a3` | 新增 `3.10/0001-SUSFS-port-v2.4.0-to-Linux-3.10.patch`；`AnyKernel3` 子树哈希不变 |
+| dash-droidspaces | `6039943a` | `f37e68b7` | 参考项目，不参与编译 |
+| AutoFDO profile | — | 不变 | 6.6.163 lts tip 的 `android/gki/aarch64/afdo/kernel.afdo` 与 6.6.144 字节一致（SHA256 `2aa4fc6e…`），pin 无需改动 |
+| nomount / tcp-brutal / hyperos-lz4kd / 小米研究类 | — | 已在分支头 | `6849f00a` / `d2397ff8` / `e58761a1` / 其余四个经 `gh api` 核对均等于远端头 |
+
+组织更名：`third_party/sukisu-patch` 上游从 `SukiSU-Ultra` 更名为 **`SukiSU-Nova`**（GitHub 保留重定向）。`.gitmodules` 已改直链 `https://github.com/SukiSU-Nova/SukiSU_patch.git`。
+
+`third_party/cc-dash-*` 四个参考子模块的上游仓库已从 GitHub 删除（`gh api` 返回 404，org 本身仍存在）。它们不参与编译，保留原 pin 未动。
+
+#### 69.2 补丁系列适配（6.6.144 → 6.6.163）
+
+重放 32 个补丁全部成功。为适配上游变更做了三类处理：
+
+**A. 上下文失配（6 处，仅改上下文行）**
+
+| 补丁 | 文件 | 上游变更 |
+|---|---|---|
+| `010-bakasu-susfs/0002` | `fs/namespace.c` | `clone_mnt` 的 mnt_flags 掩码新增 `MNT_UMOUNT` |
+| `010-bakasu-susfs/0002` | `fs/stat.c` | statx 属性块新增 `STATX_ATTR_VERITY` |
+| `040-memfd-ashmem-shim/0001` | `mm/shmem.c` | `shmem_file_operations` 后的上下文变成 `CONFIG_TMPFS_POSIX_ACL` |
+| `050-lz4kd-zram/0002` | `fs/erofs/decompressor.c` | `LZ4_DISTANCE_MAX` 块换成 `LZ4_DECOMPRESS_INPLACE_MARGIN` |
+| `075-scsi-fastdiscard/0001` | `drivers/scsi/sd.c` | `sd_setup_unmap_cmnd` 新增 `blk_status_t ret;` |
+| `110-net-bbrv3/0001` | `net/ipv4/Kconfig` | 尾上下文 `TCP_MD5SIG` → `TCP_SIGPOOL` |
+
+**B. 删除过时 hunk（上游已实现同样改动）**
+
+- `060-f2fs-xiaomi/0001`：`f2fs_move_file_range` 的重叠检查，上游已把检查移到 `len` 计算之后（语义与补丁一致）。
+- `100-sched-eevdf/0002`：`sched_fork` 的 `p->timer_slack_ns = p->default_timer_slack_ns;` 上游已加。
+- `110-net-bbrv3/0001`：`tcp_send_synack` 的 `tp` 声明与 `retransmit_skb_hint` 修复上游已加。
+- `120-arm64-perf/0002`：`arch/arm64/include/asm/percpu.h` 的 `(val)` / `~(uN)(val)` 括号修复整段被上游合入，percpu.h 段整体移除（该补丁现只剩 mmu_context.h + mm/Makefile + idmap_cfi.c）。
+
+**C. 整补丁退役为 `.patch.disabled`**
+
+| 补丁 | 原因 |
+|---|---|
+| `140-power-mm/0004-cpufreq-opp-init-fixes` | 4 个 hunk 全部被上游吸收（`zalloc_cpumask_var(&policy->cpus)`、`init_rwsem` 提前、`(unsigned long)be32toh()` 强转） |
+| `180-stable-backports/0001-net-udp-tunnel-seg-uaf` | `uh = udp_hdr(skb)` 移到 `pskb_may_pull` 之后的 CVE 修复已在上游 |
+| `180-stable-backports/0002-net-ipv6-parse-hardening` | `skb_maybe_pull_tail` 长度参数、`ipv6_find_hdr` 的 `-EBADMSG`、seg6 `NLA_POLICY_EXACT_LEN` 三处均在上游 |
+| `180-stable-backports/0003-damon-fixes` | `damon_set_regions` 校验、`count_age` 参数、`damon_va_young` 去 `folio_sz` 全在上游 |
+| `180-stable-backports/0005-ext4-writeback-xarray` | folio 写回判定已在上游 |
+
+`180-stable-backports/` 目录现已全部退役（连同既有的 `0004-writeback-fixes`，后者因破坏原厂 ABI 长期禁用）。
+
+#### 69.3 FAST 开关合并
+
+此前验证构建需要 `FAST=1`（NoLTO）+ `VER=1`（去 AutoFDO）+ `VER_BTF=0`（去 BTF）三个变量。现合并为单一 `FAST=1`：
+
+- `scripts/configure.sh`：FAST 时 `CONFIG_LTO_NONE=y` + 关 `DEBUG_INFO_BTF`/`DEBUG_INFO_BTF_MODULES`/`DEBUG_INFO_COMPRESSED_ZSTD` + 开 `DEBUG_INFO_REDUCED`。
+- `scripts/build.sh`：FAST 时清空 `CLANG_AUTOFDO_PROFILE`，并禁止 `PUBLISH_ARTIFACTS=1`。
+- `Makefile`：去掉 `VER` / `VER_BTF` 透传。
+
+语义固定为「最快编译、不看性能」，与生产构建（FAST 未设，Full LTO + AutoFDO + BTF）互斥。
+
+#### 69.4 验证构建结果（真机未验证）
+
+全量干净构建（先 `rm -rf out/dash` 避免旧工具链路径残留）：
+
+- 零 warning，`EXIT=0`；
+- 版本串：`6.6.163-4k (dash@mikernel) ... clang version 24.0.1 ... LLD 24.0.1`；
+- `.config`：`CONFIG_LTO_NONE=y`、`CONFIG_DEBUG_INFO_REDUCED=y`、无 `DEBUG_INFO_BTF`；`.cmd` 中无 `-fprofile-sample-use`（AutoFDO 已按预期关闭）；
+- ABI 硬门禁六项全过：`task_struct` 4800、`android_vendor_data1` 3008、`android_oem_data1` 3520、`cgroup` 1920、`bdi_writeback` 904、`backing_dev_info` 1336；`kmem_cache` 240（软偏差，既有结论）；
+- `module check: no .ko built` 通过；
+- `Image` 32,451,072 B → `Image.lz4` 15,445,216 B（压缩率 47.60%）。
+
+**这一步只证明编译、配置与 ABI 形状正确，不构成实机结论。** 生产 Full LTO 构建与真机验证由 GitHub CI 完成。
+
+首次构建曾失败：`out/dash` 里残留旧工具链路径（`clang-r614150/.../stddef.h` 已随旧版本删除）。删掉 `out/dash` 重建即可，非源码问题。
+
 ---
 
 <a id="src-05"></a>
@@ -8044,7 +8142,7 @@ CGO_ENABLED=0 GOOS=android GOARCH=arm64 go build \
 <a id="src-12"></a>
 ## 12. 仓库导航、子模块 pin 与资源索引
 
-> 来源：[`docs/project/NAVIGATION.md`](../project/NAVIGATION.md) · 19309 字节 · SHA256 `dccd4a5fc45b741e64085938d67df8ee5f88509308d6104566716fa70b8fddbf`
+> 来源：[`docs/project/NAVIGATION.md`](../project/NAVIGATION.md) · 19434 字节 · SHA256 `7e1a69d00523f7fc7ae7172742b3104623acf13f17405c090d046f19c4189d93`
 > 类别：仓库上下文 · 状态：仓库上下文（可能有过时状态）
 > 注意：这是仓库地图，不是实时状态；若与 TEST_REPORT 冲突，以 TEST_REPORT 为准。
 
@@ -8065,13 +8163,13 @@ CGO_ENABLED=0 GOOS=android GOARCH=arm64 go build \
 
 | 路径 | 上游 | 分支 | 当前 pin | 用途 |
 |---|---|---|---|---|
-| [BakaSU](../../BakaSU) | https://github.com/Baka-SU/BakaSU.git | main | `d5e9e025b8b4` | BakaSU/KSU 内核源码（`BakaSU/kernel`），当前内建 + SUSFS |
-| [third_party/sukisu-patch](../../third_party/sukisu-patch) | https://github.com/SukiSU-Ultra/SukiSU_patch.git | main | `eec45788c9a1` | SukiSU 补丁集合；`other/zram` 下有 lz4k/lz4k_oplus/lz4kd 参考 |
-| [third_party/susfs4ksu](../../third_party/susfs4ksu) | https://gitlab.com/simonpunk/susfs4ksu.git | gki-android15-6.6 | `0606e19afae9` | SUSFS kernel patches；内核侧 SUSFS hook 调用点在 `dash/patches/010-bakasu-susfs/`，susfs.c/h 由本子模块安装 |
-| [third_party/dash-droidspaces](../../third_party/dash-droidspaces) | https://github.com/lakitu12/kernel_dash_droidspaces.git | main | `6039943a9c15` | dash 的 DroidSpaces/SukiSU 参考项目；`patches/os4-vendor-hooks` 在这里；实验性，README 已报告 call site bootloop |
+| [BakaSU](../../BakaSU) | https://github.com/Baka-SU/BakaSU.git | main | `6a9851e06ef5` | BakaSU/KSU 内核源码（`BakaSU/kernel`），当前内建 + SUSFS |
+| [third_party/sukisu-patch](../../third_party/sukisu-patch) | https://github.com/SukiSU-Nova/SukiSU_patch.git | main | `4ee085a39e3c` | SukiSU 补丁集合；`other/zram` 下有 lz4k/lz4k_oplus/lz4kd 参考。**2026-11-30 上游组织从 `SukiSU-Ultra` 更名为 `SukiSU-Nova`**（GitHub 有重定向，`.gitmodules` 已改直链） |
+| [third_party/susfs4ksu](../../third_party/susfs4ksu) | https://gitlab.com/simonpunk/susfs4ksu.git | gki-android15-6.6 | `27dd26e169d1` | SUSFS kernel patches；内核侧 SUSFS hook 调用点在 `dash/patches/010-bakasu-susfs/`，susfs.c/h 由本子模块安装 |
+| [third_party/dash-droidspaces](../../third_party/dash-droidspaces) | https://github.com/lakitu12/kernel_dash_droidspaces.git | main | `f37e68b7179f` | dash 的 DroidSpaces/SukiSU 参考项目；`patches/os4-vendor-hooks` 在这里；实验性，README 已报告 call site bootloop |
 | [third_party/hyperos-lz4kd](../../third_party/hyperos-lz4kd) | https://github.com/2108282/hyperos-lz4kd.git | main | `e58761a19874` | 小米 14 的 LZ4KD/自动切换参考；非 delta zram 实现 |
 | [third_party/tcp-brutal](../../third_party/tcp-brutal) | https://github.com/HyNetworks/tcp-brutal.git | master | `d2397ff8bca0` | TCP Brutal v2.0.1 外部内核模块；`make brutal` 构建，GPL-3.0，按需 insmod |
-| [third_party/nomount](../../third_party/nomount) | https://github.com/maxsteeel/nomount.git | v2.3.1 | `dcd77d03e991` | NoMount VFS 路径重定向子系统；apply 时符号链接进 `fs/nomount`，`CONFIG_NOMOUNT=y` 内建（编译级验证，未实机验证） |
+| [third_party/nomount](../../third_party/nomount) | https://github.com/maxsteeel/nomount.git | v2.3.1 | `6849f00a342b` | NoMount VFS 路径重定向子系统；apply 时符号链接进 `fs/nomount`，`CONFIG_NOMOUNT=y` 内建（编译级验证，未实机验证） |
 | [third_party/cc-dash-build](../../third_party/cc-dash-build) | https://github.com/Content-Creation-Club/android_kernel_xiaomi_dash_build.git | dash-w-oss | `627ef9ba0d31` | CC dash 的 repo manifest / Kleaf 构建脚本 |
 | [third_party/cc-dash-device-modules](../../third_party/cc-dash-device-modules) | https://github.com/Content-Creation-Club/android_kernel_xiaomi_dash_device_modules.git | dash-w-oss | `94914f6bc83f` | dash DTS、`kernel/configs/dash*.config`、重实现的触摸/热管理/millet/mi_memory/UFS 模块源码 |
 | [third_party/cc-dash-mtk-modules](../../third_party/cc-dash-mtk-modules) | https://github.com/Content-Creation-Club/android_kernel_xiaomi_dash_mtk_modules.git | dash-w-oss | `d3e32dcf9f67` | MediaTek camera/connectivity/GPU/等模块源码 |
@@ -8698,56 +8796,79 @@ MANIFEST.sha256
 <a id="src-16"></a>
 ## 16. dash-droidspaces 项目说明（上游参考）
 
-> 来源：[`third_party/dash-droidspaces/README.md`](../../third_party/dash-droidspaces/README.md) · 3567 字节 · SHA256 `b458cb4cfde6737ced8007521475825c8ab51f6ec66a07d11b03eb4a0e533b87`
+> 来源：[`third_party/dash-droidspaces/README.md`](../../third_party/dash-droidspaces/README.md) · 7089 字节 · SHA256 `8c505afdca43019255d932f87705282b549a84db031fd08b99284e42cf6f2a63`
 > 类别：上游参考 · 状态：上游参考（版本可能漂移）
 > 注意：上游基线 commit 与本机 stock 不完全相同；其 DroidSpaces 配置不是本交接目标。
 
-GKI android15-6.6 自定义内核 — Redmi Turbo 5 Max (dash, MT6991Z, 天玑 9500s)。
+Redmi Turbo 5 Max（dash，MT6991Z，天玑 9500s）的 Android 15 GKI 内核，带 DroidSpaces
+容器支持、SukiSU Nova root（SUSFS + KPM），以及擦除 gz 之后相机链的自救驱动。
 
-DroidSpaces（宿主容器）+ SukiSU Ultra（KPM + SUSFS）。仓库结构/方法论复用
-[kernel_marble_droidspaces](https://github.com/lakitu12/kernel_marble_droidspaces)
-（marble 5.10.236 同配方已实机验证 7 轮 CI + 开机）。
+内核源码整个在仓库根目录，CI 只同步构建基建（kleaf + prebuilts），编译的就是仓库里的提交。
+构建期从外部拉 SukiSU、SUSFS、KernelPatch 三样，都按 commit 钉死，不入库。
 
-### Stock 基线（实机 boot.img 实测，2026-08-30）
+### 内容
 
-| 项 | 值 | 来源 |
-|---|---|---|
-| 内核版本 | `6.6.118-android15-8-gc44b714366cc-abogki519650608-4k` | extract-ikconfig + strings，本地 stock boot.img |
-| GKI 代 | **GKI 3.0**（boot.img header v4, RAMDISK_SZ=0 → boot 仅含内核, kernel LZ4；generic ramdisk 在 **init_boot** 分区） | magiskboot 头解析 |
-| `abogki` 前缀 | MTK 用 AOSP GKI 产物做的 fork 构建 | 版本字符串 |
-| KMI | `android15-8`（KMI generation 8） | 版本字符串 |
-| page size | 4K（`CONFIG_ARM64_PAGE_SHIFT=12`，`-4k` 后缀） | ikconfig |
-| LTO | **`CONFIG_LTO_NONE=y`**（与 marble 的 LTO_FULL 不同！） | ikconfig |
-| CFI | `CONFIG_CFI_CLANG=y` | ikconfig |
-| MODVERSIONS | y + `MODULE_SIG_PROTECT=y` | ikconfig |
-| ANDROID_KABI | `ANDROID_KABI_RESERVE=y`（kABI 补丁有保留区可用） | ikconfig |
-| SCSS | `CONFIG_SHADOW_CALL_STACK=y` | ikconfig |
-| 源码 tag 对应 | `android15-6.6-2026-01_r1`（Makefile SUBLEVEL=118 已核实） | AOSP common |
+- 基底：小米 `dash-w-oss`（MTK `t-alps-release-v0.mp1.rc-V13.94`，6.6.89 = ACK
+  `android15-6.6-2025-06_r1`）三方合并 ACK `android15-6.6-2026-10_r3`（6.6.143）。
+  设备 stock 是 6.6.118（`6.6.118-android15-8-gc44b714366cc-abogki519650608-4k`），
+  同步只换上游源码基底，KMI 仍按 OS4 模块的白名单维护
+- 树内 delta：kABI padding、trusty-rescue + `kvm-arm.mode=nvhe`、pid 钳制、
+  `dash_gki.fragment`；13 个 OS4 vendor hook 自 2026-10 起由 ACK 基底自带
+  （见 [docs/in-tree-deltas.md](../../third_party/dash-droidspaces/docs/in-tree-deltas.md)）
+- SukiSU Nova `builtin` + susfs4ksu `gki-android15-6.6`：构建期注入
+- KernelPatch：构建期把 kpimg 预补丁进 Image，KPM 才能用
 
-`c44b714366cc` 本身不在 AOSP common 上（MTK fork 内部提交），但 base tag 锁
-`android15-6.6-2026-01_r1`（同为 6.6.118）。
+为什么用小米树而不是 AOSP ACK：stock 版本串带 `-abogki-` 前缀，说明 MTK 是在 AOSP GKI
+上改过的 fork，纯 AOSP 编出来的镜像与 `vendor_dlkm` 的 KMI 对不上（当初要补 13 个
+vendor hook 就是这件事的表征）。仓内树保留 MTK 的 vendor hook、ABI 符号表、`Makefile.ext`、
+IRQ 回退，再把 AOSP 89→143 的修复合在上面。
 
-### Workflow
+### 仓库结构
 
-`.github/workflows/build.yml`（marble 模板改造，差异点见文件内注释）：
+| 路径 | 内容 |
+|---|---|
+| 仓库根 | 完整内核树（6.6.143），与 `.github/`、`docs/` 并列 |
+| `arch/arm64/configs/dash_gki.fragment` | 全部配置增量，经 `BUILD.bazel` 的 `defconfig_fragments` 在 `make defconfig` 后合并；`gki_defconfig` 保持上游原样 |
+| `include/linux/sched.h`、`sched/user.h` | DroidSpaces kABI padding |
+| `drivers/trusty_rescue/` | gz 擦除后的相机链自救驱动 |
+| `.github/scripts/verify-tree.sh` | 源码自检：基底身份、vendor 基底还在、delta 完整 |
+| `.github/scripts/verify-os4-kcfi.py` | 构建后核对 13 个 OS4 hook 的 KCFI 哈希与 stock 一致 |
 
-- repo sync 钉 `common-android15-6.6-2026-01` + local_manifest 锁 tag
-  `android15-6.6-2026-01_r1`，SUBLEVEL=118 门禁
-- DroidSpaces kABI 补丁 `001.GKI-below-6.12-fix_sysvipc_kabi_6_7_8.patch`
-  （6.6 属 below-6.12；无 002 MQUEUE 补丁——那是 ≤5.10 专属）
-- gki_defconfig：官方 GKI-safe 集 + KPROBES/KALLSYMS；**LTO/CFI 保持 stock**
-- 版本尾巴：`.scmversion` 在 6.x 已死（setlocalversion 不再读）→ kleaf 无 stamp
-  构建时 `build/kleaf/impl/stamp.bzl` 生成 literal `-maybe-dirty`，workflow 直接
-  sed 该文件为 `-droidspaces-lakitu` → `6.6.118-android15-8-droidspaces-lakitu`
-  （KMI 尾巴 `-android15-8` 由同一文件携带；`CONFIG_LOCALVERSION` 反而会拼在
-  文件内容之后，不用）
-- SukiSU builtin 分支（SUSFS 符号必需）+ susfs4ksu `gki-android15-6.6`
-  分支补丁（已核实存在）
-- AK3：Numbersf 大写变量基底；dash boot 仅含 kernel（generic ramdisk 在 init_boot、
-  vendor ramdisk 在 vendor_boot）→ `flash_boot` 只换内核、init_boot/vendor_boot 不动
-- 产物：matrix `ksu` / `bypass` 双变体，Image + AK3 zip
+6.6.118 那次合并保留了 ACK 侧 5,357 个上游 commit（6.6.89 → 6.6.118）与 vendor 侧
+15,627 个（MTK/AOSP 原作者），18 个冲突的取舍见
+[docs/base-merge-6.6.118.md](../../third_party/dash-droidspaces/docs/base-merge-6.6.118.md)。2026-11 的 118 → 143 同步用
+树快照提交（`kernel/common` 的 fetch 在本机会卡在协商阶段），9 个冲突的取舍见
+[docs/base-merge-6.6.143.md](../../third_party/dash-droidspaces/docs/base-merge-6.6.143.md)。
 
-### 首刷安全规程（A/B 守护，同 marble）
+vendor 链是浅拉取导入的，图上有几个额外 root（commit 对象、作者、日期都是对方的）。
+上游还有 1.2M commit 的 Linux 全史，故意不入库；需要时按需拉：
+
+```bash
+git fetch https://github.com/MiCode/Xiaomi_Kernel_OpenSource dash-w-oss
+git fetch https://android.googlesource.com/kernel/common
+```
+
+### 构建
+
+CI 在 push 到 `main` 或手动 `Run workflow` 时跑，矩阵两个变体：
+
+- `ksu`：SukiSU Nova builtin + SUSFS + KernelPatch 预补丁
+- `bypass`：同一棵树，KSU 关掉
+
+产物是 `Image` 和 AnyKernel3 zip，版本串 `6.6.143-android15-8-lakitu`。
+
+CI 的构建方式：`repo sync` 只拉 `build/kernel`、prebuilts、`kernel/configs`，`kernel/common`
+用 local_manifest 摘掉，再把本仓 checkout 拷成 `common/` 交给 kleaf。不要改回跟踪
+`common-android15-6.6` 的 branch HEAD——它会漂，vermagic/CRC 一变，vendor 模块加载不上就是
+bootloop。
+
+本地复现照 `.github/workflows/build.yml` 走；纯编译验证可以直接用 plain make（见
+[docs/base-merge-6.6.143.md](../../third_party/dash-droidspaces/docs/base-merge-6.6.143.md) 末尾）。
+
+### 刷入
+
+dash 是 GKI 3.0：boot 分区只含内核，generic ramdisk 在 `init_boot`，vendor ramdisk 在
+`vendor_boot`。所以 AK3 只换内核，`init_boot` / `vendor_boot` 不动。
 
 ```bash
 fastboot getvar current-slot           # 记住当前槽
@@ -8755,186 +8876,168 @@ fastboot flash boot_<当前槽> boot.img   # 只刷当前槽
 # 开机验证 uname -r；异常时 fastboot --set-active <另一槽> 回滚
 ```
 
-vbmeta：解锁后镜像未签名，若卡第一屏 →
+解锁后镜像未签名，若卡在第一屏，刷 `vbmeta_<槽>`：
 `fastboot flash vbmeta_<槽> --disable-verity --disable-verification vbmeta.img`。
 
-### DroidSpaces 要求核查（stock → 目标）
+### 注意事项
 
-`droidspaces check` 致命项：PID_NS/MNT/UTS/IPC_NS/CGROUP_DEVICE/DEVTMPFS。
-stock 缺失项（ikconfig 实测）：SYSVIPC、POSIX_MQUEUE、IPC_NS、PID_NS、DEVTMPFS、
-USER_NS、TMPFS_XATTR/POSIX_ACL、NETFILTER_XT_MATCH_ADDRTYPE、IP_SET —
-全部由本内核补齐；UTS_NS/OVERLAY_FS/SECCOMP/VETH/CGROUP_FREEZER/MEMCG stock 已有。
+**KPM 必须预补丁 KernelPatch**。`CONFIG_KPM=y` 只编出一座桥，probe 调的是 KernelPatch 的
+supercall；内核里没有 KP 时 probe 返回 `-EOPNOTSUPP`，管理器 KPM 能力位为 0，`ksud kpm`
+一律 `os error 95`。workflow 在 ksu 变体上多一步 `kptools -p`，产物带 `-KP` 后缀才代表
+KPM 可用。
+
+**版本串靠改 kleaf 的 `stamp.bzl`**。`.scmversion` 在 6.x 已不再被读取，kleaf 无 stamp
+构建时会输出字面量 `-maybe-dirty`；workflow 直接把该文件里的这段改成
+`-lakitu`（KMI 尾巴 `-android15-8` 也由同一个文件携带）。不要用
+`CONFIG_LOCALVERSION`，它会拼在文件内容之后。
+
+**擦 gz 之后必须有 trusty-rescue**。gz 被抹除给内核 EL2 跑 pKVM 时，`gz_trusty_mod` 的
+SMC 握手失败，`/trusty/trusty-virtio` 不生成，secure-cmdq mailbox 一路 defer，相机链
+起不来、`camerahalserver` 崩溃循环。驱动在健康 gz 启动下是 no-op，配套把
+`CONFIG_CMDLINE` 的 `kvm-arm.mode=protected` 改成 `nvhe`。
+
+**DroidSpaces 的配置缺口**：stock 缺 SYSVIPC、POSIX_MQUEUE、IPC_NS、PID_NS、DEVTMPFS、
+USER_NS、TMPFS_XATTR/POSIX_ACL、NETFILTER_XT_MATCH_ADDRTYPE、IP_SET，以及 7.1 检查项里的
+macvlan 和 IPv6 NAT（NAT66），由 `dash_gki.fragment` 补齐；UTS_NS、OVERLAY_FS、SECCOMP、
+VETH、CGROUP_FREEZER、MEMCG stock 已有，swap limit 随 MEMCG 自动可用。
+`CONFIG_CFS_BANDWIDTH` 和 `CONFIG_CGROUP_PIDS` 没开：前者给 `struct cfs_rq`（进而
+`struct rq`）加字段，后者改变 `struct css_set::subsys[]` 的数组大小（`CGROUP_SUBSYS_COUNT`），
+两者都会让 `rq` / `task_struct` 相关的导出符号换 genksyms CRC，MTK 预编译的 sched/QoS 模块
+会拒载；`--cpus` 和 `--pids-limit` 因此不可用。
+
+### 来源
+
+- 基底（vendor）：<https://github.com/MiCode/Xiaomi_Kernel_OpenSource>（`dash-w-oss`）
+- 基底（upstream）：<https://android.googlesource.com/kernel/common>（`android15-6.6-2026-10_r3`）
+- DroidSpaces：<https://github.com/ravindu644/Droidspaces-OSS>
+- SukiSU Nova：<https://github.com/SukiSU-Nova/SukiSU-Nova>（`builtin` 分支；原名 SukiSU-Ultra，2026-11 改名并切到 3.x 版本线）
+- SUSFS：<https://gitlab.com/simonpunk/susfs4ksu>（`gki-android15-6.6`）
+- KernelPatch：<https://github.com/bmax121/KernelPatch>
+- kpimg：<https://github.com/SukiSU-Nova/SukiSU_patch>
+- AnyKernel3 模板：<https://github.com/Numbersf/AnyKernel3>
+- 基底合并过程：[docs/base-merge-6.6.118.md](../../third_party/dash-droidspaces/docs/base-merge-6.6.118.md)、[docs/base-merge-6.6.143.md](../../third_party/dash-droidspaces/docs/base-merge-6.6.143.md)
+- 树内 delta 的来历：[docs/in-tree-deltas.md](../../third_party/dash-droidspaces/docs/in-tree-deltas.md)
+- 版本冻结：[docs/version-pins.md](../../third_party/dash-droidspaces/docs/version-pins.md)
 
 ---
 
 <a id="src-17"></a>
-## 17. OS4 vendor hooks / CRC / CI 单变量开关（上游参考）
+## 17. 树内 delta：kABI padding / OS4 vendor hooks / pid 钳制（上游参考）
 
-> 来源：[`third_party/dash-droidspaces/patches/README.md`](../../third_party/dash-droidspaces/patches/README.md) · 8397 字节 · SHA256 `0a8516136bfbec0afdd440ca381a58b650e855f68983aa97ab7aa6392c62c59a`
+> 来源：[`third_party/dash-droidspaces/docs/in-tree-deltas.md`](../../third_party/dash-droidspaces/docs/in-tree-deltas.md) · 6041 字节 · SHA256 `b82ac066c227594672c6a6bfe64795df25408b438490db7cf198c237b458d1d6`
 > 类别：上游参考 · 状态：上游参考（版本可能漂移）
-> 注意：上游 README 的 full-call-site bootloop 与本仓库实测不同；详见 docs/kernel/TEST_REPORT.md §10。
+> 注意：上游 2026-10-30 起把补丁改成直接入库（原 patches/README.md 已删除，本条目替代它）；上游 full-call-site bootloop 与本仓库实测不同；详见 docs/kernel/TEST_REPORT.md §10。
 
-dash 自编内核（`kernel/common` @ `android15-6.6-2026-01_r1`，6.6.118）所需的所有
-内核侧改动都集中在这里，以**标准 unified diff** 维护，由
-[`../.github/scripts/apply-patches.py`](../../third_party/dash-droidspaces/.github/scripts/apply-patches.py) 统一应用。
+2026-10-30 之前，dash 的内核改动以补丁文件维护、CI 构建时应用；之后改成直接作为提交
+烘进树里（`git log --oneline 537ebbfb..HEAD`），补丁文件和应用器都已删除。下面记录每个
+改动为什么这么做。
 
-```
-patches/
-├── trusty-rescue/        gz 被抹除（nvhe/pKVM）启动时的相机链自救驱动
-├── os4-vendor-hooks/     dash OS4 厂商模块需要的 13 个 MTK vendor hook
-└── pid-max-clamp/        pid 空间钳到 32768（MKP 0x8000 类 bug 的规避）
-```
-
-CI 里只有一步 `Apply maintenance patches`，它调用
-[`apply-tree-patches.sh`](../../third_party/dash-droidspaces/.github/scripts/apply-tree-patches.sh)：先应用本目录
-全部补丁，再逐条自检（每个 hook 的 `DECLARE_HOOK` / 导出 / 调用点、rescue 的
-Kconfig/Makefile 挂钩与 nvhe cmdline、pid_max 的两处钳制）。少一条就 fail。
-
-### 为什么用补丁而不是脚本
-
-* 整个 delta 一屏可读、可 review、可 diff、可回滚；
-* 应用器只做 `git apply` / `patch`，不做字符串手术；
-* 上游漂移时补丁会**干净地失败**，而不是「悄悄插到错误位置还编译通过」。
-
-代价是上下文变了要重新生成补丁——这是有意的取舍（宁失败，不静默错）。
-
-### 应用器行为
-
-```
-apply-patches.py --tree <kernel/common> --patches <dir> [--check]
-```
-
-1. `git apply --check`（精确）
-2. `git apply --check --ignore-whitespace`（行尾空白差异）
-3. `patch -p1 --dry-run -F2`（轻微偏移）
-4. 反向可应用 → 视为「已打过」，跳过（重跑幂等）
-5. 否则失败并打印 `git apply -v` 的排查命令
-
-补丁按路径排序应用，series 之间相互独立。
-
-**注意应用时机**：本目录在 CI 里位于「版本串修正」之后，而该步骤会往
-`arch/arm64/configs/gki_defconfig` 末尾追加 `# CONFIG_LOCALVERSION_AUTO is not set`。
-所以补丁的 hunk 不要锚在文件末尾（0003 最初就是 end-of-file hunk，第一次 CI
-必然失败），锚到改动点附近的稳定上下文（如 `CONFIG_CMDLINE_EXTEND=y` 后面）。
-依此类推：任何「前置步骤会改的文件」都要按**前置步骤之后**的状态来生成补丁。
-
-### 上机单变量开关（HOOK_CALL_SITES）
-
-2026-10-29 教训：全量 call site 的内核在真机上 **bootloop**，而当时 missing=0、
-13/13 KCFI 哈希全对、payload 也一致——**离线门禁证明不了调用点位置/锁上下文在真机安全**。
-所以 call site 要一组一组上机验证，开关在 `apply-tree-patches.sh`：
-
-| 值 | 含义 |
+| 提交 | 内容 |
 |---|---|
-| `full`（默认，push 构建走这个） | 13 个 hook 定义+导出+全部调用点 |
-| `none` | 只有定义+导出，没有任何调用点（先确认这种能进系统） |
-| `0004` / `0004,0005` … | 只上指定分组的调用点，其余跳过 |
+| `2cefe8eac` | DroidSpaces kABI padding |
+| `4513908e6` | 13 个 OS4 vendor hook |
+| `5a0528e72` | trusty-rescue + `kvm-arm.mode=nvhe` |
+| `5846e03c7` | pid 空间钳到 32768 |
+| — | `arch/arm64/configs/dash_gki.fragment` |
 
-分组对应关系（补丁号 → 文件 → hook）：
+### kABI padding
 
-```
-0004 mm/vmscan      remove_mapping, remove_mapping_failed
-0005 mm/filemap     filemap_get_folio_end
-0006 fs/super       put_super
-0007 fs/fuse        fuse_request_end_ext, fuse_request_fetch
-0008 kernel/fork    mmap_lock_init, mmap_lock_free
-0009 percpu-rwsem   percpu_rwsem_init
-0010 rcu            rcu_boost_start/end, sync_rcu_wait_start/end
-```
+`sysv_sem` / `sysv_shm` 挪进 `ANDROID_KABI_RESERVE(6..8)`，于是开 `CONFIG_SYSVIPC` 也不改
+`task_struct` 布局，stock 编的 vendor 模块照旧能加载。
 
-CI 里用 `workflow_dispatch` 的 `hook_call_sites` 输入选择；非 `full` 的产物文件名带
-`-SITES<组号>` 后缀，避免和全量版混淆。
+### DroidSpaces 7.1 的检查项
 
-另有 `no_lz4_export` 输入（`0`/`1`）：`1` 时把 `LZ4_compress_default` 从 KMI 白名单里删掉。
-`node_cache.ko` 需要 4 个 hook **加** LZ4，所以它会退化成「加载失败」（等同原厂行为）；
-`os_cpu_qi.ko` 只需要 9 个 QoS hook，仍然能加载。用它在不改源码的前提下把两个模块分开。
-产物带 `-NOLZ4` 后缀。
+7.1 的 `droidspaces check` 新增 macvlan、IPv6 NAT、swap/CPU/进程限制五项探测。fragment 补齐
+`MACVLAN`、`IP6_NF_NAT`、`IP6_NF_TARGET_MASQUERADE`；swap limit 在 6.6 上随 `MEMCG` 自动可用
+（5.8 起 memcg swap accounting 并入 MEMCG，`memory.swap.max` 直接存在）。
 
-另有 `os4_hooks` 输入（`on`/`off`）：`off` 时整个 os4-vendor-hooks series 都不打，
-树回到 stock 状态——`node_cache.ko`/`os_cpu_qi.ko` 会像原厂内核一样**加载失败**。
-这是隔离「模块现在能加载了」与「我们改的其它东西」的控制组（2026-10-29：
-`none` 版无任何调用点仍 bootloop，说明触发点不是调用点，而是模块能加载之后的行为）。
-产物带 `-NOHOOKS` 后缀。`apply-tree-patches.sh` 的自检
-会按选择断言：选中的组必须**有**调用点，未选中的组必须**没有**。
+`CFS_BANDWIDTH` 和 `CGROUP_PIDS` 故意不开。前者给 `struct cfs_rq` 加字段，而 `struct rq` 内嵌
+cfs_rq；后者改变 `CGROUP_SUBSYS_COUNT`，即 `struct css_set::subsys[]` 的数组大小，而
+task_struct 经指针可达 css_set。两者都会让 rq/task_struct 相关的 genksyms CRC 变化。在本树用
+clang 22 对 `kernel/sched/core.o` 做单变量对比：任一选项单独打开，都会改变该对象 123 个导出
+符号里的 57 个（runqueues、root_task_group、activate_task、resched_curr、全部
+`__traceiter_sched_*`）。Droidspaces 的 GKI 文档也把这两项列为不可开。MTK 预编译的 sched/QoS
+模块（vip_sched、mi_game、cpq）会以 `disagrees about version of symbol` 拒载，所以 `--cpus`
+与 `--pids-limit` 保持不可用。证据等级：本地单对象实测 + 上游文档，尚未在 dash 上做刷机 A/B。
 
-### 各 series 的前置知识
+### OS4 vendor hook（13 个）
 
-#### trusty-rescue
-gz/Trusty 固件被抹除后（给内核 EL2 跑 pKVM），`gz_trusty_mod` 的 SMC 握手失败，
-`/trusty/trusty-virtio` 不会生成，secure-cmdq mailbox → imgsys/IMGSCP 相机链永久
-defer，`camerahalserver` 崩溃循环。这个驱动做三腿指纹自检（driver 已注册 / device
-缺失 / 父设备未绑定），持续成立才动作，健康 gz 启动下是 no-op。
-配套把 `CONFIG_CMDLINE` 的 `kvm-arm.mode=protected` 改成 `nvhe`。
+dash OS4 的 `node_cache.ko` 要 4 个 `android_vh_*` tracepoint，`os_cpu_qi.ko` 要 9 个。
+ACK `android15-6.6-2026-10_r3` 起已经把这 13 个全收进树（`vmscan.h`、`mm.h`、`fs.h`、
+`fuse.h`、`sched.h`、`dtask.h`、`rcu.h`），`TP_PROTO` 与 stock Image 的 KCFI 哈希一致，
+所以本地不再有 `dash_os4_stub.h`，`vendor_hooks.c` 也不再有那 11 条 export。
 
-#### os4-vendor-hooks
-13 个 `android_vh_*` tracepoint 在 AOSP GKI 6.6 里不存在，但 dash OS4 的
-`node_cache.ko`（4 个）与 `os_cpu_qi.ko`（9 个）要 probe 它们。
-**TP_PROTO 不能改**：`CONFIG_CFI_CLANG=y` 下 `__traceiter_*` 会核对探针类型哈希，
-与原厂不一致会在 hook 首次触发时 `brk #0x8228`。现有原型是用
-`clang -fsanitize=kcfi` 复算、与 stock 内核立即数逐位对齐得到的；调用点位置则由
-stock Image 反汇编里每一条 `bl __traceiter_*` 定位。构建后
-[`verify-os4-kcfi.py`](../../third_party/dash-droidspaces/.github/scripts/verify-os4-kcfi.py) 再验一次哈希。
-细节见 `~/下载/dash-os4/os4-hooks-callsite-map.md`。
+`TP_PROTO` 不能改。`CONFIG_CFI_CLANG=y` 下 `__traceiter_*` 会核对探针类型哈希，与原厂不一致
+会在 hook 第一次触发时 `brk #0x8228`。构建后 `.github/scripts/verify-os4-kcfi.py` 再核对
+一次哈希。调用点以 stock Image 反汇编为准（例如 `rcu_boost_end` 在 `rt_mutex_unlock` 之前、
+`fuse_request_fetch` 在 `spin_unlock` 之后），`verify-tree.sh` 断言每个 hook 都还有调用点。
 
-#### pid-max-clamp
-`PID_MAX_LIMIT` 与 `pid_max_max` 都钳到 32768，使 0x8000 掩码类 bug 不可达
-（dash stock 的 id 空间约 8% 会踩到）。改两处是因为头文件宏可被重新定义，
-`kernel/pid.c` 的 `pid_max_max` 是硬钳制。
+### trusty-rescue
 
-### 重新生成
+gz / Trusty 固件被抹除（给内核 EL2 跑 pKVM）之后，`gz_trusty_mod` 的 SMC 握手失败，
+`/trusty/trusty-virtio` 不生成，secure-cmdq mailbox → imgsys / IMGSCP 相机链永久 defer，
+`camerahalserver` 崩溃循环。
 
-基线固定为 tag `android15-6.6-2026-01_r1`。改完补丁内容后：
+驱动在 3 秒后起 delayed work，轮询三个条件——`trusty-virtio` 驱动已注册、对应 platform
+device 缺失、`/trusty` 父设备未绑定——连续成立 15 秒才动作，总窗口 90 秒：pin 住
+`gz_virtio_mod` 防 rmmod 双注销，摘掉 `trusty_virtio_driver`（它的 probe 会对 NULL 解引用
+直接 ipanic），再造一个 `trusty-virtio` marker 设备让 secure-cmdq 的 probe 能过。
+gz 正常在位时是 no-op。
 
-```bash
-# 在干净基线上应用本目录全部补丁，得到 after 树
-python3 .github/scripts/apply-patches.py --tree ~/gki/common --patches patches
-# 生成某个文件的 diff
-git -C ~/gki diff --no-color -- mm/vmscan.c > patches/os4-vendor-hooks/0004-....patch
-```
-### modversions CRC：为什么只有两个 hook 对不上，以及修法
+配套把 `CONFIG_CMDLINE` 里的 `kvm-arm.mode=protected` 改成 `nvhe`。gz 在位时 LK 把内核起在
+EL1，KVM 初始化整体跳过，这个字符串无害。
 
-`os4-vendor-hooks` 的 13 个 hook 里，`android_vh_mmap_lock_init/_free` 两个
-`__tracepoint_*` 符号的 genksyms CRC 与 stock 内核不一致（其余 11 个、以及全部
-`__traceiter_*` / `__SCK__*` 的 CRC 逐位相同；2026-10-29 实测：stock 与自编 Image
-的 8988 个公共导出符号里只有这 2 个不同）。后果是 `os_cpu_qi.ko` 被内核以
-`disagrees about version of symbol ... (err -22)` 拒载，连带 `os_cpu_qs` /
-`task_turbo` / `mi_game` / `cpq` / `mi_reclaim` 整条 QoS 模块链起不来
-（实测 556 → 584 个模块）。
+### pid 钳制
 
-根因（2026-10-29 用 AOSP 6.6.118 树 + 树内 genksyms 复现，并由 CI 实测确认）：
-genksyms 对 `__tracepoint_X` 的 CRC 取自 **EXPORT 语句所见的声明文本**：
-若该 TU 里还见过 `DEFINE_TRACE_FN` 的定义（含
-`__used __section("__tracepoints")` 属性 tokens），CRC 就把属性算进去；
-若只见过 `extern struct tracepoint __tracepoint_X;`，则不算。
-stock 把这两个 hook 的 EXPORT 放在一个**只声明 tracepoint 的 TU**（没有
-`CREATE_TRACE_POINTS`），所以它的 CRC 是不带属性那一版；我们原来把 13 个 export
-全塞在 `drivers/android/vendor_hooks.c`（该 TU 有 `CREATE_TRACE_POINTS`），于是
-这 2 个 CRC 变成带属性那一版——只有这 2 个不同，正是因为只有它们的 export 位置
-与 stock 不同。
+`PID_MAX_LIMIT` 与 `pid_max_max` 都钳到 32768，让 0x8000 掩码类 bug 不可达（stock 的 id
+空间约 8% 会踩到）。两处都要改：头文件宏可被重新定义，`kernel/pid.c` 的 `pid_max_max`
+才是硬钳制。
 
-修法就照抄 stock 的布局：`0002` 补丁新增 `drivers/android/dash_os4_decl_exports.c`
-（只 `#include <linux/tracepoint.h>` + stub 头 + 两条 `EXPORT_TRACEPOINT_SYMBOL_GPL`，
-并挂进 `drivers/android/Makefile`），把这两个 export 从 vendor_hooks.c 移过去。
-`__tracepoint_*` 对象仍由 vendor_hooks.c 的 `CREATE_TRACE_POINTS` pass 定义。
-CI 实测：这样编出来的 Image 里两个 CRC 就是 `0x615d194b` / `0xa301bcc9`，
-os_cpu_qi.ko 直接加载，不再需要构建后钉值。
+### modversions CRC：为什么只有两个 hook 对不上
 
-`.github/scripts/patch-kcrctab.py` 保留为**诊断/兜底工具**（CI 不再调用）：
-先全量 diff kcrctab 定位是哪个符号，再用它临时钉值验证「就是这一个 CRC 的问题」。
+13 个 hook 里，`android_vh_mmap_lock_init/_free` 的 `__tracepoint_*` genksyms CRC 与 stock
+不一致，其余 11 个以及全部 `__traceiter_*` / `__SCK__*` 都逐位相同（stock 与自编 Image 的
+8988 个公共导出符号里只有这 2 个不同）。后果是 `os_cpu_qi.ko` 被以
+`disagrees about version of symbol ... (err -22)` 拒载，连带 `os_cpu_qs` / `task_turbo` /
+`mi_game` / `cpq` / `mi_reclaim` 整条 QoS 模块链起不来（实测 556 → 584 个模块）。
+
+genksyms 对 `__tracepoint_X` 的 CRC 取自 EXPORT 语句所见的声明文本：若该 TU 里还见过
+`DEFINE_TRACE_FN` 的定义（带 `__used __section("__tracepoints")` 属性 tokens），CRC 会把
+属性算进去；只见过 `extern struct tracepoint __tracepoint_X;` 则不算。stock 把这两个 hook
+的 EXPORT 放在一个只声明 tracepoint、没有 `CREATE_TRACE_POINTS` 的 TU 里，我们原来把 13 个
+export 全塞在 `drivers/android/vendor_hooks.c`（该 TU 有 `CREATE_TRACE_POINTS`），所以只有
+这两个的 CRC 变了。
+
+修法是照抄 stock 的布局：`drivers/android/dash_os4_decl_exports.c` 只
+`#include <linux/tracepoint.h>` + `<trace/hooks/sched.h>` + 两条
+`EXPORT_TRACEPOINT_SYMBOL_GPL`，这两个 export 不走 `vendor_hooks.c`。`__tracepoint_*`
+对象仍由 `vendor_hooks.c` 的 `CREATE_TRACE_POINTS` 定义。这样编出来的 Image 里两个 CRC 是
+`0x615d194b` / `0xa301bcc9`，`os_cpu_qi.ko` 直接加载。
+
+`.github/scripts/patch-kcrctab.py` 保留为诊断工具（CI 不再调用）：先全量 diff kcrctab 定位
+符号，再用它临时钉值验证是不是这个 CRC 的问题。
+
+### 合并小米树时要注意的两处
+
+- `drivers/Makefile` 末尾是 MTK 的 `include $(srctree)/$(KCONFIG_EXT_PREFIX)Makefile.ext`，
+  往这个文件加内容时不要锚在末尾，锚在那行 include 之前。
+- 小米树自带的 `EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_mm_free_page)` 与 AOSP 118 就地
+  新增的同名 export 会被 git 合并成两条，报 `__export_symbol_... is already defined`，
+  注意去重。
 
 ---
 
 <a id="src-18"></a>
 ## 18. vendor_boot v15 逐字节变更记录（上游参考）
 
-> 来源：[`third_party/dash-droidspaces/docs/vendor-boot-v15-changeset.md`](../../third_party/dash-droidspaces/docs/vendor-boot-v15-changeset.md) · 6613 字节 · SHA256 `9f4db4eb626b2f7d4d3067db921881806e52c442705cc4abdc2decf02be8dc90`
+> 来源：[`third_party/dash-droidspaces/docs/vendor-boot-v15-changeset.md`](../../third_party/dash-droidspaces/docs/vendor-boot-v15-changeset.md) · 6261 字节 · SHA256 `53f41b1906fc4c56a73f02cd0d05cb86f92398ee2659652ef380ba13bd09b57a`
 > 类别：上游参考 · 状态：上游参考（版本可能漂移）
 
-对象：`~/hermes_work/vendor_boot_a_nogz_patched_v15_devapc_on.img`
+对象：v15 版 vendor_boot 镜像（`vendor_boot_a_nogz_patched_v15_devapc_on.img`）
 md5 `449da7a8221bc220532d70b8c4b9620c` / sha256 `6093b684…c8d4`
-基线：原厂 `~/下载/vendor_boot_a.img`
+基线：原厂 `vendor_boot_a.img`
 
-### 0. 先说验证方法与两个易误导的现象
+### 0. 验证方法与两个易误导的现象
 
 对原厂与 v15 做过三重取证：全文件逐字节 diff、两版 vendor_ramdisk 解包后
 cpio **逐文件 md5 对比**、header 字段结构解析。结论与现象：
@@ -8974,18 +9077,15 @@ v15   : 00 00 00 91   add x0, x0, #0         ; 即 nop
 `b.eq` 跳入的处理路径会拿 NULL `sram_header` 继续往下走 → 早期实测
 （boot 时代 ramoops）表现为 panic；NOP 后失败分支被吞掉，模块照常工作
 （console-ramoops 导出功能不受影响，实测可拉）。
-来源脚本：`repack_v8.py`（注释原文 "b.ne 0xbd8 (first SRAM-magic check ->
-NULLs sram_header) -> add x0,x0,#0"，实际指令为 b.eq，v8→v9→v10→v11→v12 沿用），
-产物文件 `v8_log_store_patched.ko`/`v9_log_store.ko`（md5 `b6d90b1c…`）。
-注：`patch_vendorboot.py`（更早一轮实验，打在 `0x1be4` 的另一条
-`str xzr,[x19]`→NOP，产物 md5 `1b83ddc7…`）**没有**进入 v12→v15 线上链，
-本文档旧版误把它写成了现行补丁，已按 cpio 实物证据更正。
+这条 NOP 从 v8 起一路沿用到 v12，产物是打过补丁的 `log_store.ko`
+（md5 `b6d90b1c…`）。更早一轮实验打在 `0x1be4` 的另一条 `str xzr,[x19]`→NOP
+（产物 md5 `1b83ddc7…`），没有进入 v12→v15 线上链，以 cpio 实物为准。
 
 #### 2b. 伪装性字符串微调：`0x207d`（同文件，rodata）
 ```
 "  log_store: sram header address 0x%p."  → "  … header Address 0x%p."
 ```
-（a→A，1 字节）。这是 repack_v9/v10 的压缩尺寸配平手法：重压缩流的输出字节数
+（a→A，1 字节）。这是 v9/v10 的压缩尺寸配平手法：重压缩流的输出字节数
 受内容熵微扰影响，加一个无害大写让被改块压回与原厂**完全相同**的压缩长度，
 从而不动 header、不挪后续任何偏移。属于工程手段，无运行时语义。
 
@@ -8999,15 +9099,15 @@ NULLs sram_header) -> add x0,x0,#0"，实际指令为 b.eq，v8→v9→v10→v11
   属性名变未知 → kbase `of_parse_phandle` 查不到 → 不走 protected memory 分配 →
   绕开 gz 擦除态 `mtee_assign_buffer_v2` SMC 返 -22 后 NULL deref 的 ipanic
   （v13 时代崩溃签名）。
-- 唯一性保障：构建脚本（`build_v14_mali.py`）断言 strings 块全局命中恰 1 处、
-  不与 `arm,protected-memory-allocator` 前缀混淆、struct 块节点名不动；
-  产物 v14 与 v12 全文件差异恰 1 字节。**内核管不到，长期必须保留**。
+- 唯一性保障：改的时候断言 strings 块全局命中恰 1 处、不与
+  `arm,protected-memory-allocator` 前缀混淆、struct 块节点名不动；产物 v14 与 v12
+  全文件差异恰 1 字节。**内核管不到，长期必须保留**。
 
 ### 4. DTB：devapc compatible（v12 改过 → v15 回滚，净效果为零）
 
 - v12 曾把 strings 块 `mediatek,mt6991-devapc` → `mediatek,skip69-devapc`
   （等长改名跳过 AP devapc 驱动，当时用于相机问题隔离）。
-- v15（`build_v15_devapc_on.py`）回滚：6 字节写回 `mt6991-`（文件偏移
+- v15 回滚：6 字节写回 `mt6991-`（文件偏移
   `0x3b15521–0x3b15526`，v15 与 v14 全文件差异恰此 6 字节）。
 - 判别实验结论：devapc 恢复后相机症状不变（`driver registered` 日志实证）→
   无罪保留原厂值。当前镜像此项**与原厂一致**。
@@ -9018,8 +9118,8 @@ NULLs sram_header) -> add x0,x0,#0"，实际指令为 b.eq，v8→v9→v10→v11
 stock(2e755ef8) ─v8: log_store NOP@0xb88(+Address 配平) + cmdline nogzpatch=1
               ─v9/v10/v11: 沿用，试验 kvmnvhe/nodapc 变体
               ─v12: DTB devapc→skip69，cmdline 定稿 "nogzpatch=1 dapcdt=1"
-              ─v14: DTB Mali 改名 (build_v14_mali.py)
-              ─v15: DTB devapc 还原 (build_v15_devapc_on.py)   ← 现行
+              ─v14: DTB Mali 改名
+              ─v15: DTB devapc 还原   ← 现行
 ```
 自校验惯例：每版脚本"写后回读 + 与上一版逐字节 diff 断言差异恰 N 字节"。
 
@@ -9036,18 +9136,18 @@ stock(2e755ef8) ─v8: log_store NOP@0xb88(+Address 配平) + cmdline nogzpatch=
 v15 的 §1/§2/§3 三处改动在 **gz 在位态同样存在且实测无害**（8 月 lakitu-1
 基线的同款改动带 gz 正常开过机）；理论上 gz 恢复后 §2/§3 属"冗余但安全"。
 未验项（DRM 受保护流退化、nogzpatch/dapcdt 可删性、三件套回滚矩阵）见
-`gz-erased-changeset.md` §7 与本节记录，动手前勿当已证事实引用。
+`gz-erased-changeset.md` 与本节的记录，动手前不要当已证事实引用。
 
 ---
 
 <a id="src-19"></a>
 ## 19. gz/Trusty 被擦除与 nvhe 启动变更（上游参考）
 
-> 来源：[`third_party/dash-droidspaces/docs/gz-erased-changeset.md`](../../third_party/dash-droidspaces/docs/gz-erased-changeset.md) · 7269 字节 · SHA256 `fa4a4878660c70f26e4766d5f2afbbfc2b6d4d6194a47c915379f6eae253d8da`
+> 来源：[`third_party/dash-droidspaces/docs/gz-erased-changeset.md`](../../third_party/dash-droidspaces/docs/gz-erased-changeset.md) · 6904 字节 · SHA256 `e7ac672a8380b90b2f9a9f064b51db186ad927c39ed077dba3203428f89e1576`
 > 类别：上游参考 · 状态：上游参考（版本可能漂移）
 > 注意：本仓库使用 stock cmdline（kvm-arm.mode=protected），未合入 trusty-rescue/nvhe。
 
-状态截至 2026-10-03，全部条目均有实测锚点；分区指纹为当次 dd 校验。
+状态截至 2026-10-03，分区指纹为当次 dd 校验。
 
 ### 0. 设备当前分区状态
 
@@ -9069,7 +9169,7 @@ KSU+KPM+SUSFS（ksu variant）、MODULE_SIG_PROTECT off、LTO_NONE+CFI 对齐 st
 
 #### 1.1 CONFIG_CMDLINE: kvm-arm.mode protected → nvhe
 - 位置：`arch/arm64/configs/gki_defconfig` 的 `CONFIG_CMDLINE="…"`，由
-  `patches/trusty-rescue/0003-arm64-gki-defconfig-nvhe-and-enable.patch`，
+  `arch/arm64/configs/gki_defconfig`（`kvm-arm.mode=nvhe` + `CONFIG_TRUSTY_RESCUE=y`，
   ikconfig 双向断言（必须见 nvhe、必须无 protected）。
 - 原理：`kvm-arm.mode=protected` 是编译进内核的内置 cmdline（DTB/ramdisk 里都没有），
   原厂时代只能对 boot 做字节手术；自研内核直接在源码改，零 AVB 风险。
@@ -9078,8 +9178,8 @@ KSU+KPM+SUSFS（ksu variant）、MODULE_SIG_PROTECT off、LTO_NONE+CFI 对齐 st
   （`KVM is not available. Ignoring kvm-arm.mode`），nvhe 字符串无害。
 
 #### 1.2 drivers/trusty_rescue（CONFIG_TRUSTY_RESCUE=y，bool 内置）
-- 源文件：本仓库 `patches/trusty-rescue/`（0001/0002 为驱动 + Kconfig/Makefile
-  挂钩，由 `.github/scripts/apply-patches.py` 应用）。
+- 源文件：本仓库 `drivers/trusty_rescue/` + `drivers/{Kconfig,Makefile}`（2026-10-30 起
+  delta 已烘进树，不再用 patches 目录）。
 - 要解决的问题：gz 擦除 → trusty SMC 版本握手失败 → gz_trusty_mod 的
   trusty_probe 返回 -22 → 其尾部 of_platform_populate("/trusty") 未执行 →
   /trusty/trusty-virtio 设备不存在 → gce-mbox-sec/-m-sec（secure cmdq mailbox）
@@ -9118,16 +9218,13 @@ v15（devapc 撤销回原厂，判别实验定案 devapc 无罪）。v15 净差�
 | 2 | DTB strings 块 | Mali 节点属性名 `protected-memory-allocator`→`protected-memory-allocatoX`（等长改名） | 关 kbase protected-memory 路径：gz 擦除时 `mtee_assign_buffer_v2` SMC 返 -22 → mali prot alloc NULL deref ipanic | **是，且长期是**。DT 级闸门，graphicsengine 加载 CSF 固件即触发，与救援无关 |
 | 3 | vendor_boot header `cmdline` 字段 | 追加 `nogzpatch=1 dapcdt=1` | v12 遗留开关，消费者未逐一定位（疑 vendor 侧） | **存疑保留**——相机链已由内核救援解决，理论上可能可删；未做删除回归前不动 |
 
-镜像文件：`~/hermes_work/vendor_boot_a_nogz_patched_v15_devapc_on.img`
-（md5 `449da7a8…`，sha256 `6093b684…`，元数据 `v15_meta.json`）。
-字节级细节（实际偏移/指令/取证方法）见同目录 `vendor-boot-v15-changeset.md`
-——该文档以 cpio 逐文件 md5 对比与 header 结构解析为准，修正了早期
-"log_store NOP 在 0x1be4"的旧记录（实际线上链打的是 0xb88）。
-构建脚本（等长 DTB/ko 手术范式，防 magiskboot v31 repack 破坏 AVB image_size 的
-历史坑，一律手写二进制编辑）：`build_v14_mali.py`、`build_v15_devapc_on.py`、
-`repack_v8/v10/v11/v12.py`、`patch_vendorboot.py`（未上线的早期变体，产物
-`1b83ddc7` 系 ko 不在 v15 内）、`build_nvhe_safe.py`（boot 侧字节手术——已被
-§1.1 取代，退役）。
+字节级细节（实际偏移、指令、取证方法）见同目录
+[vendor-boot-v15-changeset.md](../../third_party/dash-droidspaces/docs/vendor-boot-v15-changeset.md)：那份以 cpio 逐文件 md5
+对比与 header 结构解析为准。
+
+这些改动都是等长二进制编辑，不做整块重打包——magiskboot v31 的 repack 会改动
+AVB 的 `image_size`，历史上有过教训。改法是按上表的文件偏移直接改字节，改完回读，
+再与上一版做全文件 diff，断言差异恰为预期字节数。
 
 ### 3. 分层职责速查
 
@@ -9143,7 +9240,7 @@ gz↔EL2 互换               → 只动 gz_a 分区              （fastboot fl
 gz_a + 原厂 vendor_boot + 原厂 boot（v15 的三处改动理论上也兼容 gz 在位态，
 Mali 闸门最多使受保护视频通路退化，未实测，标注为待验）。
 
-### 4. 未验项（诚实清单）
+### 4. 未验证项
 
 - gz 恢复 + 新内核 + v15 组合的开机回归（预期：rescue 静默、KVM 报 not
   available、其余如原厂）——未实测。

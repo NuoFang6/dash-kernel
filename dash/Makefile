@@ -19,10 +19,10 @@ gen-patches:
 	bash scripts/gen-patches.sh
 
 config: toolchain patches
-	FAST="$(FAST)" DASH_PERF="$(DASH_PERF)" VER_BTF="$(VER_BTF)" bash scripts/configure.sh
+	FAST="$(FAST)" DASH_PERF="$(DASH_PERF)" bash scripts/configure.sh
 
 build: config
-	VER="$(VER)" bash scripts/build.sh
+	bash scripts/build.sh
 
 boot: build
 	bash scripts/make-boot.sh

@@ -3,7 +3,7 @@
 > 本文件是“当前构建/运行状态”的**唯一事实源**。其他 README、导航和功能文档
 > 只链接到这里，不再复制版本号、哈希、模块数和验证结论。
 >
-> 最后核对：2026-11-29。刷新方法见文末。
+> 最后核对：2026-11-30。刷新方法见文末。
 
 ## 1. 版本与产物
 
@@ -13,9 +13,10 @@
 | 设备 stock | `6.6.118-android15-8-gb9cc6ec16bc8-abogki536571621-4k` |
 | 当前内核 | `6.6.144-4k #3`（**2026-11-30 生产版**，`LTO_CLANG_FULL` + MLGO regalloc advisor + ACK AutoFDO（含此前被 opt-out 的 `mm/swap.c`）+ `cortex-a720` tune；`Image` 47,561,216 B / `Image.lz4` 22,674,040 B / `boot.img` `cacab8b4…`；零 warning、ABI 六项硬校验通过、`module check: no .ko built` 断言通过；含 lz4asm（dip 修复后）+ rtmutex clamp；四个字符串函数已还原标量；**已刷入 `boot_a` 并开机稳定**）。真实版本以 `/proc/version` 为准 |
 | arm64 lib 性能（2026-11-29） | optimized-routines NEON 版 memcmp/memchr/strlen/strchr **全部回退**：真机隔离实验证实 strlen/memcmp SIMD 破坏用户态 FP 寄存器 → zygote/zygisk/system_server SIGSEGV 软重启循环（§66.7）；**永久约束：NEON 不再用于 arm64 lib 通用字符串/内存函数**；EROFS LZ4 解压接入 `lz4armv8` NEON 解码器（有 kernel_neon_begin 包装，合规；真机守页 18/18 + 820/820 字节级，§64） |
-| AOSP 基线 | `android15-6.6` 开发分支，tip `a5c942b8c5be461264ec25e7893e53fda4144a3a`（2026-11-23，Merge `android15-6.6.144_r01`，6.6.144）；2026-11-24 起不再固定发布 tag |
-| 工具链 | clang r614150（23.0.1）/ LLD 23.0.1，2026-11-24 刷新到 `main-kernel` 最新同版本快照（build 16836431，tree `9258d46`）；生产发布版使用 `LTO_CLANG_FULL` + MLGO regalloc advisor + ACK 预制 AutoFDO profile `kernel.afdo`；当前实机为 NoLTO 验证版，未做 A/B |
+| AOSP 基线 | `android15-6.6-lts` 分支，tip `75935bb82f02aecb14e6ff43ac03116b7a6a4242`（2026-11-25，**6.6.163**）；2026-11-30 从停在 6.6.144 的 `android15-6.6` 开发分支切到 lts 分支，KMI 仍为 `android15-8`（`KMI_GENERATION=8`），ACK AutoFDO profile blob 与 6.6.144 字节一致 |
+| 工具链 | clang **r639965**（24.0.1）/ LLD 24.0.1，2026-11-30 从 r614150（23.0.1）升级到 `main-kernel` 最新快照；生产发布版使用 `LTO_CLANG_FULL` + MLGO regalloc advisor + ACK 预制 AutoFDO profile `kernel.afdo`；当前实机为 NoLTO 验证版，未做 A/B |
 | 本地生产构建（2026-11-24） | 基线 `a5c942b8c` + 34 补丁（含 `DASH-EXTM-COMPAT`）+ 原厂 ABI 对齐配置；`LTO_CLANG_FULL` + MLGO + AutoFDO + A720 tune；`Image` 47,626,752 B（`fdf3b294…`）/ `Image.lz4` 22,724,910 B（`206d66a3…`）/ `boot.img` 67,108,864 B（`7e36a974…`）；零 warning；ABI 六项硬校验通过（`kmem_cache` 240 为软偏差）、KCFI 13/13、638 模块 `unresolved_hard=0/unresolved_weak=0`；**已刷入 `boot_a`，正常开机，ExtM backing device 恢复 `/dev/block/dm-71`** |
+| 6.6.163 升级验证构建（2026-11-30，FAST） | 基线 `android15-6.6-lts` tip `75935bb82`（6.6.163）+ 32 补丁 + clang r639965；`FAST=1` 全量构建零 warning，`/proc` 版本串为 `6.6.163-4k (dash@mikernel)` + `clang 24.0.1` + `LLD 24.0.1`；`LTO_NONE`（FAST）、无 BTF、无 AutoFDO；ABI 六项硬门禁全过（`task_struct` 4800 / vendor data 3008 / OEM data 3520 / `cgroup` 1920 / `bdi_writeback` 904 / `backing_dev_info` 1336，`kmem_cache` 240 软偏差）、`module check: no .ko built` 通过；`Image` 32,451,072 B / `Image.lz4` 15,445,216 B。**未刷机、未实机验证**；生产 Full LTO 构建走 CI |
 | 运行时能力（2026-11-24） | Landlock（ABI v3）、HUGETLBFS、VXLAN、VHOST_NET、EVONIX_IO_PRIO `=y`；**ABI 硬约束：`CONFIG_RSEQ`/`SCHED_MM_CID`、`CONFIG_CGROUP_DEVICE`、`CONFIG_CGROUP_HUGETLB` 必须保持关闭**（前者改 `task_struct` 4800→4864、vendor data 3008→3064、OEM data 3520→3576；后两者改 `cgroup` 1920→1984 且使 `freezer`/`net_prio` 的 `cgroup_subsys_id` 后移，厂商预编译模块按 stock 常量内联访问会错位）。**按机主要求未引入 nftables，`NF_TABLES`/`BRIDGE_NETFILTER` 保持关闭**；默认 ADIOS / BBR3 / fq / zram lz4kd；`UBSAN`/`UBSAN_TRAP`/`INIT_ON_ALLOC_DEFAULT_ON`/`KFENCE`/`SLAB_FREELIST_HARDENED`/`SLUB_DEBUG` 按机主要求关闭；`CFS_BANDWIDTH`/`CGROUP_PIDS`/`MPTCP` 保持关闭；Scene/YC 依赖项保持开启。ABI 由 `scripts/check-abi.py` 在每次构建后硬校验；`DASH-EXTM-COMPAT` 补丁维持厂商 ExtM 的 dm 回写（移除条件见 OPEN_ISSUES §3/§6） |
 | 发布 | **Release `dash-6.6.144-prod2`**（2026-11-30，tag `dash-6.6.144-prod2` @ `e1d6c0f`）：`Image` 47,561,216 B（`9cdddd9e…`）/ `Image.lz4` 22,674,040 B（`19634ffa…`）/ `dash-boot.img` 67,108,864 B（`cacab8b4…`）+ `dash_art_tune-AnyKernel3-v1.5.zip`（22,639,459 B）+ `dash_art_tune-v1.5.zip`（7,285 B）+ `SHA256SUMS`；发布页含刷入说明、本版新增（lz4asm/rtmutex clamp）与**重要回退**（NEON 字符串函数全部还原，附实验证据）。上一版 `dash-6.6.144-prod`（11-24，`5f2af7b`）与 `dash-6.6.143-prod` 保留用于回滚 |
 | 运行槽位 | `boot_a`（`_a`，2026-11-28） |

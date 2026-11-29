@@ -363,4 +363,4 @@ index d2d08ee11..4226225d4 100644
 +#endif
  };
  
- static const struct inode_operations shmem_inode_operations = {
+ #ifdef CONFIG_TMPFS_POSIX_ACL

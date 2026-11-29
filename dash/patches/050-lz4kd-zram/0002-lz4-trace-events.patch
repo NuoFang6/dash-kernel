@@ -9,8 +9,8 @@ index 8f672a760..e35191c34 100644
 +#define CREATE_TRACE_POINTS
 +#include <trace/events/lz4.h>
 +
- #ifndef LZ4_DISTANCE_MAX	/* history window size */
- #define LZ4_DISTANCE_MAX 65535	/* set to maximum value by default */
+ #ifndef LZ4_DECOMPRESS_INPLACE_MARGIN
+ #define LZ4_DECOMPRESS_INPLACE_MARGIN(srcsize)  (((srcsize) >> 8) + 32)
  #endif
 @@ -242,6 +245,8 @@ static int z_erofs_lz4_decompress_mem(struct z_erofs_lz4_decompress_ctx *ctx,
  

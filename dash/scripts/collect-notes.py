@@ -119,11 +119,12 @@ SOURCES: tuple[Note, ...] = (
         "上游基线 commit 与本机 stock 不完全相同；其 DroidSpaces 配置不是本交接目标。",
     ),
     Note(
-        "third_party/dash-droidspaces/patches/README.md",
-        "OS4 vendor hooks / CRC / CI 单变量开关（上游参考）",
+        "third_party/dash-droidspaces/docs/in-tree-deltas.md",
+        "树内 delta：kABI padding / OS4 vendor hooks / pid 钳制（上游参考）",
         "上游参考",
         "upstream",
-        "上游 README 的 full-call-site bootloop 与本仓库实测不同；详见 docs/kernel/TEST_REPORT.md §10。",
+        "上游 2026-10-30 起把补丁改成直接入库（原 patches/README.md 已删除，本条目替代它）；"
+        "上游 full-call-site bootloop 与本仓库实测不同；详见 docs/kernel/TEST_REPORT.md §10。",
     ),
     Note(
         "third_party/dash-droidspaces/docs/vendor-boot-v15-changeset.md",

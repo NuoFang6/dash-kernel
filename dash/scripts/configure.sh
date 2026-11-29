@@ -62,9 +62,11 @@ mkdir -p "$OUT_DIR"
 require_file "$DASH_ROOT/configs/stock.config"
 cp "$DASH_ROOT/configs/stock.config" "$OUT_DIR/.config"
 
-# FAST=1 trades optimization for compile speed: skip ThinLTO entirely (the
-# link stage dominates build time).  genksyms symbol CRCs are source-level
-# and unaffected, so vendor .ko compat is not impacted by this knob.
+# FAST=1 is the single validation switch: compile speed over everything else.
+# It skips ThinLTO/FullLTO (the link stage dominates build time), drops the
+# AutoFDO profile (see build.sh) and drops BTF plus compressed debug info
+# below.  genksyms symbol CRCs are source-level and unaffected, so vendor .ko
+# compat is not impacted by this knob.  Never publish a FAST build.
 FAST="${FAST:-0}"
 
 CONFIG="$OUT_DIR/.config"
@@ -139,10 +141,11 @@ else
 		-d CONFIG_LTO_NONE
 fi
 
-# VER_BTF=0（验证构建用）：关掉 BTF 与压缩调试信息。pahole 的 BTF 生成是
-# 全量构建里单线程的固定开销，验证版不需要；vendor .ko 兼容走 genksyms
-# CRC（源码级），与 BTF 无关。生产构建不带此变量，BTF 保持开启。
-if [[ "${VER_BTF:-1}" == "0" ]]; then
+# FAST=1 also drops BTF and compressed debug info.  pahole's BTF generation is
+# a single-threaded fixed cost over the whole build and a validation build
+# does not need it; vendor .ko compat goes through genksyms CRCs (source-level),
+# independent of BTF.  check-abi.py only needs DWARF, which stays on.
+if [[ "$FAST" == "1" ]]; then
 	"$AOSP_DIR/scripts/config" --file "$CONFIG" \
 		-d CONFIG_DEBUG_INFO_BTF \
 		-d CONFIG_DEBUG_INFO_BTF_MODULES \
